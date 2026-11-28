@@ -147,18 +147,26 @@ final class MiniGuide {
         if (header == null) return;
         header.removeAllViews();
         DateFormat tf = android.text.format.DateFormat.getTimeFormat(a);
-        TextView today = a.label("Today", 15);
+        TextView today = a.label("Today", 13);
         today.setTextColor(Theme.MUTED);
-        header.addView(today, new LinearLayout.LayoutParams(a.dp(CHANNEL_DP - 6), -1));
+        today.setSingleLine(true);
+        header.addView(today, new LinearLayout.LayoutParams(0, -1, NAME_WEIGHT));
+        // The times line up over the program blocks: same 1/3 : 2/3 split as the rows below.
+        LinearLayout times = new LinearLayout(a);
         for (long t = winStart; t < winStart + WINDOW; t += EpgGrid.SLOT) {
-            TextView v = a.label(tf.format(new Date(t)), 15);
+            TextView v = a.label(tf.format(new Date(t)), 13);
             v.setTextColor(Theme.ACCENT);
             v.setTypeface(null, Typeface.BOLD);
-            header.addView(v, new LinearLayout.LayoutParams(0, -1, 1));
+            v.setSingleLine(true);
+            v.setPadding(a.dp(4), 0, 0, 0);
+            times.addView(v, new LinearLayout.LayoutParams(0, -1, 1));
         }
+        header.addView(times, new LinearLayout.LayoutParams(0, -1, GRID_WEIGHT));
     }
 
-    private static final int CHANNEL_DP = 200, ROW_DP = 48, HEADER_DP = 30;
+    private static final int ROW_DP = 48, HEADER_DP = 30;
+    /** Each row: the channel takes 1/3 of the width, the timeline 2/3. */
+    private static final float NAME_WEIGHT = 1f, GRID_WEIGHT = 2f;
 
     /** Height in dp of the guide area showing this many channel rows. */
     static int height(int rows) { return HEADER_DP + Math.max(3, Math.min(5, rows)) * (ROW_DP + 4) + 6; }
@@ -179,7 +187,7 @@ final class MiniGuide {
         // The channel's logo, its name and (small, underneath) its category.
         boolean hiddenCh = GuideOptions.isHidden(a, item);
         String top = starred(a, item) + title, sub = hiddenCh ? "Hidden" : categoryOf(a, item);
-        TextView name = a.label(top, 15);
+        TextView name = a.label(top, 13);
         name.setMaxLines(2);
         if (!sub.isEmpty()) {
             android.text.SpannableString two = new android.text.SpannableString(top + "\n" + sub);
@@ -191,17 +199,17 @@ final class MiniGuide {
         }
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setTypeface(null, Typeface.BOLD);
-        ChannelIcons.attach(name, item.optString("stream_icon"), title, 28);
+        ChannelIcons.attach(name, item.optString("stream_icon"), title, 24);
         if (hiddenCh) name.setAlpha(.45f);
         name.setClickable(true);
         name.setOnClickListener(v -> touchPreview(row));
         name.setOnLongClickListener(hold);
-        row.addView(name, new LinearLayout.LayoutParams(a.dp(CHANNEL_DP - 6), -1));
+        row.addView(name, new LinearLayout.LayoutParams(0, -1, NAME_WEIGHT));
         LinearLayout cells = new LinearLayout(a);
         cells.setClickable(true);
         cells.setOnClickListener(v -> openRow(a, item));
         cells.setOnLongClickListener(hold);
-        row.addView(cells, new LinearLayout.LayoutParams(0, -1, 1));
+        row.addView(cells, new LinearLayout.LayoutParams(0, -1, GRID_WEIGHT));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, a.dp(ROW_DP));
         lp.setMargins(a.dp(5), a.dp(2), a.dp(5), a.dp(2));
         list.addView(row, lp);
@@ -295,10 +303,13 @@ final class MiniGuide {
     }
 
     private static TextView cell(MainActivity a, String text, boolean airing, boolean rowFocused) {
-        TextView v = a.label(text, 14);
-        v.setSingleLine(true);
+        // The timeline is narrower now (2/3 of the right half): smaller text, and a long title wraps to two lines.
+        TextView v = a.label(text, 12);
+        v.setMaxLines(2);
+        v.setLineSpacing(0, .9f);
         v.setEllipsize(TextUtils.TruncateAt.END);
-        v.setPadding(a.dp(8), 0, a.dp(6), 0);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setPadding(a.dp(5), 0, a.dp(4), 0);
         GradientDrawable g = new GradientDrawable();
         int base = airing ? Theme.AIRING : Theme.PANEL;
         g.setColor(Theme.pane(Theme.alpha(rowFocused ? Theme.mix(base, Theme.FOCUS, 0.45f) : base, 0xe6)));
