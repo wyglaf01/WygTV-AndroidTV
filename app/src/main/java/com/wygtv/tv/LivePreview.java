@@ -37,7 +37,21 @@ final class LivePreview {
     /** Builds the preview window into the given column (top half) and returns it. */
     static View build(MainActivity a) {
         release();
-        FrameLayout frame = new FrameLayout(a);
+        final int reserve = a.dp(MiniGuide.height(a.prefs.getInt("guide_rows", 4)));
+        // The preview is always a standard 16:9 TV picture, so the video fills it with no black bars. It is as big
+        // as the column allows while still leaving room for the chosen number of guide rows underneath.
+        FrameLayout frame = new FrameLayout(a) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int w = MeasureSpec.getSize(widthSpec), pad = getPaddingLeft() + getPaddingRight();
+                int h = (w - pad) * 9 / 16 + getPaddingTop() + getPaddingBottom();
+                if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED) {
+                    int room = MeasureSpec.getSize(heightSpec) - reserve;
+                    if (room > 0 && h > room) { h = room; w = (h - getPaddingTop() - getPaddingBottom()) * 16 / 9 + pad; }
+                }
+                super.onMeasure(MeasureSpec.makeMeasureSpec(Math.max(0, w), MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(Math.max(0, h), MeasureSpec.EXACTLY));
+            }
+        };
         GradientDrawable border = new GradientDrawable();
         border.setColor(0xff000000);
         border.setCornerRadius(0);
@@ -58,7 +72,8 @@ final class LivePreview {
         label.setTextColor(Theme.MUTED);
         label.setGravity(Gravity.CENTER);
         frame.addView(label, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
         lp.setMargins(a.dp(5), a.dp(5), a.dp(5), a.dp(8));
         frame.setLayoutParams(lp);
         return frame;
