@@ -32,7 +32,7 @@ final class NavRail {
     private View lastContentFocus;
     private final List<String> keys = new ArrayList<>();
     private String current;
-    /** Home screen: the menu stays hidden until Left (or Back) opens it, and hides again when focus goes back to Home. */
+    /** The menu stays hidden until Left (or Back) opens it, and hides again when focus goes back into the screen. */
     private boolean autoHide;
     /** The menu entry focus last left from, so coming back with Left lands on it again. */
     private TextView lastItem;
@@ -69,8 +69,8 @@ final class NavRail {
     /** Wraps {@code content} in a frame with the rail on its left and returns the frame to show. */
     static FrameLayout wrap(MainActivity a, View content, String current) {
         FrameLayout frame = new FrameLayout(a);
-        // Home: no icon strip down the side; the menu only shows while it has focus.
-        boolean hide = "home".equals(current) && !a.liveOnly();
+        // No icon strip down the side: the menu only shows while it has focus (Left at a screen's left edge, or Back).
+        boolean hide = true;
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1);
         lp.leftMargin = hide ? 0 : a.dp(COLLAPSED_DP);
         frame.addView(content, lp);
@@ -252,7 +252,7 @@ final class NavRail {
         View f = a.getCurrentFocus();
         if (f == null || r.inRail(f)) return false;
         if (r.autoHide) {
-            // Home: Left at the left edge of the screen slides the hidden menu open (other arrows act as usual).
+            // Left at the left edge of the screen slides the hidden menu open (other arrows act as usual).
             if (k != android.view.KeyEvent.KEYCODE_DPAD_LEFT) return false;
             View root = f.getRootView();
             if (!(root instanceof android.view.ViewGroup)) return false;

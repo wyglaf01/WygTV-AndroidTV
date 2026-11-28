@@ -167,7 +167,7 @@ final class TvGuide {
 
         int screenW = a.getResources().getDisplayMetrics().widthPixels;
         chanW = a.dp(200);
-        timelineW = Math.max(a.dp(320), screenW - a.dp(48) - a.dp(NavRail.COLLAPSED_DP) - chanW - a.dp(8));
+        timelineW = Math.max(a.dp(320), screenW - a.dp(48) - chanW - a.dp(8));
 
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
