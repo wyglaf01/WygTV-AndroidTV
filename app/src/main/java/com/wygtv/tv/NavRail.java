@@ -32,6 +32,10 @@ final class NavRail {
     private View lastContentFocus;
     private final List<String> keys = new ArrayList<>();
     private String current;
+    /** The menu stays hidden until Left (or Back) opens it, and hides again when focus goes back into the screen. */
+    private boolean autoHide;
+    /** The menu entry focus last left from, so coming back with Left lands on it again. */
+    private TextView lastItem;
     /** The rail on the screen now showing, so Back can open it (see {@link #open}). */
     private static java.lang.ref.WeakReference<NavRail> showing = new java.lang.ref.WeakReference<>(null);
 
@@ -41,12 +45,15 @@ final class NavRail {
      */
     static boolean open(MainActivity a) {
         NavRail r = showing.get();
-        if (r == null || !r.rail.isAttachedToWindow() || !r.rail.isShown() || r.items.isEmpty()) return false;
+        if (r == null || !r.usable() || r.items.isEmpty()) return false;
         if (r.rail.hasFocus()) return true;
+        r.setExpanded(true); // a hidden menu (Home) has to show before it can take focus
         View f = a.getCurrentFocus();
         if (f != null && !r.inRail(f)) r.lastContentFocus = f;
-        TextView target = r.hereItem();
-        return (target != null ? target : r.items.get(0)).requestFocus();
+        TextView target = r.returnItem();
+        boolean moved = (target != null ? target : r.items.get(0)).requestFocus();
+        if (!moved) r.setExpanded(false);
+        return moved;
     }
 
     /**
@@ -55,19 +62,23 @@ final class NavRail {
      */
     static boolean openFromScreen(MainActivity a) {
         NavRail r = showing.get();
-        if (r == null || !r.rail.isAttachedToWindow() || !r.rail.isShown() || r.rail.hasFocus()) return false;
+        if (r == null || !r.usable() || r.rail.hasFocus()) return false;
         return open(a);
     }
 
     /** Wraps {@code content} in a frame with the rail on its left and returns the frame to show. */
     static FrameLayout wrap(MainActivity a, View content, String current) {
         FrameLayout frame = new FrameLayout(a);
+        // No icon strip down the side: the menu only shows while it has focus (Left at a screen's left edge, or Back).
+        boolean hide = true;
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1);
-        lp.leftMargin = a.dp(COLLAPSED_DP);
+        lp.leftMargin = hide ? 0 : a.dp(COLLAPSED_DP);
         frame.addView(content, lp);
         // Added after the content so the content's first item gets focus by default.
         NavRail r = new NavRail(a, current);
         r.current = current;
+        r.autoHide = hide;
+        if (hide) r.rail.setVisibility(View.GONE);
         showing = new java.lang.ref.WeakReference<>(r);
         frame.addView(r.rail, new FrameLayout.LayoutParams(a.dp(COLLAPSED_DP), -1, Gravity.START));
         // Remember where focus was in the screen, so Right (or OK on the current screen) goes back there.
@@ -77,9 +88,12 @@ final class NavRail {
                 r.lastContentFocus = oldFocus;
                 // Coming in from the screen (◀): land on the entry for this screen, the one picked to get here,
                 // not whichever entry happens to be level with where the focus was.
-                TextView here = r.hereItem();
+                TextView here = r.returnItem();
                 if (here != null && newFocus != here) r.rail.post(here::requestFocus);
             }
+            // Leaving the menu for the screen: remember the entry, to come back to it with Left.
+            if (oldFocus != null && newFocus != null && r.inRail(oldFocus) && !r.inRail(newFocus) && oldFocus instanceof TextView && r.items.contains(oldFocus))
+                r.lastItem = (TextView) oldFocus;
         };
         frame.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             android.view.ViewTreeObserver observer;
@@ -234,9 +248,19 @@ final class NavRail {
         if (k != android.view.KeyEvent.KEYCODE_DPAD_LEFT && k != android.view.KeyEvent.KEYCODE_DPAD_RIGHT
                 && k != android.view.KeyEvent.KEYCODE_DPAD_UP && k != android.view.KeyEvent.KEYCODE_DPAD_DOWN) return false;
         NavRail r = showing.get();
-        if (r == null || !r.rail.isAttachedToWindow() || !r.rail.isShown()) return false;
+        if (r == null || !r.usable()) return false;
         View f = a.getCurrentFocus();
         if (f == null || r.inRail(f)) return false;
+        if (r.autoHide) {
+            // Left at the left edge of the screen slides the hidden menu open (other arrows act as usual).
+            if (k != android.view.KeyEvent.KEYCODE_DPAD_LEFT) return false;
+            View root = f.getRootView();
+            if (!(root instanceof android.view.ViewGroup)) return false;
+            View next = android.view.FocusFinder.getInstance().findNextFocus((android.view.ViewGroup) root, f, View.FOCUS_LEFT);
+            if (next != null && !r.inRail(next)) return false;
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) open(a);
+            return true;
+        }
         if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) return false;
         int dir = k == android.view.KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT : k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT ? View.FOCUS_RIGHT
                 : k == android.view.KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP : View.FOCUS_DOWN;
@@ -244,6 +268,20 @@ final class NavRail {
         if (!(root instanceof android.view.ViewGroup)) return false;
         View next = android.view.FocusFinder.getInstance().findNextFocus((android.view.ViewGroup) root, f, dir);
         return next != null && r.inRail(next);
+    }
+
+    /** Where Left / Back into the menu lands: the entry it was last left from, else this screen's entry. */
+    private TextView returnItem() {
+        if (lastItem != null && lastItem.isAttachedToWindow()) return lastItem;
+        return hereItem();
+    }
+
+    /** The menu can be opened: on screen now (on Home it is hidden while closed, so only its screen has to show). */
+    private boolean usable() {
+        if (!rail.isAttachedToWindow()) return false;
+        if (!autoHide) return rail.isShown();
+        android.view.ViewParent p = rail.getParent();
+        return p instanceof View && ((View) p).isShown();
     }
 
     /** This screen's entry in the menu (e.g. ▣ Live TV on the Live TV screen), or null when it has none. */
@@ -292,6 +330,7 @@ final class NavRail {
         ViewGroup.LayoutParams lp = rail.getLayoutParams();
         lp.width = a.dp(open ? EXPANDED_DP : COLLAPSED_DP);
         rail.setLayoutParams(lp);
+        if (autoHide) rail.setVisibility(open ? View.VISIBLE : View.GONE);
         rail.setBackground(background(open));
         for (int i = 0; i < items.size(); i++) items.get(i).setText(open ? labels.get(i)[0] + "   " + labels.get(i)[1] : labels.get(i)[0]);
     }
