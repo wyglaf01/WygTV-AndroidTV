@@ -3,7 +3,7 @@ package com.wygtv.tv;
 /**
  * Colour themes picked in Settings (Cobalt metal unless changed). Every theme is made of floating brushed-metal plates (see Skin):
  * a deep main colour for panels and focus, with bronze (or gold) trim, headings and focused tiles. Steampunk keeps the
- * original brass-on-leather artwork; the others wash the artwork in their own colour.
+ * original brass-on-leather artwork; the others float their plates on a plain near-black screen (SCREEN).
  */
 final class Theme {
     static final String[] KEYS = {"royal", "steampunk", "cyan", "green", "brown", "gold"};
@@ -23,12 +23,14 @@ final class Theme {
             {0xff360C06, 0xffA8361E, 0xe6561A0E, 0xffD04E2E, 0xffFBF0E8, 0xffE6CABA, 0xffB89484, 0xff842A18}, // mahogany
             {0xff0E0F12, 0xff4E5560, 0xe62A2E34, 0xff6E7684, 0xffF5F1E8, 0xffD4D0C8, 0xff9E9A94, 0xff3C424C}, // black: gunmetal steel plates, gold trim
     };
+    // The near-black screen behind everything (all themes but Steampunk), with a faint hint of the theme's colour.
+    private static final int[] SCREENS = {0xff060816, 0xff1E1006, 0xff040F11, 0xff040F09, 0xff120705, 0xff0A0B0D};
     private static final int[][] TRIMS = {BRONZE, BRASS, BRONZE, BRONZE, BRONZE, GOLD};
 
     /** Used when no theme has been picked in Settings. */
     static final String DEFAULT = "royal";
     static String key = DEFAULT;
-    static int BG, PANEL, PANEL_END, STROKE, STROKE_FOCUS, FOCUS, ACCENT, HEADER, TEXT, MUTED, HINT, INK, TILE_A, TILE_B, TILE_STROKE, COPPER, AIRING;
+    static int SCREEN, BG, PANEL, PANEL_END, STROKE, STROKE_FOCUS, FOCUS, ACCENT, HEADER, TEXT, MUTED, HINT, INK, TILE_A, TILE_B, TILE_STROKE, COPPER, AIRING;
 
     static { apply(DEFAULT); }
 
@@ -38,6 +40,7 @@ final class Theme {
         int i = indexOf(k);
         key = KEYS[i];
         int[] b = BASES[i], t = TRIMS[i];
+        SCREEN = SCREENS[i];
         BG = b[0]; PANEL = b[1]; PANEL_END = b[2]; FOCUS = b[3]; TEXT = b[4]; MUTED = b[5]; HINT = b[6]; AIRING = b[7];
         STROKE = t[0]; STROKE_FOCUS = t[1]; ACCENT = t[2]; HEADER = t[3]; INK = t[4]; TILE_A = t[5]; TILE_B = t[6]; TILE_STROKE = t[7]; COPPER = t[8];
     }
