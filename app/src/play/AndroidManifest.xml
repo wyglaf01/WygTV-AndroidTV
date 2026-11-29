@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Play build (GOOGLE_PLAY=1, release build type, targetSdk 36). Play installs the updates, so
+     the in-app updater's install permission, receivers and APK provider are taken out, as in the
+     Galaxy Store build. The rest keeps the app working the same with the newer target SDK:
+     - enableOnBackInvokedCallback="false": the Back button keeps calling MainActivity.onBackPressed
+       (Android 16 stops calling it for apps that target it, unless they opt out like this).
+     - requestLegacyExternalStorage: Back up can still write Download/WygTV on Android 10.
+     - queries: Android 11+ only shows the app other apps it asks about, so Settings > External player
+       can list video apps and Restore can offer the file picker. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+ <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove"/>
+ <queries>
+  <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="http" android:mimeType="video/*"/></intent>
+  <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https" android:mimeType="video/*"/></intent>
+  <intent><action android:name="android.intent.action.OPEN_DOCUMENT"/><category android:name="android.intent.category.OPENABLE"/><data android:mimeType="*/*"/></intent>
+ </queries>
+ <application android:enableOnBackInvokedCallback="false" android:requestLegacyExternalStorage="true" tools:targetApi="33">
+  <receiver android:name=".UpdateResultReceiver" tools:node="remove"/>
+  <receiver android:name=".UpdatedReceiver" tools:node="remove"/>
+  <provider android:name=".ApkProvider" tools:node="remove"/>
+ </application>
+</manifest>

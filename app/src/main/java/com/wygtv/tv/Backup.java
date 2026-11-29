@@ -204,15 +204,21 @@ final class Backup {
     }
 
     private static boolean needsPermission(MainActivity a) {
-        return Build.VERSION.SDK_INT >= 23 && a.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        return !scopedStorage(a) && Build.VERSION.SDK_INT >= 23 && a.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
                 && !a.prefs.getBoolean("storage_permission_asked", false) && markAsked(a);
     }
 
     /** Ask once; after that, carry on with the in-app copy if storage stays off. */
     private static boolean markAsked(MainActivity a) { a.prefs.edit().putBoolean("storage_permission_asked", true).apply(); return true; }
 
+    /** Android 11+ with a target SDK of 30+ (the Google Play build): no storage permission exists any more,
+     *  and the app may write its own files in Download without one. */
+    static boolean scopedStorage(android.content.Context a) {
+        return Build.VERSION.SDK_INT >= 30 && a.getApplicationInfo().targetSdkVersion >= 30;
+    }
+
     private static boolean canUseShared(MainActivity a) {
-        return Build.VERSION.SDK_INT < 23 || a.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+        return scopedStorage(a) || Build.VERSION.SDK_INT < 23 || a.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
     }
 
     @SuppressWarnings("deprecation")
