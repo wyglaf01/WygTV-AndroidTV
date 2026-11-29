@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Settings → Manage playlists → "Select Active Playlists", "Manage categories" and "Hide and show channels".
+ * Settings → Manage playlists → "Select Active Playlists", "Manage channels" and "Hide and show channels".
  * Both open a full-screen page (mode "manage"): a fixed menu bar at the top (Save, Tick all, Untick all,
  * Exit), groups on the left (Live TV / Movies / Series, or the channel categories) and a tick list on the
  * right where ticked = shown. Changes are kept across groups until Save. Back in a list jumps to the menu
@@ -108,7 +108,7 @@ final class Manage {
         }
         if (start < 0) start = headings ? 1 : 0;
         if (groups.isEmpty()) { Menus.alert(a, "No playlist has these categories."); return; }
-        String heading = onlySection == null ? "MANAGE CATEGORIES" : "HIDE AND SHOW " + SECTION_NAMES[java.util.Arrays.asList(SECTIONS).indexOf(onlySection)].toUpperCase(java.util.Locale.ROOT) + " CATEGORIES";
+        String heading = onlySection == null ? "MANAGE CHANNELS" : "HIDE AND SHOW " + SECTION_NAMES[java.util.Arrays.asList(SECTIONS).indexOf(onlySection)].toUpperCase(java.util.Locale.ROOT) + " CATEGORIES";
         Page page = new Page(a, heading, "categories", groups, start, after);
         page.onSaved = () -> { a.otherLive.clear(); MasterSearch.clear(); };
         page.open();
