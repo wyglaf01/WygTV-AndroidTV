@@ -6,6 +6,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.widget.Toast;
 
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -139,9 +140,8 @@ final class Recovery implements Player.Listener {
         if (item == null) return;
         bufferingSince = -1;
         lastPos = -1;
-        if (live) p.setMediaItem(item);
-        else p.setMediaItem(item, Math.max(0, p.getCurrentPosition()));
-        p.prepare();
+        // A fresh decoder too: a stream that glitched is just what upsets some boxes' own decoders (see Players.switchTo).
+        Players.switchTo(p, item, live ? C.TIME_UNSET : Math.max(0, p.getCurrentPosition()));
     }
 
     private void say() {

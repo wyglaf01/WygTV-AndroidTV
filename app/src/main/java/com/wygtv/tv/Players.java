@@ -161,6 +161,20 @@ final class Players {
         return true;
     }
 
+    /**
+     * Switches a player to another stream with a brand-new video decoder. stop() releases the decoders, so the next
+     * prepare() starts fresh ones instead of flushing the running decoder and feeding it the new channel mid-stream.
+     * Some TV boxes' own decoders (Amlogic, e.g. the onn 4K Pro) restart the whole box when they're flushed or
+     * interrupted while decoding interlaced 1080i MPEG-2 antenna TV; a fresh decoder for every change avoids that.
+     */
+    static void switchTo(ExoPlayer p, androidx.media3.common.MediaItem item, long positionMs) {
+        p.stop();
+        if (positionMs == C.TIME_UNSET) p.setMediaItem(item); else p.setMediaItem(item, positionMs);
+        p.prepare();
+    }
+
+    static void switchTo(ExoPlayer p, androidx.media3.common.MediaItem item) { switchTo(p, item, C.TIME_UNSET); }
+
     /** Puts hardware or software video decoders first; audio and "auto" keep the device's own order. */
     static MediaCodecSelector codecs(String decoder) {
         if (!"hardware".equals(decoder) && !"software".equals(decoder)) return MediaCodecSelector.DEFAULT;
