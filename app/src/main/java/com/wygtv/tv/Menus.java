@@ -614,7 +614,7 @@ final class Menus {
         if (g.isEmpty()) {
             row(a, list, groupIcon(GROUP_PLAYLISTS) + "  " + groupTitle(GROUP_PLAYLISTS), "playlists, HDHomeRun, Tablo, manage categories, hide and show channels, channel groups, TV guides (EPG)", () -> settingsGroup(a, GROUP_PLAYLISTS));
             row(a, list, groupIcon(GROUP_PLAYER) + "  " + groupTitle(GROUP_PLAYER), "built-in or external player, live stream format, buffer, video decoder, watched series, play next", () -> settingsGroup(a, GROUP_PLAYER));
-            row(a, list, groupIcon(GROUP_SUBTITLES) + "  " + groupTitle(GROUP_SUBTITLES), "subtitles on or off for Live TV and for Movies and Series, language, text size, online subtitle sources", () -> settingsGroup(a, GROUP_SUBTITLES));
+            row(a, list, groupIcon(GROUP_SUBTITLES) + "  " + groupTitle(GROUP_SUBTITLES), "subtitles and closed captions on or off, language, text size", () -> settingsGroup(a, GROUP_SUBTITLES));
             row(a, list, groupIcon(GROUP_APPEARANCE) + "  " + groupTitle(GROUP_APPEARANCE), "theme, app mode, main screen, start-up screen, side menu order, Exit button, guide rows, channel order, live preview, movie and series info, IMDb ratings", () -> settingsGroup(a, GROUP_APPEARANCE));
             row(a, list, groupIcon(GROUP_BACKUP) + "  " + groupTitle(GROUP_BACKUP), (Brand.STORE ? "back up, restore  •  " : "back up, restore, check for updates  •  ") + Brand.NAME + " " + Updater.installedName(a), () -> settingsGroup(a, GROUP_BACKUP));
         } else if (g.equals(GROUP_PLAYLISTS)) {
@@ -710,18 +710,18 @@ final class Menus {
                 });
             }
         } else if (g.equals(GROUP_SUBTITLES)) {
-            final int subsLiveRow = list.getChildCount();
-            row(a, list, "Subtitles for Live TV", onOff(Subtitles.defaultOn(a.prefs, true)) + "  •  closed captions start on for every channel that sends them. Press OK to switch", () -> {
-                a.prefs.edit().putBoolean(Subtitles.PREF_LIVE, !Subtitles.defaultOn(a.prefs, true)).apply();
-                settings(a, subsLiveRow);
-            });
-            final int subsVodRow = list.getChildCount();
-            if (!liveOnly) row(a, list, "Subtitles for Movies and Series", onOff(Subtitles.defaultOn(a.prefs, false)) + "  •  press OK to switch. In the player, MENU > Subtitles picks a language", () -> {
-                a.prefs.edit().putBoolean(Subtitles.PREF_VOD, !Subtitles.defaultOn(a.prefs, false)).apply();
-                settings(a, subsVodRow);
-            });
+            final int subsOnRow = list.getChildCount();
+            final String[] startLabels = liveOnly ? new String[]{"Off", "On"} : new String[]{"Off", "Live TV only", "Movies and Series only", "Live TV, Movies and Series"};
+            boolean onLive = Subtitles.defaultOn(a.prefs, true), onVod = Subtitles.defaultOn(a.prefs, false);
+            final int startAt = liveOnly ? (onLive ? 1 : 0) : (onLive ? (onVod ? 3 : 1) : (onVod ? 2 : 0));
+            row(a, list, "Subtitles", startLabels[startAt] + "  •  start subtitles and closed captions switched on. CC on the remote, or MENU > Subtitles in the player, turns them on and off any time", () ->
+                    choose(a, "Start with subtitles on for", startLabels, startAt, i -> {
+                        boolean l = liveOnly ? i == 1 : i == 1 || i == 3, v = liveOnly ? onVod : i == 2 || i == 3;
+                        a.prefs.edit().putBoolean(Subtitles.PREF_LIVE, l).putBoolean(Subtitles.PREF_VOD, v).apply();
+                        settings(a, subsOnRow);
+                    }));
             final int subsLangRow = list.getChildCount();
-            row(a, list, "Subtitle language", SubSources.langLabels()[Math.max(0, indexOf(SubSources.LANG_CODES, a.prefs.getString(SubSources.PREF_LANG, "")))] + "  •  picked first when a stream has several, and used to search online", () ->
+            row(a, list, "Subtitle language", SubSources.langLabels()[Math.max(0, indexOf(SubSources.LANG_CODES, a.prefs.getString(SubSources.PREF_LANG, "")))] + "  •  picked first when a stream has several" + (liveOnly ? "" : ", and used to find subtitles online"), () ->
                     choose(a, "Subtitle language", SubSources.langLabels(), Math.max(0, indexOf(SubSources.LANG_CODES, a.prefs.getString(SubSources.PREF_LANG, ""))), i -> {
                         a.prefs.edit().putString(SubSources.PREF_LANG, SubSources.LANG_CODES[i]).apply();
                         settings(a, subsLangRow);
@@ -732,18 +732,8 @@ final class Menus {
                         a.prefs.edit().putString(SubSources.PREF_SIZE, SubSources.SIZE_KEYS[i]).apply();
                         settings(a, subsSizeRow);
                     }));
-            if (!liveOnly) {
-                final int osRow = list.getChildCount();
-                String osKey = a.saved(SubSources.PREF_OS_KEY).trim();
-                row(a, list, "Online subtitles: OpenSubtitles", osKey.isEmpty() ? "Off  •  press OK to add a free OpenSubtitles.com API key (the biggest subtitle library)"
-                        : "On  •  key …" + osKey.substring(Math.max(0, osKey.length() - 4)) + (a.saved(SubSources.PREF_OS_USER).isEmpty() ? "" : "  •  signed in as " + a.saved(SubSources.PREF_OS_USER)) + "  •  press OK to change",
-                        () -> openSubtitlesKey(a, osRow));
-                final int subdlRow = list.getChildCount();
-                String sdKey = a.saved(SubSources.PREF_SUBDL_KEY).trim();
-                row(a, list, "Online subtitles: SubDL", sdKey.isEmpty() ? "Off  •  press OK to add a free SubDL API key" : "On  •  key …" + sdKey.substring(Math.max(0, sdKey.length() - 4)) + "  •  press OK to change",
-                        () -> subdlKey(a, subdlRow));
-                note(a, list, "The free OpenSubtitles library works without a key. In the player, MENU > Subtitles searches every source that's on, or loads a subtitle file from a link, the TV or a USB drive.");
-            }
+            note(a, list, "Nothing to sign up for. " + Brand.NAME + " shows the subtitles a stream already carries: TV closed captions (CC1, CC3, 708), DVB and HLS subtitle tracks, and subtitles inside movies and episodes."
+                    + (liveOnly ? "" : " A movie or episode without any can get them free from OpenSubtitles, or from a file or a link: in the player, MENU > Subtitles."));
         } else if (g.equals(GROUP_APPEARANCE)) {
             final int themeRow = list.getChildCount();
             row(a, list, "Theme", Theme.LABELS[Theme.indexOf(a.prefs.getString("theme", Theme.DEFAULT))], () ->
@@ -909,59 +899,6 @@ final class Menus {
                 .setNeutralButton("Remove", (d, w) -> { a.prefs.edit().remove(pref).apply(); settings(a, focusRow); })
                 .setNegativeButton("Cancel", null).show();
         field.requestFocus();
-    }
-
-    /** Settings → OpenSubtitles: API key, plus an optional account for more downloads a day. */
-    private static void openSubtitlesKey(MainActivity a, int focusRow) {
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(a.dp(20), a.dp(8), a.dp(20), 0);
-        TextView help = a.label("Make a free account at opensubtitles.com, then open opensubtitles.com/consumers, press \"New consumer\" and type its API key here. "
-                + "Your username and password are optional: without them OpenSubtitles allows only a few downloads a day.", 15);
-        help.setTextColor(Theme.MUTED);
-        box.addView(help, new LinearLayout.LayoutParams(-1, -2));
-        EditText key = keyField(a, box, "OpenSubtitles API key", a.saved(SubSources.PREF_OS_KEY));
-        EditText user = keyField(a, box, "Username (optional)", a.saved(SubSources.PREF_OS_USER));
-        EditText pass = keyField(a, box, "Password (optional)", a.saved(SubSources.PREF_OS_PASS));
-        pass.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        new Dialogs.Builder(a).setTitle("OpenSubtitles").setView(box)
-                .setPositiveButton("Save", (d, w) -> {
-                    String k = key.getText().toString().replaceAll("\\s+", "");
-                    a.prefs.edit().putString(SubSources.PREF_OS_KEY, k).putString(SubSources.PREF_OS_USER, user.getText().toString().trim())
-                            .putString(SubSources.PREF_OS_PASS, pass.getText().toString()).apply();
-                    settings(a, focusRow);
-                    if (k.isEmpty()) return;
-                    Toast.makeText(a, "Checking the key with OpenSubtitles…", Toast.LENGTH_SHORT).show();
-                    new Thread(() -> {
-                        boolean ok = SubSources.openSubtitlesWorks(a.prefs);
-                        a.runOnUiThread(() -> Toast.makeText(a, ok ? "OpenSubtitles key works. In the player, MENU > Subtitles > Search online." : "OpenSubtitles didn't accept that key (or there's no connection). Check it and try again.", Toast.LENGTH_LONG).show());
-                    }).start();
-                })
-                .setNeutralButton("Remove", (d, w) -> {
-                    a.prefs.edit().remove(SubSources.PREF_OS_KEY).remove(SubSources.PREF_OS_USER).remove(SubSources.PREF_OS_PASS).apply();
-                    settings(a, focusRow);
-                })
-                .setNegativeButton("Cancel", null).show();
-        key.requestFocus();
-    }
-
-    /** Settings → SubDL API key. */
-    private static void subdlKey(MainActivity a, int focusRow) {
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(a.dp(20), a.dp(8), a.dp(20), 0);
-        TextView help = a.label("Make a free account at subdl.com, open your account panel → API, and type the API key here.", 15);
-        help.setTextColor(Theme.MUTED);
-        box.addView(help, new LinearLayout.LayoutParams(-1, -2));
-        EditText key = keyField(a, box, "SubDL API key", a.saved(SubSources.PREF_SUBDL_KEY));
-        new Dialogs.Builder(a).setTitle("SubDL").setView(box)
-                .setPositiveButton("Save", (d, w) -> {
-                    a.prefs.edit().putString(SubSources.PREF_SUBDL_KEY, key.getText().toString().replaceAll("\\s+", "")).apply();
-                    settings(a, focusRow);
-                })
-                .setNeutralButton("Remove", (d, w) -> { a.prefs.edit().remove(SubSources.PREF_SUBDL_KEY).apply(); settings(a, focusRow); })
-                .setNegativeButton("Cancel", null).show();
-        key.requestFocus();
     }
 
     private static EditText keyField(MainActivity a, LinearLayout box, String hint, String value) {
