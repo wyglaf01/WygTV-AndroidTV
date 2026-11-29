@@ -36,27 +36,12 @@ public class SubSourcesTest {
         assertEquals("10", q.episode);
     }
 
-    @Test public void openSubtitlesAnswer() throws Exception {
-        JSONObject o = new JSONObject("{\"data\":[{\"attributes\":{\"language\":\"en\",\"download_count\":1234,\"hearing_impaired\":true,"
-                + "\"release\":\"Inception.2010.1080p\",\"files\":[{\"file_id\":42,\"file_name\":\"x.srt\"}]}}]}");
-        List<SubSources.Result> r = SubSources.parseOpenSubtitles(o);
-        assertEquals(1, r.size());
-        assertEquals("42", r.get(0).id);
-        assertTrue(r.get(0).hearingImpaired);
-        assertTrue(r.get(0).label().contains("1k downloads"));
-    }
-
-    @Test public void openSubtitlesParametersAreSorted() throws Exception {
-        SubSources.Query q = SubSources.queryFor("vod", "Inception (2010)", null, null, null);
-        String u = SubSources.openSubtitlesUrl(q, "en");
-        assertTrue(u, u.endsWith("/subtitles?languages=en&query=inception&type=movie&year=2010"));
-    }
-
-    @Test public void subdlAnswer() throws Exception {
-        JSONObject o = new JSONObject("{\"status\":true,\"subtitles\":[{\"release_name\":\"Show.S01E02\",\"language\":\"EN\",\"url\":\"/subtitle/1-2.zip\",\"hi\":false}]}");
-        List<SubSources.Result> r = SubSources.parseSubdl(o);
-        assertEquals("https://dl.subdl.com/subtitle/1-2.zip", r.get(0).url);
-        assertEquals("en", r.get(0).lang);
+    @Test public void oldServiceKeysAreForgotten() {
+        BackupTest.FakePrefs p = new BackupTest.FakePrefs();
+        p.data.put("opensubtitles_key", "k"); p.data.put("opensubtitles_pass", "p"); p.data.put("subdl_key", "s"); p.data.put("subtitles_lang", "en");
+        SubSources.forgetOldKeys(p);
+        assertEquals(1, p.data.size());
+        assertTrue(p.data.containsKey("subtitles_lang"));
     }
 
     @Test public void freeLibraryAnswer() throws Exception {

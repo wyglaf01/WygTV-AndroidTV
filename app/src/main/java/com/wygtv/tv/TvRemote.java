@@ -637,34 +637,36 @@ final class TvRemote {
         if (isLive()) { bar.setNow(""); loadNowNext(); }
     }
 
-    /** The options bar's buttons for what is playing now. Order: watching, then the stream, then the window. */
+    /**
+     * The options bar's buttons for what is playing now. Left: what to watch (channels, guide, favorite / start over,
+     * next episode, My List). Centre: Play / Pause (with Back / Ahead 10 s for movies and episodes). Right: subtitles,
+     * audio, picture, mini player, exit. Reconnecting a frozen channel stays in the hold-OK pop-up.
+     */
     private java.util.List<PlayerBar.Option> barOptions() {
+        final int LT = PlayerBar.LEFT, MID = PlayerBar.CENTER, RT = PlayerBar.RIGHT;
         java.util.List<PlayerBar.Option> o = new java.util.ArrayList<>();
         boolean playing = a.player != null && a.player.isPlaying();
-        o.add(new PlayerBar.Option(playing ? R.drawable.pb_pause : R.drawable.pb_play, playing ? "Pause" : "Play", null, () -> {
+        PlayerBar.Option play = new PlayerBar.Option(MID, playing ? R.drawable.pb_pause : R.drawable.pb_play, playing ? "Pause" : "Play", null, () -> {
             if (a.player == null) return;
             if (a.player.isPlaying()) a.player.pause(); else a.player.play();
-        }));
-        String subs = a.subs != null && a.subs.on() ? "On" : "Off";
-        int audio = PlayerBar.audioCount(a);
+        }).primary();
         if (isLive()) {
             boolean fav = a.isFavorite("live", id);
-            o.add(new PlayerBar.Option(R.drawable.pb_channels, "Channels", null, bar.closing(this::channelList)));
-            o.add(new PlayerBar.Option(R.drawable.pb_guide, "TV guide", null, bar.closing(this::openGuideFromPlayer)));
-            o.add(new PlayerBar.Option(fav ? R.drawable.pb_star : R.drawable.pb_star_border, "Favorite", fav ? "★ On" : "Off",
+            o.add(new PlayerBar.Option(LT, R.drawable.pb_channels, "Channels", null, bar.closing(this::channelList)));
+            o.add(new PlayerBar.Option(LT, R.drawable.pb_guide, "Guide", null, bar.closing(this::openGuideFromPlayer)));
+            o.add(new PlayerBar.Option(LT, fav ? R.drawable.pb_star : R.drawable.pb_star_border, "Favorite", fav ? "On" : "Off",
                     () -> toast(a.toggleFavorite("live", id, title, ext) ? "Added to Favorites" : "Removed from Favorites")));
-            o.add(new PlayerBar.Option(R.drawable.pb_restart, "Resume", null, bar.closing(this::restart)));
+            o.add(new PlayerBar.Option(LT, R.drawable.pb_more, "Options", "Groups", bar.closing(this::channelOptions)));
+            o.add(play);
         } else {
-            o.add(new PlayerBar.Option(R.drawable.pb_rewind, "Back 10 s", null, () -> seek(-SEEK_SHORT_MS)));
-            o.add(new PlayerBar.Option(R.drawable.pb_forward, "Ahead 10 s", null, () -> seek(SEEK_SHORT_MS)));
-            o.add(new PlayerBar.Option(R.drawable.pb_replay, "Start over", null, () -> { if (a.player != null) a.player.seekTo(0); }));
+            o.add(new PlayerBar.Option(LT, R.drawable.pb_replay, "Start over", null, () -> { if (a.player != null) a.player.seekTo(0); }));
             String next = "series".equals(type) ? Episodes.nextLabel(a) : null;
-            if (next != null) o.add(new PlayerBar.Option(R.drawable.pb_next, "Next episode", next, bar.closing(() -> Episodes.playNext(a))));
+            if (next != null) o.add(new PlayerBar.Option(LT, R.drawable.pb_next, "Next", next, bar.closing(() -> Episodes.playNext(a))));
             final boolean series = "series".equals(type);
             final String listType = series ? "series" : "vod", listId = series ? (a.watching != null ? a.watching[0] : "") : id;
             if (!listId.isEmpty()) {
                 boolean mine = a.inMyList(listType, listId);
-                o.add(new PlayerBar.Option(mine ? R.drawable.pb_mylist_done : R.drawable.pb_mylist, mine ? "In My List" : "My List", null, () -> {
+                o.add(new PlayerBar.Option(LT, mine ? R.drawable.pb_mylist_done : R.drawable.pb_mylist, "My List", mine ? "Added" : null, () -> {
                     JSONObject item = new JSONObject();
                     try {
                         item.put(series ? "series_id" : "stream_id", listId).put("name", series && a.seriesTitle != null ? a.seriesTitle : title);
@@ -673,13 +675,16 @@ final class TvRemote {
                     toast(a.toggleMyList(listType, item) ? "Added to My List" : "Removed from My List");
                 }));
             }
+            o.add(new PlayerBar.Option(MID, R.drawable.pb_rewind, "−10 s", null, () -> seek(-SEEK_SHORT_MS)));
+            o.add(play);
+            o.add(new PlayerBar.Option(MID, R.drawable.pb_forward, "+10 s", null, () -> seek(SEEK_SHORT_MS)));
         }
-        o.add(new PlayerBar.Option(R.drawable.pb_subtitles, "Subtitles", subs, bar.closing(() -> { if (a.subs != null) a.subs.choose(); })));
-        if (audio > 1) o.add(new PlayerBar.Option(R.drawable.pb_audio, "Audio", audio + " tracks", bar.closing(() -> PlayerBar.chooseAudio(a))));
-        o.add(new PlayerBar.Option(R.drawable.pb_picture, "Picture", PlayerBar.fitLabel(a), () -> PlayerBar.applyFit(a, 1)));
-        if (isLive()) o.add(new PlayerBar.Option(R.drawable.pb_more, "More", "groups…", bar.closing(this::channelOptions)));
-        o.add(new PlayerBar.Option(R.drawable.pb_mini, "Mini player", null, bar.closing(() -> MiniPlayer.shrink(a))));
-        o.add(new PlayerBar.Option(R.drawable.pb_exit, "Exit", null, bar.closing(a::onBackPressed)));
+        int audio = PlayerBar.audioCount(a);
+        o.add(new PlayerBar.Option(RT, R.drawable.pb_subtitles, "Subtitles", a.subs != null && a.subs.on() ? "On" : "Off", bar.closing(() -> { if (a.subs != null) a.subs.choose(); })));
+        if (audio > 1) o.add(new PlayerBar.Option(RT, R.drawable.pb_audio, "Audio", audio + " tracks", bar.closing(() -> PlayerBar.chooseAudio(a))));
+        o.add(new PlayerBar.Option(RT, R.drawable.pb_picture, "Picture", PlayerBar.fitLabel(a), () -> PlayerBar.applyFit(a, 1)));
+        o.add(new PlayerBar.Option(RT, R.drawable.pb_mini, "Mini", null, bar.closing(() -> MiniPlayer.shrink(a))));
+        o.add(new PlayerBar.Option(RT, R.drawable.pb_exit, "Exit", null, bar.closing(a::onBackPressed)));
         return o;
     }
 

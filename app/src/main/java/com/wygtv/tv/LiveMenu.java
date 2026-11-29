@@ -488,6 +488,7 @@ final class LiveMenu {
     static void watchFocus(MainActivity a, android.view.View categoryScroll) {
         menuScroll = categoryScroll;
         collapsed = false;
+        MiniGuide.setWide(false);
         String screen = a.mode; // Live TV, Movies or Series
         android.view.View content = a.root;
         android.view.ViewTreeObserver.OnGlobalFocusChangeListener track = (oldFocus, newFocus) -> {
@@ -537,6 +538,7 @@ final class LiveMenu {
         lp.weight = on ? 0 : 1;
         menuScroll.setLayoutParams(lp);
         iconize(a, a.side, on);
+        MiniGuide.setWide(on); // Live TV guide: narrower channel column, more timeline while the menu is icons
     }
 
     /** The same for the compact first-tier column (Live TV, while a playlist's categories are open). */

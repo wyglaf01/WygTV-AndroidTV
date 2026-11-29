@@ -70,6 +70,7 @@ final class Subtitles {
 
     /** Sets up subtitles for a new player, switched on or off from the Settings choice for live or on-demand. */
     static Subtitles attach(MainActivity a, ExoPlayer player, boolean live) {
+        SubSources.forgetOldKeys(a.prefs);
         return new Subtitles(a, player, live, defaultOn(a.prefs, live));
     }
 
@@ -196,9 +197,8 @@ final class Subtitles {
         final int onRow = groups.isEmpty() && live ? labels.size() - 1 : -1;
         final int search = !live ? labels.size() : -1;
         if (!live) {
-            labels.add("🔍  Search online for subtitles…");
-            labels.add("📁  From a file on this TV or a USB drive…");
-            labels.add("🔗  From a link…");
+            labels.add("🔍  Find subtitles online (free, no account)…");
+            labels.add("📁  From a file or a link…");
         }
         final int size = labels.size();
         labels.add("Text size: " + SubSources.SIZE_LABELS[SubSources.sizeIndex(a.prefs)]);
@@ -210,8 +210,7 @@ final class Subtitles {
             if (w == onRow) { set(true); return; }
             if (w == size) { chooseSize(); return; }
             if (search >= 0 && w == search) { searchOnline(null, null); return; }
-            if (search >= 0 && w == search + 1) { pickFile(); return; }
-            if (search >= 0 && w == search + 2) { askLink(); return; }
+            if (search >= 0 && w == search + 1) { fileOrLink(); return; }
             if (w < 1 || w >= tracks) return;
             Tracks.Group g = groups.get(w - 1);
             wanted = true;
@@ -223,6 +222,12 @@ final class Subtitles {
                     .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                     .setOverrideForType(new TrackSelectionOverride(g.getMediaTrackGroup(), index.get(w - 1))).build());
         }).show();
+    }
+
+    private void fileOrLink() {
+        new Dialogs.Builder(a).setTitle("Load subtitles").setItems(new String[]{"📁  A file on this TV or a USB drive…", "🔗  A web link…"}, (d, w) -> {
+            if (w == 0) pickFile(); else askLink();
+        }).setNegativeButton("Close", null).show();
     }
 
     private void chooseSize() {
@@ -237,7 +242,7 @@ final class Subtitles {
 
     private boolean stillHere() { return a.subs == this && a.player == player; }
 
-    /** Online search with the title (or the words typed), in the Settings language, across every source that's set up. */
+    /** Online search with the title (or the words typed), in the Settings language, in the free OpenSubtitles library. */
     private void searchOnline(SubSources.Query asked, String askedLang) {
         SubSources.Query q = asked != null ? asked : lastQuery != null ? lastQuery
                 : SubSources.queryFor(type, title, a.seriesTitle, a.watching != null ? a.watching[2] : "", a.watching != null ? a.watching[3] : "");
@@ -247,7 +252,7 @@ final class Subtitles {
         toast("Looking for " + SubSources.langName(lang) + " subtitles for " + q.describe() + "…");
         new Thread(() -> {
             List<String> problems = new ArrayList<>();
-            List<SubSources.Result> found = SubSources.search(a.prefs, q, lang, problems);
+            List<SubSources.Result> found = SubSources.search(q, lang, problems);
             a.runOnUiThread(() -> { if (stillHere()) showResults(q, lang, found, problems); });
         }).start();
     }
@@ -259,7 +264,6 @@ final class Subtitles {
         for (SubSources.Result r : found) rows.add(r.label());
         String head = found.isEmpty() ? "No subtitles found" : found.size() + " subtitles found";
         if (!problems.isEmpty()) head += "  •  " + android.text.TextUtils.join("; ", problems);
-        if (SubSources.sources(a.prefs).size() == 1) head += "  •  more sources: add a free OpenSubtitles or SubDL key in Settings > Subtitles";
         new Dialogs.Builder(a).setTitle(head).setItems(rows.toArray(new String[0]), (d, w) -> {
             if (w == 0) { changeWords(q, lang); return; }
             if (w == 1) { changeLanguage(q, lang); return; }
@@ -267,7 +271,7 @@ final class Subtitles {
             toast("Downloading from " + r.source + "…");
             new Thread(() -> {
                 try {
-                    File f = SubSources.download(a, a.prefs, r, q);
+                    File f = SubSources.download(a, r, q);
                     a.runOnUiThread(() -> { if (stillHere()) add(f, r.lang, SubSources.langName(r.lang) + " • " + r.source); });
                 } catch (Exception e) {
                     a.runOnUiThread(() -> Toast.makeText(a, "Couldn't get that subtitle: " + e.getMessage(), Toast.LENGTH_LONG).show());

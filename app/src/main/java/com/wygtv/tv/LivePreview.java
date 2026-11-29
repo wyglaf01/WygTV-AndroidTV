@@ -37,17 +37,15 @@ final class LivePreview {
     /** Builds the preview window into the given column (top half) and returns it. */
     static View build(MainActivity a) {
         release();
-        final int reserve = a.dp(MiniGuide.height(a.prefs.getInt("guide_rows", 4)));
-        // The preview is always a standard 16:9 TV picture, so the video fills it with no black bars. It is as big
-        // as the column allows while still leaving room for the chosen number of guide rows underneath.
+        // The preview is always a standard 16:9 TV picture, so the video fills it with no black bars. It takes the
+        // full height of the top area and sits on the right; the program info fills the space to its left.
         FrameLayout frame = new FrameLayout(a) {
             @Override protected void onMeasure(int widthSpec, int heightSpec) {
-                int w = MeasureSpec.getSize(widthSpec), pad = getPaddingLeft() + getPaddingRight();
-                int h = (w - pad) * 9 / 16 + getPaddingTop() + getPaddingBottom();
-                if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED) {
-                    int room = MeasureSpec.getSize(heightSpec) - reserve;
-                    if (room > 0 && h > room) { h = room; w = (h - getPaddingTop() - getPaddingBottom()) * 16 / 9 + pad; }
-                }
+                int padH = getPaddingLeft() + getPaddingRight(), padV = getPaddingTop() + getPaddingBottom();
+                // At most 60% of the width, so the program info always has room on the left (the menu may be open).
+                int h = MeasureSpec.getSize(heightSpec), maxW = MeasureSpec.getSize(widthSpec) * 60 / 100;
+                int w = (h - padV) * 16 / 9 + padH;
+                if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED && w > maxW) { w = maxW; h = (w - padH) * 9 / 16 + padV; }
                 super.onMeasure(MeasureSpec.makeMeasureSpec(Math.max(0, w), MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(Math.max(0, h), MeasureSpec.EXACTLY));
             }
@@ -72,9 +70,9 @@ final class LivePreview {
         label.setTextColor(Theme.MUTED);
         label.setGravity(Gravity.CENTER);
         frame.addView(label, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.gravity = Gravity.CENTER_HORIZONTAL;
-        lp.setMargins(a.dp(5), a.dp(5), a.dp(5), a.dp(8));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -1);
+        lp.gravity = Gravity.TOP;
+        lp.setMargins(a.dp(12), a.dp(5), a.dp(5), a.dp(8));
         frame.setLayoutParams(lp);
         return frame;
     }

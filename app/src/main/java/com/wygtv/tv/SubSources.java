@@ -10,7 +10,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URLEncoder;
 import java.nio.ByteBuffer;
@@ -22,27 +21,32 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Subtitles from outside the stream, for movies and episodes: searched online (the free OpenSubtitles library that
- * Stremio's official add-on serves needs nothing; OpenSubtitles.com and SubDL need a free API key typed in Settings),
- * loaded from a link, or from a file
+ * Subtitles from outside the stream, for movies and episodes: searched online in the free OpenSubtitles library that
+ * Stremio's official add-on serves (no key, account or sign-up), loaded from a link, or from a file
  * on the TV or a USB drive. Each one is saved as a UTF-8 file in the app's cache and handed to the player.
  */
 final class SubSources {
     private SubSources() { }
 
     static final String PREF_LANG = "subtitles_lang", PREF_SIZE = "subtitles_size";
-    static final String PREF_OS_KEY = "opensubtitles_key", PREF_OS_USER = "opensubtitles_user", PREF_OS_PASS = "opensubtitles_pass";
-    static final String PREF_SUBDL_KEY = "subdl_key";
+    /** Keys and sign-ins saved by older versions for OpenSubtitles.com and SubDL. Those sources are gone; {@link #forgetOldKeys} clears them. */
+    private static final String[] OLD_KEYS = {"opensubtitles_key", "opensubtitles_user", "opensubtitles_pass", "subdl_key"};
 
-    /** FREE = OpenSubtitles through Stremio's public add-on (no key). Podnapisi, the old no-key source, has been offline since early 2026. */
-    static final String FREE = "OpenSubtitles (free)", OPENSUBTITLES = "OpenSubtitles", SUBDL = "SubDL";
+    /** The one online source: OpenSubtitles through Stremio's public add-on. No key, account or sign-up. */
+    static final String FREE = "OpenSubtitles (free)";
+
+    /** Removes API keys, usernames and passwords that older versions saved for subtitle services. */
+    static void forgetOldKeys(SharedPreferences prefs) {
+        SharedPreferences.Editor e = null;
+        for (String k : OLD_KEYS) if (prefs.contains(k)) { if (e == null) e = prefs.edit(); e.remove(k); }
+        if (e != null) e.apply();
+    }
 
     /** Subtitle languages offered in Settings; "" follows the TV's own language. */
     static final String[] LANG_CODES = {"", "en", "es", "fr", "de", "it", "pt", "nl", "pl", "ro", "el", "tr", "ru", "uk", "ar", "he", "sv", "da", "no", "fi", "hu", "cs", "hr", "sr", "bg", "hi", "vi", "th", "id", "ja", "ko", "zh"};
@@ -132,26 +136,13 @@ final class SubSources {
         }
     }
 
-    /** The sources that can be used now: the free library always, the others once their key is saved. */
-    static List<String> sources(SharedPreferences prefs) {
-        List<String> out = new ArrayList<>();
-        if (!prefs.getString(PREF_OS_KEY, "").trim().isEmpty()) out.add(OPENSUBTITLES);
-        if (!prefs.getString(PREF_SUBDL_KEY, "").trim().isEmpty()) out.add(SUBDL);
-        out.add(FREE);
-        return out;
-    }
-
-    /** Searches every usable source (off the UI thread). Problems with a source are added to {@code problems}. */
-    static List<Result> search(SharedPreferences prefs, Query q, String lang, List<String> problems) {
+    /** Searches the free library (off the UI thread). A problem reaching it is added to {@code problems}. */
+    static List<Result> search(Query q, String lang, List<String> problems) {
         List<Result> all = new ArrayList<>();
-        for (String s : sources(prefs)) {
-            try {
-                if (s.equals(OPENSUBTITLES)) all.addAll(openSubtitlesSearch(prefs, q, lang));
-                else if (s.equals(SUBDL)) all.addAll(subdlSearch(prefs, q, lang));
-                else all.addAll(freeSearch(q, lang));
-            } catch (Exception e) {
-                problems.add(s + ": " + (e.getMessage() == null ? "no answer" : e.getMessage()));
-            }
+        try {
+            all.addAll(freeSearch(q, lang));
+        } catch (Exception e) {
+            problems.add(e.getMessage() == null ? "no answer" : e.getMessage());
         }
         sort(all, lang);
         return all;
@@ -170,164 +161,6 @@ final class SubSources {
         if (a == null || b == null) return false;
         String x = a.toLowerCase(Locale.US), y = b.toLowerCase(Locale.US);
         return x.equals(y) || x.startsWith(y + "-") || y.startsWith(x + "-");
-    }
-
-    // ------------------------------------------------------------------ OpenSubtitles.com
-
-    private static final String OS_API = "https://api.opensubtitles.com/api/v1";
-    private static String osToken = "", osBase = "", osTokenFor = "";
-
-    static String openSubtitlesUrl(Query q, String lang) throws Exception {
-        TreeMap<String, String> p = new TreeMap<>(); // the API wants its parameters sorted
-        String l = lang.toLowerCase(Locale.US);
-        p.put("languages", l.equals("pt") ? "pt-br,pt-pt" : l.equals("zh") ? "zh-cn,zh-tw" : l);
-        p.put("query", q.title.toLowerCase(Locale.US));
-        if (q.series) {
-            p.put("type", "episode");
-            if (!q.season.isEmpty()) p.put("season_number", String.valueOf(toInt(q.season)));
-            if (!q.episode.isEmpty()) p.put("episode_number", String.valueOf(toInt(q.episode)));
-        } else {
-            p.put("type", "movie");
-            if (!q.year.isEmpty()) p.put("year", q.year);
-        }
-        StringBuilder u = new StringBuilder(OS_API + "/subtitles?");
-        for (java.util.Map.Entry<String, String> e : p.entrySet()) {
-            if (u.charAt(u.length() - 1) != '?') u.append('&');
-            u.append(e.getKey()).append('=').append(URLEncoder.encode(e.getValue(), "UTF-8").replace("+", "%20"));
-        }
-        return u.toString();
-    }
-
-    static List<Result> parseOpenSubtitles(JSONObject o) {
-        List<Result> out = new ArrayList<>();
-        JSONArray data = o == null ? null : o.optJSONArray("data");
-        for (int i = 0; data != null && i < data.length(); i++) {
-            JSONObject a = data.optJSONObject(i) == null ? null : data.optJSONObject(i).optJSONObject("attributes");
-            if (a == null) continue;
-            JSONArray files = a.optJSONArray("files");
-            JSONObject f = files == null || files.length() == 0 ? null : files.optJSONObject(0);
-            if (f == null || f.optLong("file_id", 0) <= 0) continue;
-            Result r = new Result();
-            r.source = OPENSUBTITLES;
-            r.id = String.valueOf(f.optLong("file_id"));
-            r.lang = a.optString("language");
-            r.name = a.optString("release");
-            if (r.name.isEmpty()) r.name = f.optString("file_name");
-            r.downloads = a.optInt("download_count", 0);
-            r.hearingImpaired = a.optBoolean("hearing_impaired", false);
-            out.add(r);
-        }
-        return out;
-    }
-
-    private static List<Result> openSubtitlesSearch(SharedPreferences prefs, Query q, String lang) throws Exception {
-        HttpURLConnection c = openSubtitles(prefs, openSubtitlesUrl(q, lang));
-        try {
-            int code = c.getResponseCode();
-            if (code == 401 || code == 403) throw new java.io.IOException("the API key wasn't accepted (Settings > Subtitles)");
-            if (code != 200) throw new java.io.IOException("answered " + code);
-            return parseOpenSubtitles(new JSONObject(Tmdb.read(c.getInputStream())));
-        } finally { c.disconnect(); }
-    }
-
-    private static HttpURLConnection openSubtitles(SharedPreferences prefs, String url) throws Exception {
-        HttpURLConnection c = Library.open(url, 20000);
-        c.setRequestProperty("Api-Key", prefs.getString(PREF_OS_KEY, "").trim());
-        c.setRequestProperty("User-Agent", "WygTV v1.0");
-        c.setRequestProperty("Accept", "application/json");
-        return c;
-    }
-
-    /** Signs in when a username and password are saved (more downloads a day); otherwise downloads go without. */
-    private static synchronized void openSubtitlesLogin(SharedPreferences prefs) {
-        String user = prefs.getString(PREF_OS_USER, "").trim(), pass = prefs.getString(PREF_OS_PASS, "");
-        String who = user + "|" + pass + "|" + prefs.getString(PREF_OS_KEY, "");
-        if (user.isEmpty() || pass.isEmpty()) { osToken = ""; osBase = ""; osTokenFor = ""; return; }
-        if (who.equals(osTokenFor) && !osToken.isEmpty()) return;
-        try {
-            JSONObject body = new JSONObject().put("username", user).put("password", pass);
-            JSONObject o = post(prefs, OS_API + "/login", body, "");
-            osToken = o.optString("token");
-            String base = o.optString("base_url");
-            osBase = base.isEmpty() ? "" : "https://" + base.replaceFirst("^https?://", "").replaceAll("/+$", "") + "/api/v1";
-            osTokenFor = who;
-        } catch (Exception e) { osToken = ""; osBase = ""; osTokenFor = ""; }
-    }
-
-    private static JSONObject post(SharedPreferences prefs, String url, JSONObject body, String token) throws Exception {
-        HttpURLConnection c = openSubtitles(prefs, url);
-        c.setRequestMethod("POST");
-        c.setDoOutput(true);
-        c.setRequestProperty("Content-Type", "application/json");
-        if (!token.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + token);
-        try {
-            try (OutputStream out = c.getOutputStream()) { out.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
-            int code = c.getResponseCode();
-            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-            String text = in == null ? "" : Tmdb.read(in);
-            if (code == 406 || code == 429) throw new java.io.IOException("today's OpenSubtitles download limit is used up. Add your OpenSubtitles username and password in Settings for more, or try another source");
-            if (code == 401 || code == 403) throw new java.io.IOException("OpenSubtitles didn't accept the key or sign-in (Settings > Subtitles)");
-            if (code >= 400) throw new java.io.IOException("OpenSubtitles answered " + code);
-            return new JSONObject(text);
-        } finally { c.disconnect(); }
-    }
-
-    /** True when OpenSubtitles accepts the key (for Settings). */
-    static boolean openSubtitlesWorks(SharedPreferences prefs) {
-        try {
-            HttpURLConnection c = openSubtitles(prefs, OS_API + "/infos/formats");
-            try { return c.getResponseCode() == 200; } finally { c.disconnect(); }
-        } catch (Exception e) { return false; }
-    }
-
-    // ------------------------------------------------------------------ SubDL
-
-    static String subdlUrl(String key, Query q, String lang) throws Exception {
-        StringBuilder u = new StringBuilder("https://api.subdl.com/api/v1/subtitles?api_key=").append(URLEncoder.encode(key, "UTF-8"))
-                .append("&film_name=").append(URLEncoder.encode(q.title, "UTF-8"))
-                .append("&languages=").append(lang.toUpperCase(Locale.US))
-                .append("&subs_per_page=30&type=").append(q.series ? "tv" : "movie");
-        if (q.series) {
-            if (!q.season.isEmpty()) u.append("&season_number=").append(toInt(q.season));
-            if (!q.episode.isEmpty()) u.append("&episode_number=").append(toInt(q.episode));
-        } else if (!q.year.isEmpty()) u.append("&year=").append(q.year);
-        return u.toString();
-    }
-
-    static List<Result> parseSubdl(JSONObject o) {
-        List<Result> out = new ArrayList<>();
-        JSONArray subs = o == null ? null : o.optJSONArray("subtitles");
-        for (int i = 0; subs != null && i < subs.length(); i++) {
-            JSONObject s = subs.optJSONObject(i);
-            if (s == null || !s.optString("url").startsWith("/")) continue;
-            Result r = new Result();
-            r.source = SUBDL;
-            r.url = "https://dl.subdl.com" + s.optString("url");
-            r.id = s.optString("url");
-            r.lang = s.optString("language").toLowerCase(Locale.US);
-            r.name = s.optString("release_name");
-            if (r.name.isEmpty()) r.name = s.optString("name");
-            r.hearingImpaired = s.optBoolean("hi", false);
-            r.season = s.optString("season");
-            r.episode = s.optString("episode");
-            out.add(r);
-        }
-        return out;
-    }
-
-    private static List<Result> subdlSearch(SharedPreferences prefs, Query q, String lang) throws Exception {
-        HttpURLConnection c = Library.open(subdlUrl(prefs.getString(PREF_SUBDL_KEY, "").trim(), q, lang), 20000);
-        try {
-            int code = c.getResponseCode();
-            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-            JSONObject o = new JSONObject(in == null ? "{}" : Tmdb.read(in));
-            if (!o.optBoolean("status", code == 200)) {
-                String why = o.optString("error");
-                if (why.toLowerCase(Locale.US).contains("not found") || why.toLowerCase(Locale.US).contains("can't find")) return new ArrayList<>();
-                throw new java.io.IOException(why.isEmpty() ? "answered " + code : why);
-            }
-            return parseSubdl(o);
-        } finally { c.disconnect(); }
     }
 
     // ------------------------------------------------------------------ OpenSubtitles (free, through Stremio's add-on)
@@ -433,22 +266,8 @@ final class SubSources {
     // ------------------------------------------------------------------ downloading
 
     /** Downloads a search result and saves it as a subtitle file in the cache (off the UI thread). */
-    static File download(Context c, SharedPreferences prefs, Result r, Query q) throws Exception {
-        byte[] data;
-        String nameHint;
-        if (r.source.equals(OPENSUBTITLES)) {
-            openSubtitlesLogin(prefs);
-            String api = osBase.isEmpty() ? OS_API : osBase;
-            JSONObject o = post(prefs, api + "/download", new JSONObject().put("file_id", Long.parseLong(r.id)).put("sub_format", "srt"), osToken);
-            String link = o.optString("link");
-            if (link.isEmpty()) throw new java.io.IOException(o.optString("message", "OpenSubtitles gave no download"));
-            data = fetch(link);
-            nameHint = o.optString("file_name", "subtitle.srt");
-        } else {
-            data = fetch(r.url);
-            nameHint = r.fileName.isEmpty() ? r.url : r.fileName;
-        }
-        return save(c, data, nameHint, r.lang, q);
+    static File download(Context c, Result r, Query q) throws Exception {
+        return save(c, fetch(r.url), r.fileName.isEmpty() ? r.url : r.fileName, r.lang, q);
     }
 
     /** A subtitle (or a zip with one) from any link. */
