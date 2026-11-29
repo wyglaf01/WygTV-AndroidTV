@@ -260,12 +260,13 @@ final class NavRail {
         View f = a.getCurrentFocus();
         if (f == null || r.inRail(f)) return false;
         if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT && (r.autoHide || "live".equals(r.current))) {
-            // Left at the left edge of the screen slides the menu open (other arrows act as usual).
+            // Left at the left edge of the screen works exactly like Back (which opens the side menu, steps out of a
+            // screen's own menus, …). Other arrows act as usual.
             View root = f.getRootView();
             if (!(root instanceof android.view.ViewGroup)) return false;
             View next = android.view.FocusFinder.getInstance().findNextFocus((android.view.ViewGroup) root, f, View.FOCUS_LEFT);
             if (next != null && !r.inRail(next)) return false;
-            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) open(a);
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) a.onBackPressed();
             return true;
         }
         if (r.autoHide) return false;
