@@ -38,7 +38,7 @@ final class LivePreview {
     static View build(MainActivity a) {
         release();
         // The preview is always a standard 16:9 TV picture, so the video fills it with no black bars. It takes the
-        // full height of the top area and sits on the left; the program info fills the space beside it.
+        // full height of the top area and sits on the right; the program info fills the space to its left.
         FrameLayout frame = new FrameLayout(a) {
             @Override protected void onMeasure(int widthSpec, int heightSpec) {
                 int padH = getPaddingLeft() + getPaddingRight(), padV = getPaddingTop() + getPaddingBottom();
@@ -71,7 +71,7 @@ final class LivePreview {
         frame.addView(label, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -1);
         lp.gravity = Gravity.TOP;
-        lp.setMargins(a.dp(5), a.dp(5), a.dp(5), a.dp(8));
+        lp.setMargins(a.dp(12), a.dp(5), a.dp(5), a.dp(8));
         frame.setLayoutParams(lp);
         return frame;
     }
