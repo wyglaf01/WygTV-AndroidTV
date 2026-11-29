@@ -802,6 +802,12 @@ final class Menus {
                     settings(a, autoRow);
                 });
             }
+            final int returnRow = list.getChildCount();
+            row(a, list, "When you come back to the app", ReturnTo.label(a) + "  •  what shows after you leave " + Brand.NAME + " (Home button, another app) and come back", () ->
+                    choose(a, "When you come back to the app", ReturnTo.LABELS, indexOf(ReturnTo.KEYS, a.prefs.getString(ReturnTo.PREF, "stay")), i -> {
+                        a.prefs.edit().putString(ReturnTo.PREF, ReturnTo.KEYS[i]).apply();
+                        settings(a, returnRow);
+                    }));
             String version = Updater.installedName(a);
             final String about = Brand.NAME + " " + version + (Brand.OTA ? "  •  antenna TV from HDHomeRun and Tablo" : " for Android TV");
             row(a, list, "About", about + "  •  made by Wyglaf", () -> aboutDialog(a, about));
