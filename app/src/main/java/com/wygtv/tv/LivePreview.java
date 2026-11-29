@@ -42,7 +42,8 @@ final class LivePreview {
         FrameLayout frame = new FrameLayout(a) {
             @Override protected void onMeasure(int widthSpec, int heightSpec) {
                 int padH = getPaddingLeft() + getPaddingRight(), padV = getPaddingTop() + getPaddingBottom();
-                int h = MeasureSpec.getSize(heightSpec), maxW = MeasureSpec.getSize(widthSpec);
+                // At most 60% of the width, so the program info always has room on the left (the menu may be open).
+                int h = MeasureSpec.getSize(heightSpec), maxW = MeasureSpec.getSize(widthSpec) * 60 / 100;
                 int w = (h - padV) * 16 / 9 + padH;
                 if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED && w > maxW) { w = maxW; h = (w - padH) * 9 / 16 + padV; }
                 super.onMeasure(MeasureSpec.makeMeasureSpec(Math.max(0, w), MeasureSpec.EXACTLY),
