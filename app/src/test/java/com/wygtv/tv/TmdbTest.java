@@ -133,4 +133,29 @@ public class TmdbTest {
         assertEquals("official001", Tmdb.trailerFrom(new JSONObject().put("results", r)));
         assertEquals("", Tmdb.trailerFrom(null));
     }
+
+    @Test public void watchProvidersBecomeOneListPerService() throws Exception {
+        JSONObject here = new JSONObject()
+                .put("flatrate", new JSONArray().put(new JSONObject().put("provider_id", 8).put("provider_name", "Netflix").put("logo_path", "/n.jpg")))
+                .put("ads", new JSONArray().put(new JSONObject().put("provider_id", 73).put("provider_name", "Tubi TV")))
+                .put("rent", new JSONArray().put(new JSONObject().put("provider_id", 10).put("provider_name", "Amazon Video")))
+                .put("buy", new JSONArray().put(new JSONObject().put("provider_id", 10).put("provider_name", "Amazon Video")));
+        JSONArray p = Tmdb.providers(here);
+        assertEquals(3, p.length());
+        assertEquals("Netflix", p.getJSONObject(0).getString("name"));
+        assertEquals("subscription", p.getJSONObject(0).getString("kinds"));
+        assertEquals("https://image.tmdb.org/t/p/w92/n.jpg", p.getJSONObject(0).getString("logo"));
+        assertEquals("free with ads", p.getJSONObject(1).getString("kinds"));
+        assertEquals("rent, buy", p.getJSONObject(2).getString("kinds"));
+        JSONObject w = new JSONObject().put("providers", p);
+        assertEquals("Netflix  •  subscription  +2", WhereToWatch.cardLine(w));
+        assertEquals("Not streaming yet", WhereToWatch.cardLine(new JSONObject().put("providers", new JSONArray())));
+        assertEquals("", WhereToWatch.cardLine(null));
+    }
+
+    @Test public void serviceNamesMatchTheirApps() {
+        assertEquals("netflix", WhereToWatch.keyOf("Netflix Standard with Ads"));
+        assertEquals("disneyplus", WhereToWatch.keyOf("Disney+"));
+        assertEquals("paramountplus", WhereToWatch.keyOf("Paramount Plus"));
+    }
 }

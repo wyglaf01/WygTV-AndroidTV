@@ -860,6 +860,83 @@ final class Library {
 
 
     /**
+     * For each main-screen poster ({"_title", "_original", "_year", "_tmdb"}), whether a switched-on playlist has the
+     * title, matched like {@link #findVod}. Only reads the movie or series lists already saved on this device (from
+     * Movies, Series, search or an earlier details page): nothing is downloaded, so a playlist never opened there
+     * isn't checked. Call off the UI thread.
+     */
+    boolean[] inPlaylists(String type, JSONArray posters) {
+        int n = posters == null ? 0 : posters.length();
+        boolean[] out = new boolean[n];
+        if (n == 0) return out;
+        java.util.Map<String, java.util.List<Integer>> byTmdb = new java.util.HashMap<>(), byName = new java.util.HashMap<>();
+        String[] years = new String[n];
+        java.util.Arrays.fill(years, "");
+        for (int i = 0; i < n; i++) {
+            JSONObject o = posters.optJSONObject(i);
+            if (o == null) continue;
+            years[i] = o.optString("_year");
+            String t = o.optString("_tmdb");
+            if (!t.isEmpty()) listIn(byTmdb, t).add(i);
+            for (String nm : new String[]{o.optString("_title"), o.optString("_original")}) {
+                String k = XtreamProtocol.searchKey(nm);
+                if (k.isEmpty()) continue;
+                java.util.List<Integer> l = listIn(byName, k);
+                if (!l.contains(i)) l.add(i);
+            }
+        }
+        JSONArray pls = inUse();
+        for (int p = 0; p < pls.length(); p++) {
+            JSONObject pl = pls.optJSONObject(p);
+            if (pl == null || M3U.equals(pl.optString("type"))) continue;
+            File f = new File(a.getCacheDir(), "vod_" + type + "_" + pl.optString("id").replaceAll("[^A-Za-z0-9_-]", "_") + ".json");
+            if (!f.exists()) continue;
+            java.util.Set<String> hiddenCats = prefs.getStringSet(prefixOf(pl) + "hidden_categories_" + type, java.util.Collections.<String>emptySet());
+            try (InputStream in = new java.io.BufferedInputStream(new FileInputStream(f), 65536);
+                 android.util.JsonReader r = new android.util.JsonReader(new java.io.InputStreamReader(in, StandardCharsets.UTF_8))) {
+                r.setLenient(true);
+                if (r.peek() != android.util.JsonToken.BEGIN_ARRAY) continue;
+                r.beginArray();
+                while (r.hasNext()) {
+                    if (Thread.currentThread().isInterrupted()) return out;
+                    if (r.peek() != android.util.JsonToken.BEGIN_OBJECT) { r.skipValue(); continue; }
+                    String name = "", title = "", tmdb = "", year = "", cat = "";
+                    r.beginObject();
+                    while (r.hasNext()) {
+                        String k = r.nextName();
+                        if (r.peek() == android.util.JsonToken.NULL) { r.skipValue(); continue; }
+                        if (r.peek() != android.util.JsonToken.STRING && r.peek() != android.util.JsonToken.NUMBER) { r.skipValue(); continue; }
+                        switch (k) {
+                            case "name": name = r.nextString(); break;
+                            case "title": title = r.nextString(); break;
+                            case "tmdb": case "tmdb_id": tmdb = r.nextString().trim(); break;
+                            case "year": year = r.nextString(); break;
+                            case "category_id": cat = r.nextString(); break;
+                            default: r.skipValue();
+                        }
+                    }
+                    r.endObject();
+                    if (hiddenCats.contains(cat)) continue;
+                    java.util.List<Integer> hit = tmdb.isEmpty() ? null : byTmdb.get(tmdb);
+                    if (hit != null) for (int i : hit) out[i] = true;
+                    String[] t = Tmdb.cleanTitle(name.isEmpty() ? title : name);
+                    java.util.List<Integer> same = byName.get(XtreamProtocol.searchKey(t[0]));
+                    if (same == null) continue;
+                    String y = t[1].isEmpty() ? year : t[1];
+                    for (int i : same) if (years[i].isEmpty() || y.isEmpty() || y.equals(years[i])) out[i] = true;
+                }
+            } catch (OutOfMemoryError e) { System.gc(); } catch (Throwable ignored) { }
+        }
+        return out;
+    }
+
+    private static java.util.List<Integer> listIn(java.util.Map<String, java.util.List<Integer>> m, String k) {
+        java.util.List<Integer> l = m.get(k);
+        if (l == null) { l = new java.util.ArrayList<>(); m.put(k, l); }
+        return l;
+    }
+
+    /**
      * An Xtream playlist's whole movie ("vod") or series list saved to a file (downloaded straight to disk, never held in
      * memory) the first time, and again once it's {@link #LIVE_CACHE_MS} old. Call off the UI thread.
      */
