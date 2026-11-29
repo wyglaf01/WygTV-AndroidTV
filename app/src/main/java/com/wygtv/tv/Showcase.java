@@ -198,39 +198,21 @@ final class Showcase {
         JSONObject out = new JSONObject();
         out.put("time", System.currentTimeMillis());
         out.put("for", sourcesKey(a));
-        boolean tmdb = !Tmdb.key(a).isEmpty();
-        String today = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
-        String since = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date(System.currentTimeMillis() - 75L * 86_400_000L));
         JSONObject lists = new JSONObject();
-        // With a TMDb key the lists come from TMDb (and their titles' services can be looked up straight away);
-        // without one, or when TMDb doesn't answer, from the public lists that need no key.
-        lists.put("popular", pair(
-                tmdb ? Tmdb.list(a, "movie/popular", false, PER_ROW, "TMDb") : null, () -> PopularSources.movies(PER_ROW),
-                tmdb ? Tmdb.list(a, "tv/popular", true, PER_ROW, "TMDb") : null, () -> PopularSources.series(PER_ROW)));
-        lists.put("trending", pair(
-                tmdb ? Tmdb.list(a, "trending/movie/week", false, PER_ROW, "TMDb") : null, () -> PopularSources.trendingMovies(PER_ROW),
-                tmdb ? Tmdb.list(a, "trending/tv/week", true, PER_ROW, "TMDb") : null, () -> PopularSources.trendingSeries(PER_ROW)));
-        lists.put("new", pair(
-                tmdb ? Tmdb.list(a, "discover/movie?sort_by=popularity.desc&with_release_type=4%7C5&release_date.gte=" + since
-                        + "&release_date.lte=" + today + "&watch_region=" + Tmdb.country(), false, PER_ROW, "TMDb") : null,
-                () -> PopularSources.newMovies(PER_ROW),
-                tmdb ? Tmdb.list(a, "tv/on_the_air", true, PER_ROW, "TMDb") : null, () -> PopularSources.newSeries(PER_ROW)));
+        lists.put("popular", pair(PopularSources.movies(PER_ROW), PopularSources.series(PER_ROW)));
+        lists.put("trending", pair(PopularSources.trendingMovies(PER_ROW), PopularSources.trendingSeries(PER_ROW)));
+        lists.put("new", pair(PopularSources.newMovies(PER_ROW), PopularSources.newSeries(PER_ROW)));
         out.put("lists", lists);
         return out;
     }
 
-    private interface Source { JSONArray get(); }
-
-    /** {"vod", "series"}: the TMDb list when it has titles, else the public one. */
-    private static JSONObject pair(JSONArray movies, Source moviesElse, JSONArray series, Source seriesElse) throws org.json.JSONException {
-        JSONObject o = new JSONObject();
-        o.put("vod", movies != null && movies.length() > 0 ? movies : moviesElse.get());
-        o.put("series", series != null && series.length() > 0 ? series : seriesElse.get());
-        return o;
+    /** {"vod", "series"}. */
+    private static JSONObject pair(JSONArray movies, JSONArray series) throws org.json.JSONException {
+        return new JSONObject().put("vod", movies).put("series", series);
     }
 
     /** Which playlists the saved rows were made from, so switching playlists on or off looks them up again. */
-    private static String sourcesKey(MainActivity a) { return "v2|" + (Tmdb.key(a).isEmpty() ? "public" : "tmdb") + "|" + Tmdb.country(); }
+    private static String sourcesKey(MainActivity a) { return "v3|public|" + Meta.country(); }
 
     /** The list the chips picked: "popular" (the default), "trending" or "new". */
     static String listOf(MainActivity a) {
@@ -266,7 +248,7 @@ final class Showcase {
         if (first != null && !a.isFinishing() && !spot.top.hasFocus() && !spot.chips.hasFocus()) first.requestFocus();
     }
 
-    /** "  •  TMDb": where a row's titles come from. */
+    /** "  •  TVmaze": where a row's titles come from. */
     private static String from(JSONArray items) {
         JSONObject o = items.optJSONObject(0);
         String s = o == null ? "" : o.optString("_source");
@@ -297,7 +279,7 @@ final class Showcase {
 
     /**
      * After the rows are drawn: marks the titles a switched-on playlist has (from the movie and series lists already
-     * on this device; nothing is downloaded) and then, with a TMDb key, looks up each title's services one by one.
+     * on this device; nothing is downloaded) and then looks up each series' network on TVmaze one by one.
      */
     private static void annotate(MainActivity a, Spot spot) {
         final int screen = spot.generation, list = a.listGeneration;
@@ -324,11 +306,10 @@ final class Showcase {
                         refreshSpot(spot);
                     });
                 }
-                if (Tmdb.key(a).isEmpty()) return;
                 int fresh = 0;
                 for (Card c : cards) {
                     if (screen != a.screenGeneration || list != a.listGeneration) break;
-                    if (c.it.optJSONObject("_watch") != null) continue;
+                    if (!c.series || c.it.optJSONObject("_watch") != null) continue;
                     JSONObject w = WhereToWatch.lookup(a, c.series, c.it);
                     if (w == null) continue;
                     if (++fresh % 10 == 0) WhereToWatch.store(a);
@@ -507,30 +488,14 @@ final class Showcase {
      */
     private static void open(MainActivity a, String type, JSONObject poster, JSONArray row) { PosterDetails.open(a, type, poster); }
 
-    /**
-     * Plays the title's trailer: TMDb's when a TMDb key is set, else (or when none is found) a YouTube search for
-     * "title year trailer", which needs no key.
-     */
+    /** Plays the title's trailer: a YouTube search for "title year trailer", which needs no key. */
     static void trailer(MainActivity a, boolean series, JSONObject poster) {
-        Toast.makeText(a, "Finding the trailer…", Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            String key = "";
-            try {
-                String id = poster.optString("_tmdb");
-                if (id.isEmpty()) id = Tmdb.findId(a, series, poster.optString("_title"), poster.optString("_year"));
-                if (!id.isEmpty()) key = Tmdb.extras(a, series, id).optString("trailer");
-            } catch (Throwable ignored) { }
-            final String k = key;
-            a.runOnUiThread(() -> {
-                if (a.isFinishing() || a.isDestroyed()) return;
-                JSONObject m = new JSONObject();
-                try { m.put("trailer", k).put("title", poster.optString("_title")).put("year", poster.optString("_year")); } catch (org.json.JSONException ignored) { }
-                Details.trailer(a, m, poster.optString("_title"));
-            });
-        }, "showcase-trailer").start();
+        JSONObject m = new JSONObject();
+        try { m.put("title", poster.optString("_title")).put("year", poster.optString("_year")); } catch (org.json.JSONException ignored) { }
+        Details.trailer(a, m, poster.optString("_title"));
     }
 
-    /** Lists where the title can be watched: your playlists, then the official services in this country (see {@link WhereToWatch}). */
+    /** Lists where the title can be watched: your playlists, then for series the network or service it's on (see {@link WhereToWatch}). */
     static void whereToWatch(MainActivity a, boolean series, JSONObject poster) { WhereToWatch.show(a, series, poster); }
 
     private static File file(MainActivity a) { return new File(a.getFilesDir(), "showcase.json"); }

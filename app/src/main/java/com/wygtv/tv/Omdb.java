@@ -11,7 +11,7 @@ import java.net.URLEncoder;
 
 /**
  * OMDb (omdbapi.com) for IMDb ratings, Rotten Tomatoes and Metacritic scores, and as a second source for plot,
- * cast, director, age rating and poster when the provider and TMDb have none. Looked up by IMDb id (from TMDb)
+ * cast, director, age rating and poster when the provider and TVmaze have none. Looked up by IMDb id (from TVmaze)
  * when known, else by title and year. Needs a free OMDb key (Settings, or the GitHub secret OMDB_API_KEY).
  */
 final class Omdb {
@@ -32,9 +32,9 @@ final class Omdb {
         if (o == null || !"True".equalsIgnoreCase(o.optString("Response"))) return null;
         JSONObject m = new JSONObject();
         put(m, "title", o.optString("Title"));
-        put(m, "year", Tmdb.yearOf(o.optString("Year")));
+        put(m, "year", Meta.yearOf(o.optString("Year")));
         put(m, "cert", o.optString("Rated"));
-        int min = Tmdb.minutes(o.optString("Runtime"));
+        int min = Meta.minutes(o.optString("Runtime"));
         if (min > 0) put(m, "runtime", String.valueOf(min));
         put(m, "genres", o.optString("Genre"));
         put(m, "director", o.optString("Director"));
@@ -43,7 +43,7 @@ final class Omdb {
         String poster = o.optString("Poster");
         if (poster.startsWith("http")) put(m, "poster", poster);
         if (o.optString("imdbID").startsWith("tt")) put(m, "imdb", o.optString("imdbID"));
-        put(m, "imdb_rating", Tmdb.rating(o.optString("imdbRating")));
+        put(m, "imdb_rating", Meta.rating(o.optString("imdbRating")));
         String meta = o.optString("Metascore");
         if (meta.matches("\\d{1,3}")) put(m, "metascore", meta);
         JSONArray ratings = o.optJSONArray("Ratings");
@@ -76,7 +76,7 @@ final class Omdb {
         String key = key(c);
         if (key.isEmpty()) return null;
         File cache = new File(c.getCacheDir(), "omdb/" + M3u.idFor(type + "|" + imdbId + "|" + title + "|" + year) + ".json");
-        JSONObject saved = Tmdb.cached(cache, KEEP_MS, KEEP_MISS_MS);
+        JSONObject saved = Meta.cached(cache, KEEP_MS, KEEP_MISS_MS);
         if (saved != null) return saved.optBoolean("miss") ? null : saved.optJSONObject("meta");
         try {
             String kind = type.equals("series") ? "series" : "movie";
@@ -86,7 +86,7 @@ final class Omdb {
                 m = fromOmdb(get(key, "t=" + URLEncoder.encode(title, "UTF-8") + "&type=" + kind + "&plot=full"));
             if (m != null && !year.isEmpty() && !imdbId.startsWith("tt") && !m.optString("year").isEmpty()
                     && Math.abs(Integer.parseInt(m.optString("year")) - Integer.parseInt(year)) > 1) m = null;
-            Tmdb.save(cache, m);
+            Meta.save(cache, m);
             return m;
         } catch (Exception e) {
             return null;
@@ -106,7 +106,7 @@ final class Omdb {
         try {
             int code = conn.getResponseCode();
             if (code != 200) throw new java.io.IOException("OMDb answered " + code);
-            return new JSONObject(Tmdb.read(conn.getInputStream()));
+            return new JSONObject(Meta.read(conn.getInputStream()));
         } finally { conn.disconnect(); }
     }
 

@@ -112,7 +112,7 @@ final class SubSources {
             if (episode == null || episode.isEmpty()) episode = m.group(2);
             if (seriesTitle == null || seriesTitle.isEmpty()) seriesTitle = raw.substring(0, m.start());
         }
-        String[] clean = Tmdb.cleanTitle(q.series && seriesTitle != null && !seriesTitle.trim().isEmpty() ? seriesTitle : raw);
+        String[] clean = Meta.cleanTitle(q.series && seriesTitle != null && !seriesTitle.trim().isEmpty() ? seriesTitle : raw);
         q.title = clean[0].replaceAll("[\\s\\-:|•]+$", "").trim();
         q.year = clean[1];
         q.season = digits(season);
@@ -249,7 +249,7 @@ final class SubSources {
             try {
                 int code = c.getResponseCode();
                 if (code != 200) throw new java.io.IOException("the title search answered " + code);
-                imdb = pickImdb(new JSONObject(Tmdb.read(c.getInputStream())), q);
+                imdb = pickImdb(new JSONObject(Meta.read(c.getInputStream())), q);
             } finally { c.disconnect(); }
             synchronized (imdbCache) { imdbCache.put(key, imdb); }
         }
@@ -259,7 +259,7 @@ final class SubSources {
             int code = c.getResponseCode();
             if (code == 404) return new ArrayList<>();
             if (code != 200) throw new java.io.IOException("answered " + code);
-            return onlyLanguage(parseFree(new JSONObject(Tmdb.read(c.getInputStream()))), lang);
+            return onlyLanguage(parseFree(new JSONObject(Meta.read(c.getInputStream()))), lang);
         } finally { c.disconnect(); }
     }
 

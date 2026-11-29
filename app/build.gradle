@@ -20,8 +20,6 @@ android { namespace 'com.wygtv.tv'; compileSdk(play ? 36 : 35)
         buildConfigField 'boolean', 'OTA', wygota ? 'true' : 'false'
         buildConfigField 'boolean', 'STORE', store ? 'true' : 'false'
         buildConfigField 'boolean', 'PLAY', play ? 'true' : 'false'
-        // Optional TMDb key for movie/series details, from the GitHub secret TMDB_API_KEY (Settings can override it).
-        buildConfigField 'String', 'TMDB_API_KEY', "\"${(System.getenv('TMDB_API_KEY') ?: '').replaceAll('[^A-Za-z0-9._-]', '')}\""
         // Eddie's OMDb key is the default (a GitHub secret OMDB_API_KEY replaces it; Settings overrides both).
         buildConfigField 'String', 'OMDB_API_KEY', "\"${(System.getenv('OMDB_API_KEY') ?: '5b5c4d64').replaceAll('[^A-Za-z0-9._-]', '')}\"" }
     buildFeatures { buildConfig true }

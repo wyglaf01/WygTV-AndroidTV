@@ -785,8 +785,6 @@ final class Menus {
                         a.prefs.edit().putString(PreviewDelay.PREF, PreviewDelay.KEYS[i]).apply();
                         settings(a, previewRow);
                     }));
-            final int tmdbRow = list.getChildCount();
-            if (!Brand.OTA) keyRow(a, list, "Movie & series info (TMDb)", Tmdb.PREF_KEY, Tmdb.builtInKey(), "TMDb", "posters, plots, cast and ratings", tmdbRow);
             final int omdbRow = list.getChildCount();
             if (!Brand.OTA) keyRow(a, list, "IMDb ratings (OMDb)", Omdb.PREF_KEY, Omdb.builtInKey(), "OMDb", "IMDb, Rotten Tomatoes and Metacritic ratings, plus plots and cast", omdbRow);
         } else {
@@ -858,15 +856,12 @@ final class Menus {
                 : "Off  •  press OK to add a free " + service + " API key for " + what, () -> apiKey(a, row, pref, service));
     }
 
-    /** Settings → TMDb / OMDb: type, test and save an API key. */
+    /** Settings → OMDb: type, test and save an API key. */
     private static void apiKey(MainActivity a, int focusRow, String pref, String service) {
-        boolean tmdb = service.equals("TMDb");
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(a.dp(20), a.dp(8), a.dp(20), 0);
-        TextView help = a.label(tmdb
-                ? "Get a free key at themoviedb.org → Settings → API, then type the \"API Key\" here. Movie and series pages then show TMDb posters, plots, cast, ratings and age ratings."
-                : "Get a free key at omdbapi.com → API Key (the free plan allows 1,000 lookups a day; WygTV saves each answer for two weeks). Movie and series pages then show IMDb, Rotten Tomatoes and Metacritic ratings.", 15);
+        TextView help = a.label("Get a free key at omdbapi.com → API Key (the free plan allows 1,000 lookups a day; WygTV saves each answer for two weeks). Movie and series pages then show IMDb, Rotten Tomatoes and Metacritic ratings.", 15);
         help.setTextColor(Theme.MUTED);
         box.addView(help, new LinearLayout.LayoutParams(-1, -2));
         EditText field = new EditText(a);
@@ -884,7 +879,7 @@ final class Menus {
                     if (key.isEmpty()) return;
                     Toast.makeText(a, "Checking the key with " + service + "…", Toast.LENGTH_SHORT).show();
                     new Thread(() -> {
-                        boolean ok = tmdb ? Tmdb.works(key) : Omdb.works(key);
+                        boolean ok = Omdb.works(key);
                         a.runOnUiThread(() -> Toast.makeText(a, ok ? service + " key works. Open any movie or series to see its details." : service + " didn't accept that key (or there's no connection). Check it and try again.", Toast.LENGTH_LONG).show());
                     }).start();
                 })

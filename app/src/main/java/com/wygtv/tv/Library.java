@@ -844,7 +844,7 @@ final class Library {
                 String tmdb = o.optString("tmdb", o.optString("tmdb_id", "")).trim();
                 boolean match = !tmdbId.isEmpty() && tmdb.equals(tmdbId);
                 if (!match) {
-                    String[] t = Tmdb.cleanTitle(o.optString("name", o.optString("title", "")));
+                    String[] t = Meta.cleanTitle(o.optString("name", o.optString("title", "")));
                     String k = XtreamProtocol.searchKey(t[0]);
                     String y = t[1].isEmpty() ? o.optString("year", "") : t[1];
                     boolean sameName = k.equals(nameKey) || (!altKey.isEmpty() && k.equals(altKey));
@@ -919,7 +919,7 @@ final class Library {
                     if (hiddenCats.contains(cat)) continue;
                     java.util.List<Integer> hit = tmdb.isEmpty() ? null : byTmdb.get(tmdb);
                     if (hit != null) for (int i : hit) out[i] = true;
-                    String[] t = Tmdb.cleanTitle(name.isEmpty() ? title : name);
+                    String[] t = Meta.cleanTitle(name.isEmpty() ? title : name);
                     java.util.List<Integer> same = byName.get(XtreamProtocol.searchKey(t[0]));
                     if (same == null) continue;
                     String y = t[1].isEmpty() ? year : t[1];

@@ -114,7 +114,7 @@ final class PopularSources {
             for (int i = 0; entries != null && i < entries.length() && out.length() < max; i++) {
                 JSONObject e = entries.optJSONObject(i);
                 if (e == null) continue;
-                String[] t = Tmdb.cleanTitle(label(e, "im:name"));
+                String[] t = Meta.cleanTitle(label(e, "im:name"));
                 JSONArray imgs = e.optJSONArray("im:image");
                 String poster = imgs == null || imgs.length() == 0 ? "" : imgs.optJSONObject(imgs.length() - 1).optString("label");
                 poster = poster.replaceAll("/\\d+x\\d+(bb)?\\.(jpg|png)$", "/400x600bb.jpg"); // the chart lists small posters; ask for a bigger one

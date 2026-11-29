@@ -18,10 +18,10 @@ import java.util.Locale;
 
 /**
  * Where a main-screen title can be watched: "In your playlists" when a switched-on playlist has it (see
- * {@link Library#inPlaylists}), and the official services that offer it in this country, with how (subscription,
- * free, free with ads, rent, buy), from TMDb's watch-provider data (JustWatch). Needs a TMDb key. WygTV never plays
- * a service's titles itself: choosing a service only opens that service's own app when it's on the device, or says
- * its name when it isn't.
+ * {@link Library#inPlaylists}), and for series the network or streaming service it's on, from TVmaze (free, no
+ * key). Movies only show "In your playlists": there's no free source of movie services for a public app. WygTV
+ * never plays a service's titles itself: choosing a service only opens that service's own app when it's on the
+ * device, or says its name when it isn't.
  */
 final class WhereToWatch {
     private WhereToWatch() { }
@@ -32,8 +32,7 @@ final class WhereToWatch {
     private static JSONObject saved;
 
     private static String keyOf(boolean tv, JSONObject poster) {
-        String id = poster.optString("_tmdb");
-        return (tv ? "tv|" : "movie|") + (id.isEmpty() ? poster.optString("_title").toLowerCase(Locale.ROOT) + "|" + poster.optString("_year") : id) + "|" + Tmdb.country();
+        return (tv ? "tv|" : "movie|") + poster.optString("_title").toLowerCase(Locale.ROOT) + "|" + poster.optString("_year");
     }
 
     private static File file(MainActivity a) { return new File(a.getFilesDir(), "where_to_watch.json"); }
@@ -77,22 +76,22 @@ final class WhereToWatch {
     }
 
     /**
-     * The title's services: {"providers": [{"name", "kinds", "logo"}], "link"}, looked up on TMDb (or the saved
-     * answer). Null when there's no TMDb key or it couldn't be looked up. Call off the UI thread.
+     * The series' network or streaming service: {"providers": [{"name", "kinds"}]}, looked up on TVmaze (or the
+     * saved answer). Null for movies, or when it couldn't be looked up. Call off the UI thread.
      */
     static JSONObject lookup(MainActivity a, boolean tv, JSONObject poster) {
+        if (!tv) return null;
         JSONObject known = known(a, tv, poster);
         if (known != null) return known;
-        if (Tmdb.key(a).isEmpty()) return null;
         try {
-            String id = poster.optString("_tmdb");
-            if (id.isEmpty()) id = Tmdb.findId(a, tv, poster.optString("_title"), poster.optString("_year"));
-            JSONObject x = id.isEmpty() ? new JSONObject() : Tmdb.extras(a, tv, id);
+            JSONObject m = Tvmaze.lookup(a, Meta.cleanTitle(poster.optString("_title"))[0], poster.optString("_year"));
+            if (m == null) return null;
+            JSONArray p = new JSONArray();
+            if (!m.optString("network").isEmpty())
+                p.put(new JSONObject().put("name", m.optString("network")).put("kinds", m.optString("network_kind", "TV network")));
             JSONObject v = new JSONObject();
             v.put("time", System.currentTimeMillis());
-            v.put("providers", x.optJSONArray("providers") == null ? new JSONArray() : x.optJSONArray("providers"));
-            v.put("link", x.optString("link"));
-            v.put("trailer", x.optString("trailer"));
+            v.put("providers", p);
             synchronized (WhereToWatch.class) { all(a).put(keyOf(tv, poster), v); }
             return v;
         } catch (Throwable e) { return null; }
@@ -102,7 +101,7 @@ final class WhereToWatch {
     static String cardLine(JSONObject w) {
         JSONArray p = w == null ? null : w.optJSONArray("providers");
         if (p == null) return "";
-        if (p.length() == 0) return "Not streaming yet";
+        if (p.length() == 0) return "";
         JSONObject first = p.optJSONObject(0);
         String line = first.optString("name") + "  •  " + first.optString("kinds");
         return p.length() > 1 ? line + "  +" + (p.length() - 1) : line;
@@ -112,7 +111,7 @@ final class WhereToWatch {
     static String longLine(JSONObject w) {
         JSONArray p = w == null ? null : w.optJSONArray("providers");
         if (p == null) return "";
-        if (p.length() == 0) return "not on a streaming service here yet";
+        if (p.length() == 0) return "";
         StringBuilder b = new StringBuilder("Watch on ");
         for (int i = 0; i < p.length() && i < 3; i++) {
             JSONObject o = p.optJSONObject(i);
@@ -152,15 +151,15 @@ final class WhereToWatch {
                 Dialogs.Builder b = new Dialogs.Builder(a);
                 b.setTitle(title + "  •  where to watch");
                 if (labels.isEmpty()) {
-                    b.setMessage(w == null ? "Couldn't look it up right now. Check the internet connection."
-                            : "No streaming services list it in your country yet." + (tv ? "" : " New movies often reach rental and streaming services a few weeks after the cinema."));
+                    b.setMessage(!tv ? "It isn't in your playlists." : w == null ? "Couldn't look it up right now. Check the internet connection."
+                            : "TVmaze doesn't list a network or streaming service for it.");
                 } else {
                     b.setItems(labels.toArray(new String[0]), (d, which) -> actions.get(which).run());
                 }
                 b.setPositiveButton("▷  Trailer", (d, x) -> Showcase.trailer(a, tv, poster))
                         .setNegativeButton("Close", null);
                 b.show();
-                if (!labels.isEmpty()) Toast.makeText(a, "Services from JustWatch, via TMDb. OK on one opens its app.", Toast.LENGTH_SHORT).show();
+                if (tv && p != null && p.length() > 0) Toast.makeText(a, "Network from TVmaze. OK on it opens its app.", Toast.LENGTH_SHORT).show();
             });
         }, "where-to-watch").start();
     }

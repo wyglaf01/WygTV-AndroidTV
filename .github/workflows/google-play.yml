@@ -94,7 +94,6 @@ jobs:
         env:
           GOOGLE_PLAY: '1'
           WYGTV_KEY_PASSWORD: ${{ secrets.WYGTV_KEY_PASSWORD }}
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
           WYGTV_VERSION_CODE: ${{ env.CODE }}
         run: gradle --no-daemon :app:testReleaseUnitTest :app:bundleRelease :app:assembleRelease

@@ -24,7 +24,7 @@ import java.util.concurrent.Executors;
 /**
  * Movies and Series as a poster grid: each tile has the poster, title, year and rating (series: where you
  * stopped). Above the grid an info panel shows the focused title's details: year, runtime, rating, genres and plot,
- * first from the list, then from the provider's get_vod_info / get_series_info, then TMDb when a key is set.
+ * first from the list, then from the provider's get_vod_info / get_series_info, then TVmaze (series) and OMDb when its key is set.
  */
 final class PosterGrid {
     static final int PAGE = 60, COLUMNS = 5;
@@ -147,7 +147,7 @@ final class PosterGrid {
         lp.setMargins(a.dp(5), a.dp(6), a.dp(5), a.dp(6));
         row.addView(t, lp);
 
-        JSONObject m = Tmdb.fromProvider(item, null);
+        JSONObject m = Meta.fromProvider(item, null);
         String name = m.optString("title", item.optString("name", "Untitled"));
         FrameLayout art = new FrameLayout(a);
         t.addView(art, new LinearLayout.LayoutParams(-1, a.dp(168)));
@@ -212,14 +212,14 @@ final class PosterGrid {
         return t;
     }
 
-    /** Fills the info panel for the focused title: list data now, provider and TMDb details as they arrive. */
+    /** Fills the info panel for the focused title: list data now, provider, TVmaze and OMDb details as they arrive. */
     private static void describe(MainActivity a, String type, JSONObject item, String id, TextView title, TextView facts, TextView plot,
                                  String[] focused, int generation, int list) {
         boolean series = type.equals("series");
         JSONObject home = otherPlaylist(a, item);
         String cacheKey = (home == null ? a.accountPrefix() : Library.prefixOf(home)) + type + id;
         Runnable[] render = new Runnable[1];
-        JSONObject[] meta = {META.containsKey(cacheKey) ? META.get(cacheKey) : Tmdb.fromProvider(item, null)};
+        JSONObject[] meta = {META.containsKey(cacheKey) ? META.get(cacheKey) : Meta.fromProvider(item, null)};
         render[0] = () -> {
             if (generation != a.screenGeneration || list != a.listGeneration || !id.equals(focused[0])) return;
             JSONObject m = meta[0];
@@ -234,13 +234,13 @@ final class PosterGrid {
         // Details come from the playing playlist's server, so a title from another playlist shows its list data here.
         if (META.containsKey(cacheKey) || a.library.activeIsM3u() || home != null) return;
         a.apiQuiet((series ? "get_series_info&series_id=" : "get_vod_info&vod_id=") + a.enc(id), answer -> {
-            JSONObject provider = Tmdb.fromProvider(item, answer);
+            JSONObject provider = Meta.fromProvider(item, answer);
             try { provider.put("fetched", true); } catch (Exception ignored) { }
             meta[0] = provider;
-            if (!Tmdb.enabled(a)) { META.put(cacheKey, provider); render[0].run(); return; }
+            if (!Meta.enabled(a, type)) { META.put(cacheKey, provider); render[0].run(); return; }
             render[0].run();
             POOL.execute(() -> {
-                JSONObject t = Tmdb.enrich(a, type, provider, item.optString("name"));
+                JSONObject t = Meta.enrich(a, type, provider, item.optString("name"));
                 UI.post(() -> {
                     meta[0] = t == null ? provider : t;
                     META.put(cacheKey, meta[0]);

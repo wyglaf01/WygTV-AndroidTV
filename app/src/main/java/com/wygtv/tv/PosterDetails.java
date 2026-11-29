@@ -19,7 +19,7 @@ import java.util.Map;
 
 /**
  * The details page of a poster on the main screen (option 1), laid out like the Movies and Series details page.
- * It opens straight away with what the popular list knows (and TMDb / OMDb when a key is set). Nothing is searched
+ * It opens straight away with what the popular list knows (and TVmaze for series, OMDb when its key is set). Nothing is searched
  * until ⌕ Search Playlists is pressed; then it looks for the title in every switched-on playlist in the background,
  * one playlist at a time. When it's found, ▶ Play (movies)
  * or ☰ Episodes (series) plays it from that playlist; with several copies (other playlists, HD / 4K) it asks which.
@@ -124,7 +124,7 @@ final class PosterDetails {
                     .setNegativeButton("Cancel", null).show();
         });
         Details.action(a, buttons, "▷  Trailer", () -> Showcase.trailer(a, series, poster));
-        if (!Tmdb.key(a).isEmpty()) Details.action(a, buttons, "◎  Where to watch", () -> Showcase.whereToWatch(a, series, poster));
+        if (series || poster.optBoolean("_local")) Details.action(a, buttons, "◎  Where to watch", () -> Showcase.whereToWatch(a, series, poster));
 
         TextView found1 = Details.text(a, col, 16, Theme.ACCENT);
         TextView plot = Details.text(a, col, 19, Theme.TEXT);
@@ -141,8 +141,7 @@ final class PosterDetails {
         JSONObject base = new JSONObject();
         try {
             base.put("title", name).put("year", poster.optString("_year")).put("plot", poster.optString("_overview"))
-                    .put("poster", poster.optString("_poster")).put("backdrop", poster.optString("_backdrop"))
-                    .put("tmdb_id", poster.optString("_tmdb"));
+                    .put("poster", poster.optString("_poster")).put("backdrop", poster.optString("_backdrop"));
         } catch (org.json.JSONException ignored) { }
         JSONObject[] shown = {base};
         Runnable render = () -> {
@@ -164,7 +163,7 @@ final class PosterDetails {
             Details.show(director, m.optString("director").isEmpty() ? "" : m.optString("director_label", "Director") + ":  " + m.optString("director"));
             Details.show(cast, m.optString("cast").isEmpty() ? "" : "Cast:  " + m.optString("cast"));
             String from = poster.optString("_source").isEmpty() ? "" : "Popular on " + poster.optString("_source") + ".  ";
-            source.setText(from + (extra ? Details.sourceLine(a, m) : Tmdb.enabled(a) ? "" : "Add a free TMDb or OMDb API key in Settings for plots, cast and IMDb ratings."));
+            source.setText(from + (extra ? Details.sourceLine(a, m, series) : Meta.enabled(a, type) ? "" : "Add a free OMDb API key in Settings for plots, cast and IMDb ratings."));
             String art = m.optString("poster");
             if (!art.isEmpty()) Details.image(posterView, art, a.dp(220), generation, a);
             String wide = m.optString("backdrop");
@@ -205,10 +204,10 @@ final class PosterDetails {
         showFound.run();
         play.requestFocus();
 
-        if (Tmdb.enabled(a)) {
+        if (Meta.enabled(a, type)) {
             new Thread(() -> {
                 JSONObject t = null;
-                try { t = Tmdb.enrich(a, type, base, name); } catch (Throwable ignored) { }
+                try { t = Meta.enrich(a, type, base, name); } catch (Throwable ignored) { }
                 final JSONObject got = t;
                 a.runOnUiThread(() -> {
                     if (got == null || generation != a.screenGeneration || a.isFinishing() || a.isDestroyed()) return;

@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 /**
  * The movie / series details screen: poster, backdrop, year, runtime, rating, age rating, genres, plot, director and
  * cast, with three buttons: Play (or Episodes for a series), My List and Trailer. It shows the list's own info at once, then the provider's
- * get_vod_info / get_series_info, then TMDb's when a key is set (see {@link Tmdb}).
+ * get_vod_info / get_series_info, then TVmaze and OMDb (see {@link Meta}).
  */
 final class Details {
     private static final ExecutorService POOL = Executors.newFixedThreadPool(3);
@@ -107,12 +107,12 @@ final class Details {
             mine[0].setText(listLabel(a, type, id));
             Toast.makeText(a, added ? "Added to My List" : "Removed from My List", Toast.LENGTH_SHORT).show();
         });
-        JSONObject[] shown = {Tmdb.fromProvider(item, null)};
+        JSONObject[] shown = {Meta.fromProvider(item, null)};
         action(a, buttons, "▷  Trailer", () -> trailer(a, shown[0], name));
-        // Like the main screen's posters: where else it's streaming (needs the optional TMDb key).
-        if (!Tmdb.key(a).isEmpty()) action(a, buttons, "◎  Where to watch", () -> {
+        // Like the main screen's posters: the network or streaming service a series is on (TVmaze, no key).
+        if (series) action(a, buttons, "◎  Where to watch", () -> {
             JSONObject m = shown[0], p = new JSONObject();
-            try { p.put("_title", m.optString("title", Tmdb.cleanTitle(name)[0])).put("_year", m.optString("year")).put("_tmdb", m.optString("tmdb_id")); } catch (org.json.JSONException ignored) { }
+            try { p.put("_title", m.optString("title", Meta.cleanTitle(name)[0])).put("_year", m.optString("year")); } catch (org.json.JSONException ignored) { }
             Showcase.whereToWatch(a, series, p);
         });
 
@@ -141,7 +141,7 @@ final class Details {
             plot.setFocusable(!m.optString("plot").isEmpty());
             show(director, m.optString("director").isEmpty() ? "" : m.optString("director_label", "Director") + ":  " + m.optString("director"));
             show(cast, m.optString("cast").isEmpty() ? "" : "Cast:  " + m.optString("cast"));
-            source.setText(sourceLine(a, m));
+            source.setText(sourceLine(a, m, series));
             image(poster, m.optString("poster"), a.dp(220), generation, a);
             image(backdrop, m.optString("backdrop"), a.dp(640), generation, a);
         };
@@ -151,14 +151,14 @@ final class Details {
         if (a.library.activeIsM3u()) return;
         a.apiQuiet((series ? "get_series_info&series_id=" : "get_vod_info&vod_id=") + a.enc(id), answer -> {
             if (generation != a.screenGeneration) return;
-            if (answer != null) { provider[0] = Tmdb.fromProvider(item, answer); shown[0] = provider[0]; render[0].run(); }
-            if (!Tmdb.enabled(a)) return;
+            if (answer != null) { provider[0] = Meta.fromProvider(item, answer); shown[0] = provider[0]; render[0].run(); }
+            if (!Meta.enabled(a, type)) return;
             JSONObject p = provider[0];
             POOL.execute(() -> {
-                JSONObject t = Tmdb.enrich(a, type, p, name);
+                JSONObject t = Meta.enrich(a, type, p, name);
                 UI.post(() -> {
                     if (generation != a.screenGeneration || a.isFinishing()) return;
-                    if (t == null) { source.setText(sourceLine(a, shown[0]) + "  •  no TMDb match"); return; }
+                    if (t == null) { source.setText(sourceLine(a, shown[0], series) + "  •  no match found"); return; }
                     shown[0] = t;
                     render[0].run();
                 });
@@ -166,7 +166,7 @@ final class Details {
         });
     }
 
-    /** "2022  •  2h 56m  •  PG-13  •  ★ 7.7 TMDb  •  3 seasons" */
+    /** "2022  •  2h 56m  •  PG-13  •  ★ 7.7 TVmaze  •  3 seasons" */
     static String facts(JSONObject m, boolean series) {
         List<String> parts = new ArrayList<>();
         if (!m.optString("year").isEmpty()) parts.add(m.optString("year"));
@@ -174,7 +174,7 @@ final class Details {
         if (min > 0) parts.add((series ? "~" : "") + (min >= 60 ? min / 60 + "h " + (min % 60 > 0 ? min % 60 + "m" : "") : min + "m").trim());
         if (!m.optString("cert").isEmpty()) parts.add(m.optString("cert"));
         if (!m.optString("imdb_rating").isEmpty()) parts.add("★ " + m.optString("imdb_rating") + " IMDb");
-        else if (!m.optString("rating").isEmpty()) parts.add("★ " + m.optString("rating") + ("TMDb".equals(m.optString("rating_source")) ? " TMDb" : ""));
+        else if (!m.optString("rating").isEmpty()) parts.add("★ " + m.optString("rating") + ("TVmaze".equals(m.optString("rating_source")) ? " TVmaze" : ""));
         if (!m.optString("rt").isEmpty()) parts.add("Rotten Tomatoes " + m.optString("rt"));
         if (!m.optString("metascore").isEmpty()) parts.add("Metacritic " + m.optString("metascore"));
         int seasons = m.optInt("seasons", 0);
@@ -182,20 +182,20 @@ final class Details {
         return android.text.TextUtils.join("   •   ", parts);
     }
 
-    static String sourceLine(MainActivity a, JSONObject m) {
-        boolean tmdb = "TMDb".equals(m.optString("source")), omdb = m.has("omdb");
-        if (tmdb || omdb) return "Details from " + (tmdb ? "TMDb" : "") + (tmdb && omdb ? ", " : "") + (omdb ? "OMDb (IMDb ratings)" : "") + " and your provider.";
-        if (!Tmdb.enabled(a)) return "Details from your provider.  Add a free TMDb or OMDb API key in Settings for posters, plots, cast and IMDb ratings.";
+    static String sourceLine(MainActivity a, JSONObject m, boolean series) {
+        boolean tvmaze = "TVmaze".equals(m.optString("source")), omdb = m.has("omdb");
+        if (tvmaze || omdb) return "Details from " + (tvmaze ? "TVmaze" : "") + (tvmaze && omdb ? ", " : "") + (omdb ? "OMDb (IMDb ratings)" : "") + " and your provider.";
+        if (!Meta.enabled(a, series ? "series" : "vod")) return "Details from your provider.  Add a free OMDb API key in Settings for posters, plots, cast and IMDb ratings.";
         return "Details from your provider.";
     }
 
     /**
      * Plays the trailer in the YouTube app (Android TV's, else the phone one), else a browser. With no trailer
-     * known (no TMDb key, nothing from the provider) it opens a YouTube search for "title year trailer".
+     * known (nothing from the provider) it opens a YouTube search for "title year trailer".
      */
     static void trailer(MainActivity a, JSONObject m, String rawName) {
         String key = m.optString("trailer");
-        String title = m.optString("title", Tmdb.cleanTitle(rawName)[0]), year = m.optString("year");
+        String title = m.optString("title", Meta.cleanTitle(rawName)[0]), year = m.optString("year");
         String query = (title + " " + year).trim() + " trailer";
         java.util.List<android.content.Intent> tries = new ArrayList<>();
         if (!key.isEmpty()) {
