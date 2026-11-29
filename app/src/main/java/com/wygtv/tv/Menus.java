@@ -646,7 +646,8 @@ final class Menus {
             String custom = a.saved("epg_url");
             String guideState = a.library.guideStatus();
             String source = !custom.isEmpty() ? hostOf(custom) + " (your link)" : a.library.activeIsHdhr() ? (Library.isTablo(active) ? "Tablo guide (from the Tablo)" : "HDHomeRun guide (from the tuner)") : m3u ? (a.library.guideUrl().isEmpty() ? "none in this playlist" : hostOf(a.library.guideUrl()) + " (from the playlist)") : "the provider's guide";
-            row(a, list, "TV guide source", source + (guideState.isEmpty() ? "" : "  •  " + guideState), () -> guideSource(a, active, () -> settings(a, guideRow)));
+            // WygOTA: the guide always comes from the tuner, so there is nothing to pick.
+            if (!Brand.OTA) row(a, list, "TV guide source", source + (guideState.isEmpty() ? "" : "  •  " + guideState), () -> guideSource(a, active, () -> settings(a, guideRow)));
             final int reloadRow = list.getChildCount();
             if ((!custom.isEmpty() || m3u) && active != null) row(a, list, "Reload TV guide", "download this playlist and its guide again now", () ->
                     AutoRefresh.updateOne(a, active, () -> settings(a, reloadRow)));
