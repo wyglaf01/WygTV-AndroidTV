@@ -988,12 +988,21 @@ final class Menus {
         parent.addView(t, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    /** How WygTV started. The real text lives in docs/about.json on the website (one place for site and apps);
-     *  About shows the last copy it got from there, or this one until then. */
+    /** About text. The real text lives in docs/about.json on the website (one place for site and apps): "summary" is
+     *  the short About here, "story" the full How WygTV started shown on the website and on Show more. About shows the
+     *  last copy it got from there, or these until then. */
     static final String ABOUT_URL = "https://wyglaf01.github.io/WygTV-AndroidTV/about.json";
-    static final String STORY = "WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a full IPTV player, so your Xtream Codes and M3U playlists sit right alongside your antenna channels in one place. It was first built for Android TVs and tablets, and it has since come to Windows, Mac, Ubuntu, iPhone and iPad as well.";
+    /** The website's How WygTV started section. */
+    static final String SITE_URL = "https://wyglaf01.github.io/WygTV-AndroidTV/#story";
+    static final String SITE_LABEL = "wyglaf01.github.io/WygTV-AndroidTV";
+    static final String SUMMARY = "WygTV is a tool for watching free over-the-air TV from HDHomeRun network tuners, with a proper channel list and TV guide. It also gives you access to your own media and playlists, side by side with your antenna channels. WygTV is only a player and doesn't come with any channels or media of its own.";
+    static final String SUMMARY_OTA = "WygOTA is a tool for watching free over-the-air TV from HDHomeRun network tuners, with a proper channel list and TV guide. It is the antenna tuner part of WygTV on its own.";
+    static final String STORY = "WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a media player for user-provided playlists, which sit right alongside your antenna channels in one place. WygTV is only a player; it doesn't come with any channels or media of its own. Today WygTV runs on Android TV, Google TV, Fire TV, Android tablets, Windows, macOS and Ubuntu.";
 
-    /** About: the version, and Wyglaf (who makes WygTV) with his framed portrait. */
+    private static String summaryPref() { return Brand.OTA ? "about_summary_ota" : "about_summary"; }
+
+    /** About: the version, Wyglaf (who makes WygTV) with his framed portrait, a short summary and a link to the website.
+     *  Open in browser opens the website; Show more shows the full story here, for TVs without a browser. */
     private static void aboutDialog(MainActivity a, String about) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.HORIZONTAL);
@@ -1017,24 +1026,61 @@ final class Menus {
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
         page.addView(box);
-        TextView story = a.label(a.prefs.getString("about_story", STORY), 15);
-        story.setTextColor(Theme.TEXT);
-        story.setLineSpacing(0, 1.2f);
-        story.setPadding(a.dp(22), a.dp(6), a.dp(22), a.dp(8));
-        page.addView(story, new LinearLayout.LayoutParams(-1, -2));
+        TextView summary = a.label(a.prefs.getString(summaryPref(), Brand.OTA ? SUMMARY_OTA : SUMMARY), 16);
+        summary.setTextColor(Theme.TEXT);
+        summary.setLineSpacing(0, 1.2f);
+        summary.setPadding(a.dp(22), a.dp(6), a.dp(22), a.dp(8));
+        page.addView(summary, new LinearLayout.LayoutParams(-1, -2));
+        TextView site = a.label("More about " + Brand.NAME + " and how it started:\n" + SITE_LABEL, 15);
+        site.setTextColor(Theme.ACCENT);
+        site.setPadding(a.dp(22), a.dp(2), a.dp(22), a.dp(10));
+        page.addView(site, new LinearLayout.LayoutParams(-1, -2));
         if (!Brand.OTA) page.addView(credits(a));
         android.widget.ScrollView scroll = new android.widget.ScrollView(a);
         scroll.addView(page);
         new Thread(() -> {
             try {
                 org.json.JSONObject j = new org.json.JSONObject(new String(Updater.fetch(ABOUT_URL), "UTF-8"));
-                String m = j.optString("maker", ""), st = j.optString("story", "");
-                if (st.isEmpty()) return;
-                a.prefs.edit().putString("about_story", st).putString("about_maker", m.isEmpty() ? "Made by Wyglaf" : m).apply();
-                a.runOnUiThread(() -> { story.setText(st); if (!m.isEmpty()) made.setText(m); });
+                String m = j.optString("maker", ""), st = j.optString("story", ""), su = j.optString(Brand.OTA ? "summary_ota" : "summary", "");
+                android.content.SharedPreferences.Editor e = a.prefs.edit();
+                if (!st.isEmpty()) e.putString("about_story", st);
+                if (!su.isEmpty()) e.putString(summaryPref(), su);
+                if (!m.isEmpty()) e.putString("about_maker", m);
+                e.apply();
+                a.runOnUiThread(() -> { if (!su.isEmpty()) summary.setText(su); if (!m.isEmpty()) made.setText(m); });
             } catch (Exception ignored) { }
         }).start();
-        new Dialogs.Builder(a).setTitle("About " + Brand.NAME).setView(scroll).setPositiveButton("OK", null).show();
+        new Dialogs.Builder(a).setTitle("About " + Brand.NAME).setView(scroll)
+                .setPositiveButton("OK", null)
+                .setNeutralButton("Show more", (d, w) -> aboutMore(a, about))
+                .setNegativeButton("Open in browser", (d, w) -> openSite(a, about))
+                .show();
+    }
+
+    /** Show more: the full How WygTV started, the same text as on the website. */
+    private static void aboutMore(MainActivity a, String about) {
+        TextView story = a.label(a.prefs.getString("about_story", STORY), 15);
+        story.setTextColor(Theme.TEXT);
+        story.setLineSpacing(0, 1.2f);
+        story.setPadding(a.dp(22), a.dp(12), a.dp(22), a.dp(12));
+        story.setFocusable(true);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+        scroll.addView(story);
+        new Dialogs.Builder(a).setTitle("How " + Brand.NAME + " started").setView(scroll)
+                .setPositiveButton("Back", (d, w) -> aboutDialog(a, about))
+                .setNegativeButton("Open in browser", (d, w) -> openSite(a, about))
+                .show();
+    }
+
+    /** Opens the website in the device's browser. Many TVs have none, so then Show more opens instead. */
+    private static void openSite(MainActivity a, String about) {
+        try {
+            a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(SITE_URL))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            android.widget.Toast.makeText(a, "No web browser on this device. Showing it here instead.", android.widget.Toast.LENGTH_LONG).show();
+            aboutMore(a, about);
+        }
     }
 
     /** Data credits in About, as TMDb's terms ask: their logo and notice, and JustWatch for Where to watch. WygOTA shows no TMDb data. */
