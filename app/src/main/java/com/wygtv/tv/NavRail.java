@@ -111,19 +111,40 @@ final class NavRail {
         rail.setTag(FocusWrap.MENU); // Up/Down stay in the menu (FocusWrap.menuKey), wrapping at the ends
         rail.setPadding(a.dp(8), a.dp(16), a.dp(8), a.dp(12));
         rail.setBackground(background(false));
+        fill(current);
+    }
+
+    /**
+     * Builds the side menu again on the screen showing now, after your channel groups changed (made, renamed or
+     * deleted from a pop-up), so its ◆ entries are up to date without leaving the screen.
+     */
+    static void refresh(MainActivity a) {
+        NavRail r = showing.get();
+        if (r == null || r.a != a || !r.rail.isAttachedToWindow() || r.rail.hasFocus()) return;
+        r.rail.removeAllViews();
+        r.items.clear();
+        r.keys.clear();
+        r.labels.clear();
+        r.lastItem = null;
+        r.fill(r.current);
+        if (r.expanded) for (int i = 0; i < r.items.size(); i++) r.items.get(i).setText(r.labels.get(i)[0] + "   " + r.labels.get(i)[1]);
+    }
+
+    /** Adds the entries, in the saved Side menu order. */
+    private void fill(String current) {
         boolean vod = a.library.hasVod(); // any switched-on playlist with movies and series
         // Each movable entry under its Settings → Appearance → Side menu order key; laid out in the saved order.
         java.util.Map<String, Runnable> entries = new java.util.HashMap<>();
         if (a.liveOnly()) {
             // Live TV only (Settings → App mode): the guide is the main screen, plus Live TV and Settings.
             entries.put("guide", () -> add("▦", "TV Guide", "guide", current, () -> a.openGuide(null)));
-            entries.put("live", () -> { add("▣", "Live TV", "live", current, () -> a.browse("live")); favorites(current); });
+            entries.put("live", () -> { add("▣", "Live TV", "live", current, () -> a.browse("live")); favorites(current); groups(current); });
             entries.put("msearch", () -> add("⌕", "Search channels", "search", current, () -> a.searchLive()));
             entries.put("settings", () -> add("⚙", "Settings", "settings", current, () -> a.settings()));
         } else {
             entries.put("home", () -> add("⌂", "Home", "home", current, () -> a.home()));
             entries.put("guide", () -> add("▦", "TV Guide", "guide", current, () -> a.openGuide(null)));
-            entries.put("live", () -> { add("▣", "Live TV", "live", current, () -> a.browse("live")); favorites(current); });
+            entries.put("live", () -> { add("▣", "Live TV", "live", current, () -> a.browse("live")); favorites(current); groups(current); });
             if (vod) {
                 entries.put("vod", () -> add("▶", "Movies", "vod", current, () -> a.browseVod("vod")));
                 entries.put("series", () -> add("▤", "Series", "series", current, () -> a.browseVod("series")));
@@ -164,6 +185,24 @@ final class NavRail {
     /** On Live TV, ★ Favorites sits right under Live TV in the rail (it used to be the first entry of the Live TV menu). */
     private void favorites(String current) {
         if ("live".equals(current)) add("★", "Favorites", "fav", current, () -> LiveMenu.showFavorites(a));
+    }
+
+    /** At most this many channel groups in the side menu, so it still fits; the rest are in Live TV and the guide's Showing. */
+    static final int MAX_GROUPS = 6;
+
+    /**
+     * Your channel groups (◆) right under Live TV and Favorites, on every screen. OK on one shows it: in the Live TV
+     * menu when you are in Live TV, otherwise in the full TV guide.
+     */
+    private void groups(String current) {
+        org.json.JSONArray mine = VirtualCategories.all(a);
+        for (int i = 0, shown = 0; i < mine.length() && shown < MAX_GROUPS; i++) {
+            org.json.JSONObject c = mine.optJSONObject(i);
+            if (c == null) continue;
+            String id = c.optString("id");
+            add("◆", c.optString("name"), id, current, () -> VirtualCategories.open(a, id));
+            shown++;
+        }
     }
 
     /** With many entries (several tuners), shrink the rows so every one fits on screen and none hides below the edge. */

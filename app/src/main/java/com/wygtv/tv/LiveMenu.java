@@ -63,14 +63,15 @@ final class LiveMenu {
             if (c == null) continue;
             String vid = c.optString("id");
             String vname = c.optString("name");
+            // Hold OK: add / remove channels, rename or delete the group.
             pick(a, "◆ " + vname, vid).setOnLongClickListener(w -> {
-                new Dialogs.Builder(a).setTitle(vname).setItems(new String[]{"Rename", "Delete", "Cancel"}, (d, which) -> {
-                    if (which == 0) VirtualCategories.rename(a, vid, () -> { a.resumeCategory = vid; top(a); });
-                    else if (which == 1) VirtualCategories.delete(a, vid, () -> { a.resumeCategory = ""; top(a); });
-                }).show();
+                new Dialogs.Builder(a).setTitle(vname).setItems(VirtualCategories.GROUP_ACTIONS, (d, which) ->
+                        VirtualCategories.groupAction(a, vid, which, () -> groupChanged(a, vid), () -> openAt(a, "fav", false))).show();
                 return true;
             });
         }
+        // Make a new channel group: name it, tick its channels, and it shows here (and in the side menu).
+        a.button("＋ New channel group", a.side, () -> VirtualCategories.createAndPick(a, id -> groupChanged(a, id)));
         String resume = a.resumeCategory;
         a.resumeCategory = null;
         String active = a.library.activeId();
@@ -429,6 +430,15 @@ final class LiveMenu {
         if ("live".equals(a.mode) && a.side != null && a.side.isAttachedToWindow()) backTo(a, "fav");
         else openAt(a, "fav", false);
     }
+
+    /** One of your channel groups (side menu, or after making or changing it): the first tier with that group showing and highlighted. */
+    static void showGroup(MainActivity a, String id) {
+        if ("live".equals(a.mode) && a.side != null && a.side.isAttachedToWindow()) backTo(a, id);
+        else openAt(a, id, true);
+    }
+
+    /** After a group was made, renamed or changed: Live TV is built again (so the side menu lists it too) showing that group. */
+    static void groupChanged(MainActivity a, String id) { openAt(a, id, true); }
 
     /** OK on Favorites, an Antenna tuner or one of your categories in the compact column: back to the first tier on it. */
     private static void backTo(MainActivity a, String id) {

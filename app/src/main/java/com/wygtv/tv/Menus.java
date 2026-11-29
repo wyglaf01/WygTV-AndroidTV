@@ -640,7 +640,7 @@ final class Menus {
                         .setPositiveButton("Show all", (d, w) -> { a.unhideAll(); settings(a, hiddenRow); }).setNegativeButton("Cancel", null).show();
             });
             final int groupsRow = list.getChildCount();
-            row(a, list, "Channel groups", VirtualCategories.all(a).length() + " in Live TV  •  press OK to make a New Channel Group, or rename or delete one", () ->
+            row(a, list, "Channel groups", VirtualCategories.all(a).length() + " in Live TV and the side menu  •  press OK to make a New Channel Group, or pick its channels, rename or delete one", () ->
                     VirtualCategories.manage(a, () -> settings(a, groupsRow)));
             final int guideRow = list.getChildCount();
             String custom = a.saved("epg_url");

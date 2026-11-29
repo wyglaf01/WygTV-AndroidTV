@@ -47,6 +47,8 @@ final class GuideSources {
             if (c != null && VirtualCategories.channels(a, c.optString("id")).length() > 0) { ids.add(c.optString("id")); names.add("◆  " + c.optString("name")); }
         }
         for (int i = 0; i < ids.size(); i++) { String id = ids.get(i); labels.add(names.get(i)); actions.add(() -> a.openGuideSource(id, null)); }
+        labels.add("＋  New channel group");
+        actions.add(() -> VirtualCategories.createAndPick(a, id -> { if (VirtualCategories.channels(a, id).length() > 0) a.openGuideSource(id, null); }));
 
         JSONArray pls = a.library.inUse();
         boolean sawActive = false;

@@ -633,7 +633,8 @@ final class TvGuide {
     private void options(int row) {
         JSONObject ch = channels.optJSONObject(row);
         final int s = session;
-        GuideOptions.show(a, ch, (hidden, fav) -> {
+        // Showing one of your channel groups: its pop-up also has Remove from / Add / remove channels.
+        GuideOptions.show(a, ch, VirtualCategories.isVirtual(a.category) ? a.category : null, (hidden, fav) -> {
             if (s != session) return;
             // Taken off Favorites while showing Favorites: the row leaves. A hidden row stays, dimmed, so it can be switched back.
             if (!fav && "fav".equals(a.category)) {
