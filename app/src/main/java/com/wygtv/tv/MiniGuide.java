@@ -161,12 +161,32 @@ final class MiniGuide {
             v.setPadding(a.dp(4), 0, 0, 0);
             times.addView(v, new LinearLayout.LayoutParams(0, -1, 1));
         }
-        header.addView(times, new LinearLayout.LayoutParams(0, -1, GRID_WEIGHT));
+        header.addView(times, new LinearLayout.LayoutParams(0, -1, gridWeight));
     }
 
     private static final int ROW_DP = 48, HEADER_DP = 30;
-    /** Each row: the channel takes 1/3 of the width, the timeline 2/3. */
-    private static final float NAME_WEIGHT = 1f, GRID_WEIGHT = 2f;
+    /**
+     * Each row: the channel takes 1/3 of the width and the timeline 2/3 while the category menu is open; once the
+     * menu shrinks to icons (focus in the guide) the channel takes 1/4 and the timeline 3/4.
+     */
+    private static final float NAME_WEIGHT = 1f;
+    private static float gridWeight = 2f;
+
+    /** The category menu shrank to icons (wide guide) or opened again: re-split every row on screen. */
+    static void setWide(boolean wide) {
+        float g = wide ? 3f : 2f;
+        if (g == gridWeight) return;
+        gridWeight = g;
+        if (header != null && header.getChildCount() > 1) setWeight(header.getChildAt(1), g);
+        for (View row : ROWS.keySet()) if (row instanceof ViewGroup && ((ViewGroup) row).getChildCount() > 1) setWeight(((ViewGroup) row).getChildAt(1), g);
+    }
+
+    private static void setWeight(View v, float w) {
+        if (!(v.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) v.getLayoutParams();
+        lp.weight = w;
+        v.setLayoutParams(lp);
+    }
 
     /** Height in dp of the guide area showing this many channel rows. */
     static int height(int rows) { return HEADER_DP + Math.max(3, Math.min(5, rows)) * (ROW_DP + 4) + 6; }
@@ -209,7 +229,7 @@ final class MiniGuide {
         cells.setClickable(true);
         cells.setOnClickListener(v -> openRow(a, item));
         cells.setOnLongClickListener(hold);
-        row.addView(cells, new LinearLayout.LayoutParams(0, -1, GRID_WEIGHT));
+        row.addView(cells, new LinearLayout.LayoutParams(0, -1, gridWeight));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, a.dp(ROW_DP));
         lp.setMargins(a.dp(5), a.dp(2), a.dp(5), a.dp(2));
         list.addView(row, lp);
@@ -261,7 +281,7 @@ final class MiniGuide {
                     if (e == null) continue;
                     long start = EpgGrid.parseTime(e.optString("start_timestamp"), e.optString("start"), tz);
                     long end = EpgGrid.parseTime(e.optString("stop_timestamp"), e.optString("end", e.optString("stop")), tz);
-                    progs.add(new EpgGrid.Program(start, end, a.epgText(e.optString("title")), ""));
+                    progs.add(new EpgGrid.Program(start, end, a.epgText(e.optString("title")), a.epgText(e.optString("description"))));
                 }
             } catch (Exception ignored) {
                 // No guide for this channel; the row says so and the channel still plays.
@@ -333,8 +353,66 @@ final class MiniGuide {
         return g;
     }
 
-    /** "Now" and "Next" for the focused channel in the status line under the guide. */
+    /** The program info beside the preview: channel, what's on now (time, minutes left, description) and next. */
+    private static TextView infoChannel, infoNow, infoTime, infoDesc, infoNext;
+
+    static View buildInfo(MainActivity a) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(a.dp(14), a.dp(8), a.dp(10), a.dp(8));
+        infoChannel = a.label("", 15);
+        infoChannel.setTextColor(Theme.ACCENT);
+        infoChannel.setTypeface(null, Typeface.BOLD);
+        infoChannel.setSingleLine(true);
+        infoChannel.setEllipsize(TextUtils.TruncateAt.END);
+        infoNow = a.label("", 20);
+        infoNow.setTypeface(null, Typeface.BOLD);
+        infoNow.setMaxLines(2);
+        infoNow.setEllipsize(TextUtils.TruncateAt.END);
+        infoTime = a.label("", 14);
+        infoTime.setTextColor(Theme.MUTED);
+        infoDesc = a.label("", 14);
+        infoDesc.setGravity(Gravity.TOP);
+        infoDesc.setEllipsize(TextUtils.TruncateAt.END);
+        infoNext = a.label("", 14);
+        infoNext.setSingleLine(true);
+        infoNext.setEllipsize(TextUtils.TruncateAt.END);
+        box.addView(infoChannel, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams nowLp = new LinearLayout.LayoutParams(-1, -2);
+        nowLp.topMargin = a.dp(4);
+        box.addView(infoNow, nowLp);
+        box.addView(infoTime, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(-1, 0, 1);
+        descLp.topMargin = a.dp(6);
+        box.addView(infoDesc, descLp);
+        box.addView(infoNext, new LinearLayout.LayoutParams(-1, -2));
+        // Show only as many description lines as fit.
+        infoDesc.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int lh = infoDesc.getLineHeight();
+            int fit = lh <= 0 ? 0 : Math.max(0, (b - t) / lh);
+            if (infoDesc.getMaxLines() != Math.max(1, fit)) v.post(() -> { infoDesc.setMaxLines(Math.max(1, fit)); infoDesc.setVisibility(fit < 1 ? View.INVISIBLE : View.VISIBLE); });
+        });
+        return box;
+    }
+
+    private static void showInfo(String channel, EpgGrid.Program cur, EpgGrid.Program next, long now, DateFormat tf, boolean loading) {
+        if (infoChannel == null || !infoChannel.isAttachedToWindow()) return;
+        infoChannel.setText(channel);
+        infoNow.setText(cur != null ? (cur.title.isEmpty() ? "Untitled" : cur.title) : loading ? "Loading guide…" : "No guide information");
+        infoTime.setText(cur == null ? "" : tf.format(new Date(cur.start)) + " – " + tf.format(new Date(cur.end)) + "   •   " + EpgGrid.minutesLeft(cur, now) + " min left");
+        infoDesc.setText(cur == null ? "" : cur.description);
+        infoNext.setText(next == null ? "" : "Next  " + tf.format(new Date(next.start)) + "   " + (next.title.isEmpty() ? "Untitled" : next.title));
+    }
+
+    /** "Now" and "Next" for the focused channel, beside the preview and in the status line under the guide. */
     private static void showDetails(MainActivity a, JSONObject item) {
+        String name0 = item.optString("name", "Untitled");
+        DateFormat tf0 = android.text.format.DateFormat.getTimeFormat(a);
+        Entry e0 = CACHE.get(key(a, item));
+        long now0 = System.currentTimeMillis();
+        EpgGrid.Program cur0 = e0 == null ? null : EpgGrid.at(e0.programs, now0), next0 = null;
+        if (e0 != null) for (EpgGrid.Program p : e0.programs) if (p.start >= (cur0 == null ? now0 : cur0.end)) { next0 = p; break; }
+        showInfo(name0, cur0, next0, now0, tf0, e0 == null);
         if (a.status == null) return;
         String name = item.optString("name", "Untitled");
         Entry e = CACHE.get(key(a, item));
