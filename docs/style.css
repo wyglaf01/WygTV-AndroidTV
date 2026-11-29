@@ -170,3 +170,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: 
 .maker img { width: 140px; height: 158px; flex: none; }
 .maker b { color: var(--accent, #E6B070); font-size: 20px; }
 .maker span { color: var(--muted, #C6CADD); }
+
+/* "A player only" note under the hero buttons */
+.player-only { margin: 20px 0 0; padding: 12px 16px; border-left: 4px solid var(--bronze); background: rgba(205, 127, 50, .1); color: var(--muted); font-size: 15px; }
+.player-only b { color: var(--gold); }
+/* Pages with no contents column (Privacy, Support): use the full width */
+.help > article:only-child { grid-column: 1 / -1; max-width: 860px; }

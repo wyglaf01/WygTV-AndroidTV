@@ -3,5 +3,5 @@
   "title": "How WygTV started",
   "maker": "Made by Wyglaf",
   "tagline": "The person behind WygTV",
-  "story": "WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a full IPTV player, so your Xtream Codes and M3U playlists sit right alongside your antenna channels in one place. It was first built for Android TVs and tablets, and it has since come to Windows and Ubuntu as well."
+  "story": "WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a media player for user-provided playlists, which sit right alongside your antenna channels in one place. WygTV is only a player, with a built-in over-the-air antenna tool for network-capable ATSC TV tuners; it doesn't come with any channels or media of its own. It was first built for Android TVs and tablets, and it has since come to Windows and Ubuntu as well."
 }

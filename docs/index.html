@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WygTV · Live TV, Movies & Series for Android TV, Fire TV, Windows and Ubuntu</title>
-<meta name="description" content="WygTV is a free IPTV player for Android TV, Fire TV, Windows and Ubuntu. Xtream Codes, M3U and HDHomeRun antenna TV, a full TV guide, movies and series with ratings.">
+<title>WygTV · A TV player for Android TV, Fire TV, Windows and Ubuntu</title>
+<meta name="description" content="WygTV is a free TV player for Android TV, Fire TV, Windows and Ubuntu. It plays your own M3U playlists, Xtream Codes API logins and HDHomeRun or Tablo antenna tuners, with a full TV guide. It includes no channels or content.">
 <link rel="icon" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,6 +26,7 @@
       <a href="builds.html">Builds</a>
       <a href="#firetv">Fire TV</a>
       <a href="help.html">Help guide</a>
+      <a href="support.html">Support</a>
     </nav>
   </div>
 </header>
@@ -36,11 +37,12 @@
     <div>
       <div class="tagline">Live · Movies · Series</div>
       <h1>Your TV, gathered in one cobalt-blue place.</h1>
-      <p class="lead">WygTV is a free player for Android TV, Fire TV, Android tablets, Windows and Ubuntu. Bring your Xtream Codes login, an M3U playlist or an HDHomeRun antenna tuner, and get a full TV guide, a Live TV screen with a live preview, and a poster wall of movies and series with IMDb ratings. Built for the remote from the first button press, and just as easy with a tap on a tablet.</p>
+      <p class="lead">WygTV is a free player for Android TV, Fire TV, Android tablets, Windows and Ubuntu. Bring your own M3U playlist link, an Xtream Codes API login from a provider you subscribe to, or an HDHomeRun or Tablo antenna tuner, and get a full TV guide, a Live TV screen with a live preview, and a poster wall of movies and series with IMDb ratings. Built for the remote from the first button press, and just as easy with a tap on a tablet.</p>
       <div class="ctas">
         <a class="btn primary" href="#download">⬇ Download WygTV</a>
         <a class="btn" href="help.html">☰ Read the help guide</a>
       </div>
+      <p class="player-only"><b>A player only.</b> WygTV comes with no channels, movies, series or playlists, and it doesn't sell, provide or recommend any. You add your own, and you are responsible for having the right to watch what they provide.</p>
     </div>
     <img class="banner" src="img/banner.jpg" alt="WygTV banner: a bronze gear with a glowing W on a royal blue background">
   </div>
@@ -52,7 +54,7 @@
   <div class="wrap">
     <h2 id="about-title">How WygTV started</h2>
     <div class="maker"><img src="img/wyglaf.png" alt="Wyglaf" width="140" height="158"><div><b id="about-maker">Made by Wyglaf</b><br><span id="about-tagline">The person behind WygTV</span></div></div>
-    <p class="sub" id="about-story">WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a full IPTV player, so your Xtream Codes and M3U playlists sit right alongside your antenna channels in one place. It was first built for Android TVs and tablets, and it has since come to Windows and Ubuntu as well.</p>
+    <p class="sub" id="about-story">WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a media player for user-provided playlists, which sit right alongside your antenna channels in one place. WygTV is only a player, with a built-in over-the-air antenna tool for network-capable ATSC TV tuners; it doesn't come with any channels or media of its own. It was first built for Android TVs and tablets, and it has since come to Windows and Ubuntu as well.</p>
   </div>
 </section>
 
@@ -71,7 +73,7 @@
       <li><b>Search Playlists button</b> on movie and series details: WygTV looks in your playlists only when you ask</li>
       <li><b>TV Guide tile</b> on the classic Home for every kind of playlist, Xtream included</li>
       <li><b>Select Active Playlists</b> is the new name for turning playlists on or off</li>
-      <li><b>Simpler:</b> the Glass effect, picture-in-picture and the AirTV button are gone. The in-app mini player stays</li>
+      <li><b>Simpler:</b> the Glass effect and picture-in-picture are gone. The in-app mini player stays</li>
     </ul>
   </div>
 </section>
@@ -117,22 +119,18 @@
     </figure>
     <div class="shot-grid">
       <figure class="shot">
-        <img src="img/screens/home.jpg" alt="Main screen with shortcut buttons and a row of popular movie posters" loading="lazy" width="1600" height="900">
-        <figcaption>Main screen: shortcuts on top, popular movies and series below, with the side menu slid open on the left (◀ at the edge or Back opens it)</figcaption>
-      </figure>
-      <figure class="shot">
         <img src="img/screens/player-live.jpg" alt="Live player with the options bar along the bottom" loading="lazy" width="1600" height="900">
         <figcaption>Watching live: a quick OK (or ▼) opens the options bar along the bottom</figcaption>
       </figure>
       <figure class="shot">
-        <img src="img/screens/player-movie.jpg" alt="Movie player options bar with time played, time left and Next episode" loading="lazy" width="1600" height="900">
+        <img src="img/screens/player-movie.jpg" alt="Movie player options bar with time played and time left" loading="lazy" width="1600" height="900">
         <figcaption>Movies and episodes: skip, start over, next episode, subtitles, audio and picture size</figcaption>
       </figure>
-      <figure class="shot">
-        <img src="img/screens/settings.jpg" alt="Settings with the group column on the left and Select Active Playlists" loading="lazy" width="1600" height="900">
-        <figcaption>Settings: groups on the left, the page beside them. Select Active Playlists picks which playlists are on</figcaption>
-      </figure>
     </div>
+    <figure class="shot wide" style="margin-top:28px">
+      <img src="img/screens/settings.jpg" alt="Settings with the group column on the left and Select Active Playlists" loading="lazy" width="1600" height="900">
+      <figcaption>Settings: groups on the left, the page beside them. Select Active Playlists picks which playlists are on</figcaption>
+    </figure>
     <h3 class="shot-head">Six metal themes</h3>
     <p class="sub">Cobalt metal (default), Steampunk (copper &amp; brass), Teal metal, Emerald metal, Mahogany metal and Gunmetal &amp; gold. Settings → Appearance → Theme switches right away.</p>
     <figure class="shot wide">
@@ -146,7 +144,7 @@
 <section id="download">
   <div class="wrap">
     <h2>Download</h2>
-    <p class="sub">Free. Each link always points at the newest build, so it never goes stale. Once installed, WygTV updates itself (Settings → Manage app → Check for updates). Every file and its address is listed on the <a href="builds.html">Builds page</a>.</p>
+    <p class="sub">Free. Each link always points at the newest build, so it never goes stale. Once installed, WygTV updates itself (Settings → Manage app → Check for updates). The Google Play version is updated by Google Play instead. Every file and its address is listed on the <a href="builds.html">Builds page</a>.</p>
     <div class="downloads">
       <div class="dl">
         <h3>📺 Android TV, Fire TV &amp; tablets</h3>
@@ -214,8 +212,8 @@
 <footer>
   <div class="wrap">
     <span>WygTV · free for Android TV, Fire TV, Windows and Ubuntu</span>
-    <span><a href="help.html">Help guide</a> · <a href="builds.html">Builds</a> · <a href="privacy.html">Privacy</a> · <a href="https://github.com/wyglaf01/WygTV-AndroidTV">Source on GitHub</a> · <a href="https://github.com/wyglaf01/WygTV-AndroidTV/releases">All releases</a></span>
-    <span>WygTV plays the content you bring. It doesn't come with any channels or subscriptions.</span>
+    <span><a href="help.html">Help guide</a> · <a href="builds.html">Builds</a> · <a href="support.html">Support</a> · <a href="privacy.html">Privacy</a> · <a href="privacy-wygota.html">WygOTA privacy</a> · <a href="https://github.com/wyglaf01/WygTV-AndroidTV">Source on GitHub</a> · <a href="https://github.com/wyglaf01/WygTV-AndroidTV/releases">All releases</a></span>
+    <span>WygTV is a player only. It includes no channels, movies, series or playlists, and doesn't sell, provide or recommend any. Not affiliated with any TV provider.</span>
   </div>
 </footer>
 
