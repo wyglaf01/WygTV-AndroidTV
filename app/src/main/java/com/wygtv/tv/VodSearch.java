@@ -166,7 +166,19 @@ final class VodSearch {
         SEARCHED.put(type, typedText);
         NOTES.put(type, "");
         s.results.removeAllViews();
-        s.summary.setText("Searching…");
+        s.summary.setText("◐  Searching…");
+        // A little spinner in front of the status line while the search runs, so a slow playlist doesn't look stuck.
+        final String[] line = {"Searching…"};
+        final boolean[] done = {false};
+        final int[] frame = {0};
+        final String[] spin = {"◐", "◓", "◑", "◒"};
+        Runnable[] tick = {null};
+        tick[0] = () -> {
+            if (done[0] || mine != run || !s.current()) return;
+            s.summary.setText(spin[++frame[0] % spin.length] + "  " + line[0]);
+            UI.postDelayed(tick[0], 180);
+        };
+        UI.postDelayed(tick[0], 180);
         new Thread(() -> {
             List<String> problems = new ArrayList<>();
             boolean capped = false;
@@ -174,7 +186,7 @@ final class VodSearch {
                 JSONObject p = order.get(i);
                 String name = Library.nameOf(p);
                 final int n = i;
-                UI.post(() -> { if (mine == run && s.current()) s.summary.setText("Searching " + name + (order.size() > 1 ? " (" + (n + 1) + " of " + order.size() + ")" : "") + "…  " + found.length() + " found so far"); });
+                UI.post(() -> { if (mine == run && s.current()) { line[0] = "Searching " + name + (order.size() > 1 ? " (" + (n + 1) + " of " + order.size() + ")" : "") + "…  " + found.length() + " found so far"; s.summary.setText(spin[frame[0] % spin.length] + "  " + line[0]); } });
                 JSONArray got = null;
                 try { got = s.a.library.searchVodIn(p, type, q, MAX - found.length()); }
                 catch (OutOfMemoryError e) { System.gc(); problems.add(name + " (not enough memory)"); }
@@ -191,6 +203,7 @@ final class VodSearch {
             }
             final boolean full = capped;
             UI.post(() -> {
+                done[0] = true;
                 if (mine != run) return;
                 int c = found.length();
                 String t = typedText.trim();

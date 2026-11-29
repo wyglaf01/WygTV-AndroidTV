@@ -47,11 +47,6 @@ final class LiveMenu {
         a.browse("live");
     }
 
-    /** ← Menu: opens the main menu on the left (Home only opens when picked there). Live TV only mode goes to the guide. */
-    private static void backOut(MainActivity a) {
-        if (a.liveOnly() || !NavRail.open(a)) a.home();
-    }
-
     /** First tier: Favorites, Search, added categories, added playlists. The full guide and antenna tuners are on the side rail (▦, 📡). */
     static void top(MainActivity a) {
         tier = TOP;
@@ -59,11 +54,9 @@ final class LiveMenu {
         hideParent();
         picks.clear();
         a.side.removeAllViews();
-        a.button(a.liveOnly() ? "← TV Guide" : "← Menu", a.side, () -> backOut(a));
-        pick(a, "★ Favorites", "fav");
-        a.sideFixed = 1;
-        a.button("⌕ Search", a.side, a::searchLive);
-        if (TabloApp.isOn(a.prefs)) a.button("📡 " + TabloApp.nameOf(a.prefs), a.side, () -> TabloApp.open(a)); // opens the Tablo app (4th Gen)
+        // ← Menu, ★ Favorites, ⌕ Search and the Tablo app live in the side rail on the left (NavRail); this column
+        // holds only your own categories and the playlists.
+        a.sideFixed = 0;
         JSONArray mine = VirtualCategories.all(a);
         for (int i = 0; i < mine.length(); i++) {
             JSONObject c = mine.optJSONObject(i);
@@ -102,7 +95,7 @@ final class LiveMenu {
         }
         // Start in the menu (Favorites highlighted) unless coming back from a channel, which re-focuses that channel.
         a.previewOnly = a.resumeStreamId == null;
-        if (a.previewOnly && a.side.getChildCount() > 1) a.side.getChildAt(1).requestFocus();
+        if (a.previewOnly && a.side.getChildCount() > 0) a.side.getChildAt(0).requestFocus();
         a.loadItems(resume != null && (VirtualCategories.isVirtual(resume) || Antenna.isAntenna(resume) || resumeHere) ? resume : "fav");
         android.widget.TextView want = focusOnOpen == null ? null : picks.get(focusOnOpen);
         focusOnOpen = null;
@@ -289,7 +282,7 @@ final class LiveMenu {
         boolean inMenu = inside(f, menuScroll) || (parentScroll != null && parentScroll.isShown() && inside(f, parentScroll));
         if (!inMenu && a.root != null && inside(f, a.root)) {
             android.view.View o = originIn(menuScroll);
-            if (o == null && a.side.getChildCount() > 1) o = a.side.getChildAt(1);
+            if (o == null && a.side.getChildCount() > 0) o = a.side.getChildAt(0);
             if (o != null) { o.requestFocus(); return true; }
         }
         if ("live".equals(a.mode) && tier.equals(TOP) && UNDER.contains(f) && f.isAttachedToWindow()) {
@@ -330,7 +323,7 @@ final class LiveMenu {
         tier = CATEGORIES;
         if (p.optString("id").equals(a.library.activeId()) && a.categories.length() > 0) {
             a.showCategories();
-            if (a.side.getChildCount() > 1) a.side.getChildAt(1).requestFocus();
+            if (a.side.getChildCount() > 0) a.side.getChildAt(0).requestFocus();
             return;
         }
         a.switchPlaylist(p);
@@ -379,10 +372,6 @@ final class LiveMenu {
         parentCol.removeAllViews();
         parentCurrent = null;
         lastCategory = null;
-        compact(a, "←", a.liveOnly() ? "TV Guide" : "Menu", false, () -> backOut(a));
-        compact(a, "★", "Favorites", false, () -> backTo(a, "fav"));
-        compact(a, "⌕", "Search", false, a::searchLive);
-        if (TabloApp.isOn(a.prefs)) compact(a, "📡", TabloApp.nameOf(a.prefs), false, () -> TabloApp.open(a));
         JSONArray mine = VirtualCategories.all(a);
         for (int i = 0; i < mine.length(); i++) {
             JSONObject c = mine.optJSONObject(i);
@@ -435,6 +424,12 @@ final class LiveMenu {
         return v;
     }
 
+    /** ★ Favorites in the side rail: the guide shows your favorite channels (opening Live TV first if needed). */
+    static void showFavorites(MainActivity a) {
+        if ("live".equals(a.mode) && a.side != null && a.side.isAttachedToWindow()) backTo(a, "fav");
+        else openAt(a, "fav", false);
+    }
+
     /** OK on Favorites, an Antenna tuner or one of your categories in the compact column: back to the first tier on it. */
     private static void backTo(MainActivity a, String id) {
         a.resumeCategory = id;
@@ -445,7 +440,7 @@ final class LiveMenu {
     /** Right from the compact column (or OK on the open playlist): back into the categories. */
     private static void toCategories(MainActivity a) {
         if (lastCategory != null && lastCategory.getParent() == a.side && lastCategory.isShown()) lastCategory.requestFocus();
-        else if (a.side.getChildCount() > 1) a.side.getChildAt(1).requestFocus();
+        else if (a.side.getChildCount() > 0) a.side.getChildAt(0).requestFocus();
     }
 
     /**

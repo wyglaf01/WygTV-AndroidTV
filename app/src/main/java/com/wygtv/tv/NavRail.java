@@ -70,7 +70,8 @@ final class NavRail {
     static FrameLayout wrap(MainActivity a, View content, String current) {
         FrameLayout frame = new FrameLayout(a);
         // No icon strip down the side: the menu only shows while it has focus (Left at a screen's left edge, or Back).
-        boolean hide = true;
+        // Live TV keeps the icon strip showing: ← Menu, Favorites and Search live in it there (LiveMenu).
+        boolean hide = !"live".equals(current);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1);
         lp.leftMargin = hide ? 0 : a.dp(COLLAPSED_DP);
         frame.addView(content, lp);
@@ -116,13 +117,13 @@ final class NavRail {
         if (a.liveOnly()) {
             // Live TV only (Settings → App mode): the guide is the main screen, plus Live TV and Settings.
             entries.put("guide", () -> add("▦", "TV Guide", "guide", current, () -> a.openGuide(null)));
-            entries.put("live", () -> add("▣", "Live TV", "live", current, () -> a.browse("live")));
+            entries.put("live", () -> { add("▣", "Live TV", "live", current, () -> a.browse("live")); favorites(current); });
             entries.put("msearch", () -> add("⌕", "Search channels", "search", current, () -> a.searchLive()));
             entries.put("settings", () -> add("⚙", "Settings", "settings", current, () -> a.settings()));
         } else {
             entries.put("home", () -> add("⌂", "Home", "home", current, () -> a.home()));
             entries.put("guide", () -> add("▦", "TV Guide", "guide", current, () -> a.openGuide(null)));
-            entries.put("live", () -> add("▣", "Live TV", "live", current, () -> a.browse("live")));
+            entries.put("live", () -> { add("▣", "Live TV", "live", current, () -> a.browse("live")); favorites(current); });
             if (vod) {
                 entries.put("vod", () -> add("▶", "Movies", "vod", current, () -> a.browseVod("vod")));
                 entries.put("series", () -> add("▤", "Series", "series", current, () -> a.browseVod("series")));
@@ -136,7 +137,9 @@ final class NavRail {
                 }
                 if (tabloApp) add("📡", TabloApp.nameOf(a.prefs), "tabloapp", current, () -> TabloApp.open(a)); // opens the Tablo app (4th Gen)
             });
-            entries.put("msearch", () -> add("⌕", "Search", "msearch", current, () -> MasterSearch.show(a)));
+            // On Live TV the search looks through channels (it used to be a button in the Live TV menu).
+            if ("live".equals(current)) entries.put("msearch", () -> add("⌕", "Search channels", "msearch", current, () -> a.searchLive()));
+            else entries.put("msearch", () -> add("⌕", "Search", "msearch", current, () -> MasterSearch.show(a)));
             entries.put("playlists", () -> add("☰", "Playlists", "playlists", current, () -> { Menus.playlistsFromSettings = false; a.playlists(); }));
             entries.put("settings", () -> add("⚙", "Settings", "settings", current, () -> a.settings()));
         }
@@ -156,6 +159,11 @@ final class NavRail {
         exit.setTextColor(Theme.MUTED);
         fitHeight();
         lockEnds();
+    }
+
+    /** On Live TV, ★ Favorites sits right under Live TV in the rail (it used to be the first entry of the Live TV menu). */
+    private void favorites(String current) {
+        if ("live".equals(current)) add("★", "Favorites", "fav", current, () -> LiveMenu.showFavorites(a));
     }
 
     /** With many entries (several tuners), shrink the rows so every one fits on screen and none hides below the edge. */
@@ -251,9 +259,8 @@ final class NavRail {
         if (r == null || !r.usable()) return false;
         View f = a.getCurrentFocus();
         if (f == null || r.inRail(f)) return false;
-        if (r.autoHide) {
-            // Left at the left edge of the screen slides the hidden menu open (other arrows act as usual).
-            if (k != android.view.KeyEvent.KEYCODE_DPAD_LEFT) return false;
+        if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT && (r.autoHide || "live".equals(r.current))) {
+            // Left at the left edge of the screen slides the menu open (other arrows act as usual).
             View root = f.getRootView();
             if (!(root instanceof android.view.ViewGroup)) return false;
             View next = android.view.FocusFinder.getInstance().findNextFocus((android.view.ViewGroup) root, f, View.FOCUS_LEFT);
@@ -261,6 +268,7 @@ final class NavRail {
             if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) open(a);
             return true;
         }
+        if (r.autoHide) return false;
         if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) return false;
         int dir = k == android.view.KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT : k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT ? View.FOCUS_RIGHT
                 : k == android.view.KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP : View.FOCUS_DOWN;
