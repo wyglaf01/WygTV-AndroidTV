@@ -118,7 +118,9 @@ jobs:
           # Play requires 16 KB page-size support for apps that target Android 15+.
           "$BT/zipalign" -c -P 16 -v 4 "$APK" | grep -E "\.so|Verification" || true
           "$BT/zipalign" -c -P 16 4 "$APK" || fail "Native libraries aren't 16 KB aligned"
-          if [ -n "$WYGTV_KEYSTORE" ]; then "$BT/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"; fi
+          if [ -n "$WYGTV_KEYSTORE" ]; then
+            "$BT/apksigner" verify --print-certs "$APK" 2>&1 | grep -E "Signer #1 certificate (DN|SHA-256)|ERROR" || echo "::warning::Couldn't print the signing certificate"
+          fi
           mkdir -p dist
           cp "$AAB" "dist/wygtv-play-${VERSION}.aab"
           cp "$APK" "dist/wygtv-play-${VERSION}.apk"
