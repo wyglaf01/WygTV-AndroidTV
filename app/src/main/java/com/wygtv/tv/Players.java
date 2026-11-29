@@ -54,8 +54,12 @@ final class Players {
     /** Settings: which video decoders to try first. */
     static final String PREF_DECODER = "video_decoder";
     static final String[] DECODER_KEYS = {"auto", "hardware", "software"};
-    static final String[] DECODER_LABELS = {"Automatic (device default)", "Hardware first", "Software first (recommended)"};
-    static final String DECODER_DEFAULT = "software";
+    // WygOTA plays only antenna TV (MPEG-2): the box's own decoder handles it and keeps the processor cool. Software
+    // decoding a 1080i channel works a TV box's processor flat out, and boxes have restarted while doing it.
+    static final String[] DECODER_LABELS = Brand.OTA
+            ? new String[] {"Automatic (device default, recommended)", "Hardware first", "Software first"}
+            : new String[] {"Automatic (device default)", "Hardware first", "Software first (recommended)"};
+    static final String DECODER_DEFAULT = Brand.OTA ? "auto" : "software";
 
     /** Seconds loaded before playback starts for a buffer choice; 0 keeps Media3's own 2.5 s start. */
     static int bufferSeconds(String key) {
@@ -79,18 +83,18 @@ final class Players {
     }
 
     /** The guide preview: quick start, no extra buffer. */
-    static ExoPlayer create(Context c) { return create(c, 0); }
+    static ExoPlayer create(Context c) { return create(c, 0, "Guide preview"); }
 
     /** The full-screen player, with the buffer and decoder chosen in Settings. */
     static ExoPlayer create(Context c, SharedPreferences prefs) {
-        return create(c, bufferSeconds(prefs.getString(PREF_BUFFER, BUFFER_DEFAULT)), prefs.getString(PREF_DECODER, DECODER_DEFAULT));
+        return create(c, bufferSeconds(prefs.getString(PREF_BUFFER, BUFFER_DEFAULT)), prefs.getString(PREF_DECODER, DECODER_DEFAULT), "Full screen");
     }
 
-    private static ExoPlayer create(Context c, int bufferSeconds) {
-        return create(c, bufferSeconds, c.getSharedPreferences("wygtv", Context.MODE_PRIVATE).getString(PREF_DECODER, DECODER_DEFAULT));
+    private static ExoPlayer create(Context c, int bufferSeconds, String role) {
+        return create(c, bufferSeconds, c.getSharedPreferences("wygtv", Context.MODE_PRIVATE).getString(PREF_DECODER, DECODER_DEFAULT), role);
     }
 
-    private static ExoPlayer create(Context c, int bufferSeconds, String decoder) {
+    private static ExoPlayer create(Context c, int bufferSeconds, String decoder, String role) {
         DefaultRenderersFactory renderers = new DefaultRenderersFactory(c)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
                 .setEnableDecoderFallback(true)
@@ -105,10 +109,12 @@ final class Players {
                 .setBufferDurationsMs(b[0], b[1], b[2], b[3])
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build();
-        return new ExoPlayer.Builder(c, renderers)
+        ExoPlayer p = new ExoPlayer.Builder(c, renderers)
                 .setMediaSourceFactory(mediaSources(tabloResolving(new DefaultDataSource.Factory(c, http))))
                 .setLoadControl(load)
                 .build();
+        Restarts.watch(c, p, role);
+        return p;
     }
 
     /** How streams are opened: the usual factory, with closed captions looked for in every live and HLS stream ({@link Captions}). */

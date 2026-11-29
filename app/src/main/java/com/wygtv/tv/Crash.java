@@ -26,7 +26,7 @@ final class Crash {
             try (FileOutputStream out = new FileOutputStream(f)) {
                 StringWriter sw = new StringWriter();
                 Runtime rt = Runtime.getRuntime();
-                sw.append("WygTV ").append(ver).append(" • ").append(new java.util.Date().toString())
+                sw.append(Brand.NAME + " ").append(ver).append(" • ").append(new java.util.Date().toString())
                   .append(" • thread ").append(t.getName())
                   .append(" • memory used ").append(String.valueOf((rt.totalMemory() - rt.freeMemory()) >> 20))
                   .append(" of ").append(String.valueOf(rt.maxMemory() >> 20)).append(" MB\n");
@@ -55,7 +55,7 @@ final class Crash {
         StringBuilder shown = new StringBuilder();
         for (int i = 0; i < lines.length && i < 14; i++) shown.append(lines[i].trim()).append('\n');
         final String full = text;
-        new Dialogs.Builder(a).setTitle("WygTV closed unexpectedly last time")
+        new Dialogs.Builder(a).setTitle(Brand.NAME + " closed unexpectedly last time")
                 .setMessage("Take a photo of this so it can be fixed:\n\n" + shown)
                 .setPositiveButton("OK", null)
                 .setNeutralButton("Copy", (d, w) -> {
