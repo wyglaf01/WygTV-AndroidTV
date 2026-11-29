@@ -57,6 +57,17 @@ final class LiveMenu {
         // ← Menu, ★ Favorites, ⌕ Search live in the side rail on the left (NavRail); this column
         // holds only your own categories and the playlists.
         a.sideFixed = 0;
+        // Live TV only (WygOTA): the side menu has no 📡 tuner entries, so each tuner's full channel list is listed
+        // here first, as "▦ All channels" (one tuner) or "📡 <tuner name>" (several).
+        String allChannels = null;
+        if (a.liveOnly()) {
+            java.util.List<JSONObject> tuners = Antenna.tuners(a);
+            for (JSONObject t : tuners) {
+                String tid = Antenna.PREFIX + t.optString("id");
+                pick(a, tuners.size() == 1 ? "▦ All channels" : Antenna.label(a, t), tid);
+                if (allChannels == null) allChannels = tid;
+            }
+        }
         JSONArray mine = VirtualCategories.all(a);
         for (int i = 0; i < mine.length(); i++) {
             JSONObject c = mine.optJSONObject(i);
@@ -97,7 +108,9 @@ final class LiveMenu {
         // Start in the menu (Favorites highlighted) unless coming back from a channel, which re-focuses that channel.
         a.previewOnly = a.resumeStreamId == null;
         if (a.previewOnly && a.side.getChildCount() > 0) a.side.getChildAt(0).requestFocus();
-        a.loadItems(resume != null && (VirtualCategories.isVirtual(resume) || Antenna.isAntenna(resume) || resumeHere) ? resume : "fav");
+        // Nothing picked yet: Favorites, or every channel when there are no favorites (e.g. the first run).
+        String fallback = allChannels != null && a.favoriteLiveAll().length() == 0 ? allChannels : "fav";
+        a.loadItems(resume != null && (VirtualCategories.isVirtual(resume) || Antenna.isAntenna(resume) || resumeHere) ? resume : fallback);
         android.widget.TextView want = focusOnOpen == null ? null : picks.get(focusOnOpen);
         focusOnOpen = null;
         if (want != null && a.resumeStreamId == null) want.requestFocus();

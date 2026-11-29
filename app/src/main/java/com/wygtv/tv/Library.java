@@ -982,6 +982,48 @@ final class Library {
         return starts;
     }
 
+    /**
+     * Every movie or series of one playlist for Movies / Series → All, read item by item from the playlist's saved list
+     * (the same file Search uses) so the whole download is never parsed in memory at once. Hidden categories are left out,
+     * and so are titles already in {@code seen} (the same film in an earlier playlist). Each is tagged with "playlist".
+     * Stops at {@code max}. Call off the UI thread.
+     */
+    JSONArray allVodIn(JSONObject p, String type, int max, java.util.Set<String> seen) throws Exception {
+        JSONArray out = new JSONArray();
+        if (M3U.equals(p.optString("type")) || max <= 0) return out;
+        String id = p.optString("id");
+        java.util.Set<String> hiddenCats = prefs.getStringSet(prefixOf(p) + "hidden_categories_" + type, java.util.Collections.<String>emptySet());
+        File f = vodListFile(p, type);
+        try (InputStream in = new java.io.BufferedInputStream(new FileInputStream(f), 65536);
+             android.util.JsonReader r = new android.util.JsonReader(new java.io.InputStreamReader(in, StandardCharsets.UTF_8))) {
+            r.setLenient(true);
+            if (r.peek() != android.util.JsonToken.BEGIN_ARRAY) { f.delete(); return out; }
+            r.beginArray();
+            while (r.hasNext() && out.length() < max) {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+                if (r.peek() != android.util.JsonToken.BEGIN_OBJECT) { r.skipValue(); continue; }
+                JSONObject o = new JSONObject();
+                r.beginObject();
+                while (r.hasNext()) {
+                    String name = r.nextName();
+                    if (!VOD_FIELDS.contains(name)) { r.skipValue(); continue; }
+                    Object v = readJson(r);
+                    if (v != null) o.put(name, v);
+                }
+                r.endObject();
+                if (hiddenCats.contains(o.optString("category_id"))) continue;
+                String tmdb = o.optString("tmdb", o.optString("tmdb_id")).trim();
+                String[] t = Tmdb.cleanTitle(o.optString("name", o.optString("title")));
+                String nameKey = XtreamProtocol.searchKey(t[0]);
+                String key = !tmdb.isEmpty() && !tmdb.equals("0") ? "tmdb:" + tmdb : nameKey.isEmpty() ? null : nameKey + "|" + (t[1].isEmpty() ? o.optString("year") : t[1]);
+                if (key != null && !seen.add(key)) continue;
+                o.put("playlist", id);
+                out.put(o);
+            }
+        }
+        return out;
+    }
+
     /** How long a saved channel list is used for search before it's downloaded again. */
     static final long LIVE_CACHE_MS = 6L * 60 * 60 * 1000;
 

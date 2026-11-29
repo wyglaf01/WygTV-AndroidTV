@@ -16,7 +16,8 @@ android { namespace 'com.wygtv.tv'; compileSdk(play ? 36 : 35)
     defaultConfig { applicationId wygota ? 'com.wygtv.ota' : System.getenv('WYGTV_BETA') == '1' ? 'com.wygtv.tv.beta' : 'com.wygtv.tv'; minSdk 23; targetSdk(play ? 36 : 28); versionCode((System.getenv('WYGTV_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName "1.0.${System.getenv('WYGTV_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
         // Beta builds (WYGTV_BETA=1) are labelled "WygTV Beta" and use the burnt-orange icons in src/beta/res.
         // They are a separate app (com.wygtv.tv.beta), so the beta and the release can be installed side by side.
-        manifestPlaceholders = [appLabel: wygota ? 'WygOTA' : System.getenv('WYGTV_BETA') == '1' ? 'WygTV Beta' : 'WygTV']
+        // WygOTA has no posters or big playlists: it keeps the normal memory limit, so a 1-2 GB TV box isn't squeezed.
+        manifestPlaceholders = [appLabel: wygota ? 'WygOTA' : System.getenv('WYGTV_BETA') == '1' ? 'WygTV Beta' : 'WygTV', largeHeap: wygota ? 'false' : 'true']
         buildConfigField 'boolean', 'OTA', wygota ? 'true' : 'false'
         buildConfigField 'boolean', 'STORE', store ? 'true' : 'false'
         buildConfigField 'boolean', 'PLAY', play ? 'true' : 'false'
