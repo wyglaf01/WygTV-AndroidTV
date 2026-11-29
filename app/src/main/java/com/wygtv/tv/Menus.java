@@ -79,8 +79,7 @@ final class Menus {
         boolean fromSettings = playlistsFromSettings;
         a.mode = "playlists";
         a.shell(fromSettings ? "SETTINGS  •  PLAYLISTS" : "PLAYLISTS");
-        // Opened from Settings > Manage playlists: the Settings tree stays collapsed on the left, Manage playlists marked.
-        if (fromSettings) settingsTree(a, GROUP_PLAYLISTS);
+        TreeMenu.clear(); // full width; Back returns to Settings > Manage playlists when opened from there
         LinearLayout list = column(a);
         note(a, list, "Every playlist that is on is ready to watch at once in Live TV, Movies, Series, the TV guide and Search. Press OK on a playlist to turn it on or off, edit it, refresh it or delete it.");
         JSONArray all = a.library.all();
@@ -573,27 +572,21 @@ final class Menus {
     static final String[] GROUPS = {GROUP_PLAYLISTS, GROUP_PLAYER, GROUP_SUBTITLES, GROUP_APPEARANCE, GROUP_BACKUP};
     static String settingsGroup = "";
 
-    /**
-     * Opens Settings from Home or the side menu: the first group's page, with the highlight on the SETTINGS group
-     * column in the middle (the menu tree), so ▲ ▼ pick a group and OK / ▶ go into its rows.
-     */
-    static void settings(MainActivity a) {
-        settingsGroup = GROUP_PLAYLISTS;
-        settings(a, 0);
-        TreeMenu.focusTree();
-    }
+    /** Opens Settings from Home or the side menu: the top page listing the groups; OK on one opens its page. */
+    static void settings(MainActivity a) { settingsTop(a); }
 
     /** "All settings" in the group column: the top page that lists the five groups as big rows. */
     static void settingsTop(MainActivity a) { settingsGroup = ""; settings(a, 0); }
 
     /**
-     * Back on a Settings group page: from the rows, up to the SETTINGS group column (on this group); from the column
-     * (or the top page), out of Settings.
+     * Back (or Left at the edge) on a Settings group page: up to the top Settings page, on this group's row; from the
+     * top page, out of Settings.
      */
     static boolean settingsBack(MainActivity a) {
         if (settingsGroup.isEmpty()) return false;
-        if (TreeMenu.inTree(a)) return false;
-        TreeMenu.focusTree();
+        int row = java.util.Arrays.asList(GROUPS).indexOf(settingsGroup);
+        settingsGroup = "";
+        settings(a, Math.max(0, row));
         return true;
     }
 
@@ -605,8 +598,8 @@ final class Menus {
         a.mode = "settings";
         String g = settingsGroup;
         a.shell(g.isEmpty() ? "SETTINGS" : "SETTINGS  •  " + groupTitle(g).toUpperCase(java.util.Locale.ROOT));
-        // Inside a group, the Settings groups stay on the left as a narrow column (the menu tree, collapsed upward).
-        if (!g.isEmpty()) settingsTree(a, g);
+        // A group's page fills the screen (no column of the other groups); Back returns to the top Settings page.
+        TreeMenu.clear();
         LinearLayout list = column(a);
         boolean m3u = a.library.activeIsM3u();
         JSONObject active = a.library.find(a.library.activeId());
@@ -826,14 +819,6 @@ final class Menus {
             case GROUP_APPEARANCE: return "◐";
             default: return "⟳";
         }
-    }
-
-    /** The collapsed Settings tree on the left of a group page: All settings, then the five groups, {@code here} marked. */
-    static void settingsTree(MainActivity a, String here) {
-        TreeMenu.begin(a);
-        TreeMenu.heading(a, "SETTINGS");
-        TreeMenu.entry(a, "⚙", "All settings", false, () -> settingsTop(a));
-        for (String g : GROUPS) TreeMenu.entry(a, groupIcon(g), groupTitle(g), g.equals(here), () -> settingsGroup(a, g));
     }
 
     /** True while the Playlists page was opened from Settings > Manage playlists (Back returns there). */
