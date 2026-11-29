@@ -8,7 +8,6 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -30,8 +29,11 @@ import java.util.List;
  * opened with D-pad Down (the layout idea comes from VesperTV's TV options row; this is WygTV's own code).
  *
  * Above the row a status line shows what is playing (with LIVE for channels, or the time played for movies and
- * episodes) and the clock. Left / Right move along the row and wrap round, OK presses a button, Up or Back closes it,
- * and it hides by itself after a few seconds without a key press.
+ * episodes) and the clock. The row has three parts: what-to-watch buttons on the left, the transport in the
+ * middle with a larger Play / Pause at the exact centre of the screen, and the rest on the right. Each button shows a
+ * one-word name; its current value (On, Zoom, 3 tracks...) appears under it only while it is focused.
+ * Left / Right move along the row and wrap round, OK presses a button, Up or Back closes it, and it hides by itself
+ * after a few seconds without a key press. The bar opens on Play / Pause.
  */
 @OptIn(markerClass = UnstableApi.class)
 final class PlayerBar {
@@ -40,10 +42,16 @@ final class PlayerBar {
     private static final int[] FITS = {AspectRatioFrameLayout.RESIZE_MODE_FIT, AspectRatioFrameLayout.RESIZE_MODE_ZOOM, AspectRatioFrameLayout.RESIZE_MODE_FILL};
     private static final String[] FIT_LABELS = {"Fit", "Zoom", "Stretch"};
 
-    /** One button: its icon, its name, a short value under the name (or null), and what OK does. */
+    /** Where a button sits: the left group, the centre (transport) group, or the right group. */
+    static final int LEFT = 0, CENTER = 1, RIGHT = 2;
+
+    /** One button: its group, its icon, its name, a short value shown when focused (or null), and what OK does. */
     static final class Option {
-        final int icon; final String label, detail; final Runnable run;
-        Option(int icon, String label, String detail, Runnable run) { this.icon = icon; this.label = label; this.detail = detail; this.run = run; }
+        final int slot, icon; final String label, detail; final Runnable run;
+        boolean primary;
+        Option(int slot, int icon, String label, String detail, Runnable run) { this.slot = slot; this.icon = icon; this.label = label; this.detail = detail; this.run = run; }
+        /** The larger centre button (Play / Pause); the bar opens with focus on it. */
+        Option primary() { primary = true; return this; }
     }
 
     /** Builds the buttons each time the bar opens, so labels such as Pause / Play and ★ are current. */
@@ -54,8 +62,8 @@ final class PlayerBar {
     private final boolean live;
     private final Options options;
     private final FrameLayout root;
-    private final LinearLayout row;
-    private final HorizontalScrollView scroll;
+    private final LinearLayout left, center, right;
+    private final List<View> tiles = new ArrayList<>();
     private final TextView title, now, clock, tag;
     private final ProgressBar progress;
     private final Runnable hide = this::hide;
@@ -105,16 +113,15 @@ final class PlayerBar {
         column.addView(progress, plp);
         progress.setVisibility(live ? View.GONE : View.VISIBLE);
 
-        // The row of buttons, centred; a long row scrolls inside the screen width.
-        scroll = new HorizontalScrollView(a);
-        scroll.setHorizontalScrollBarEnabled(false);
-        scroll.setFocusable(false);
-        row = new LinearLayout(a);
-        row.setGravity(Gravity.TOP);
-        scroll.addView(row, new FrameLayout.LayoutParams(-2, -2));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
-        slp.setMargins(0, a.dp(14), 0, 0);
-        column.addView(scroll, slp);
+        // The row: left group, centre group (Play / Pause in the middle of the screen), right group.
+        FrameLayout row = new FrameLayout(a);
+        left = group(); center = group(); right = group();
+        row.addView(left, new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.BOTTOM));
+        row.addView(center, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM));
+        row.addView(right, new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.BOTTOM));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+        slp.setMargins(0, a.dp(16), 0, 0);
+        column.addView(row, slp);
 
         root.addView(column, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         frame.addView(root, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
@@ -123,10 +130,10 @@ final class PlayerBar {
 
     boolean showing() { return root.getVisibility() == View.VISIBLE; }
 
-    /** Opens the bar over the picture with the first button focused. */
+    /** Opens the bar over the picture with Play / Pause focused. */
     void show(String name) {
         title.setText(name);
-        rebuild(0);
+        rebuild(-1);
         root.setVisibility(View.VISIBLE);
         tick();
         poke();
@@ -168,28 +175,31 @@ final class PlayerBar {
         }
     }
 
+    private LinearLayout group() {
+        LinearLayout g = new LinearLayout(a);
+        g.setGravity(Gravity.BOTTOM);
+        return g;
+    }
+
     private int focused() {
-        for (int i = 0; i < row.getChildCount(); i++) if (row.getChildAt(i).isFocused()) return i;
+        for (int i = 0; i < tiles.size(); i++) if (tiles.get(i).isFocused()) return i;
         return 0;
     }
 
     private void move(int by) {
-        int n = row.getChildCount();
+        int n = tiles.size();
         if (n == 0) return;
-        int i = (focused() + by + n) % n;
-        focus(i);
+        focus((focused() + by + n) % n);
     }
 
     private void focus(int i) {
-        View v = row.getChildAt(i);
-        if (v == null) return;
-        v.requestFocus();
-        scroll.post(() -> scroll.smoothScrollTo(Math.max(0, v.getLeft() - (scroll.getWidth() - v.getWidth()) / 2), 0));
+        if (i < 0 || i >= tiles.size()) return;
+        tiles.get(i).requestFocus();
     }
 
     private void press() {
         int i = focused();
-        View v = row.getChildAt(i);
+        View v = i < tiles.size() ? tiles.get(i) : null;
         if (v == null || !(v.getTag() instanceof Option)) return;
         Option o = (Option) v.getTag();
         o.run.run();
@@ -200,10 +210,25 @@ final class PlayerBar {
     /** Wraps a button's action so the bar closes first: for buttons that open a pop-up or leave the player. */
     Runnable closing(Runnable r) { return () -> { hide(); r.run(); }; }
 
+    /** Rebuilds the buttons; focusAt -1 = the primary (Play / Pause) button. */
     private void rebuild(int focusAt) {
-        row.removeAllViews();
-        for (Option o : options.build()) row.addView(tile(o));
-        root.post(() -> focus(Math.min(focusAt, row.getChildCount() - 1)));
+        left.removeAllViews(); center.removeAllViews(); right.removeAllViews();
+        tiles.clear();
+        int primary = 0;
+        // Tiles are kept in screen order (left, centre, right) so Left / Right walk them as they appear.
+        List<Option> all = options.build();
+        for (int slot = LEFT; slot <= RIGHT; slot++) {
+            LinearLayout g = slot == LEFT ? left : slot == CENTER ? center : right;
+            for (Option o : all) {
+                if (o.slot != slot) continue;
+                if (o.primary) primary = tiles.size();
+                View t = tile(o);
+                tiles.add(t);
+                g.addView(t);
+            }
+        }
+        final int at = focusAt < 0 ? primary : Math.min(focusAt, tiles.size() - 1);
+        root.post(() -> focus(at));
     }
 
     private void poke() {
@@ -230,41 +255,45 @@ final class PlayerBar {
         return h > 0 ? String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, sec) : String.format(java.util.Locale.US, "%d:%02d", m, sec);
     }
 
-    /** One button: a square brushed-metal plate with the icon, the name under it, and its value under that. */
+    /**
+     * One button: a square brushed-metal plate with the icon and a one-word name under it. The focused button lifts,
+     * turns bronze, and shows its current value (if any) on a second line. Play / Pause is a size larger.
+     */
     private View tile(Option o) {
         LinearLayout t = new LinearLayout(a);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setGravity(Gravity.CENTER_HORIZONTAL);
         t.setFocusable(true);
         t.setTag(o);
-        t.setPadding(a.dp(3), a.dp(4), a.dp(3), a.dp(4));
+        int box = o.primary ? 64 : 48, iconDp = o.primary ? 36 : 26, width = o.primary ? 84 : 64;
         FrameLayout plate = new FrameLayout(a);
         ImageView icon = new ImageView(a);
         icon.setImageResource(o.icon);
-        plate.addView(icon, new FrameLayout.LayoutParams(a.dp(30), a.dp(30), Gravity.CENTER));
+        plate.addView(icon, new FrameLayout.LayoutParams(a.dp(iconDp), a.dp(iconDp), Gravity.CENTER));
         // The plate's shadow sits LIFT_DP below and right, so the plate itself is that much smaller than its box.
         int lift = a.dp(Skin.LIFT_DP);
         plate.setPadding(0, 0, lift, lift);
-        t.addView(plate, new LinearLayout.LayoutParams(a.dp(58) + lift, a.dp(58) + lift));
-        TextView name = text(12, Theme.TEXT, false);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(a.dp(box) + lift, a.dp(box) + lift);
+        plp.setMargins(0, a.dp(6), 0, 0);
+        t.addView(plate, plp);
+        TextView name = text(12, Theme.MUTED, false);
         name.setText(o.label);
         name.setGravity(Gravity.CENTER);
-        name.setSingleLine(true);
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(a.dp(74), -2);
-        nlp.setMargins(0, a.dp(4), 0, 0);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(a.dp(width), -2);
+        nlp.setMargins(0, a.dp(6), 0, 0);
         t.addView(name, nlp);
         TextView detail = text(11, Theme.ACCENT, false);
         detail.setGravity(Gravity.CENTER);
-        detail.setSingleLine(true);
         detail.setText(o.detail == null ? "" : o.detail);
-        detail.setVisibility(o.detail == null ? View.INVISIBLE : View.VISIBLE);
-        t.addView(detail, new LinearLayout.LayoutParams(a.dp(74), -2));
+        detail.setVisibility(View.INVISIBLE);
+        t.addView(detail, new LinearLayout.LayoutParams(a.dp(width), -2));
         View.OnFocusChangeListener paint = (v, has) -> {
             plate.setBackground(has ? Skin.tile(a, true) : Skin.button(a, false));
             plate.setTranslationY(has ? -a.dp(4) : 0);
             icon.setColorFilter(has ? Theme.INK : Theme.TEXT);
-            name.setTextColor(has ? Theme.ACCENT : Theme.TEXT);
+            name.setTextColor(has ? Theme.ACCENT : Theme.MUTED);
             name.setTypeface(null, has ? Typeface.BOLD : Typeface.NORMAL);
+            detail.setVisibility(has && o.detail != null ? View.VISIBLE : View.INVISIBLE);
         };
         t.setOnFocusChangeListener(paint);
         paint.onFocusChange(t, false);
