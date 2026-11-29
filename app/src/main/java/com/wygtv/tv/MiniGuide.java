@@ -396,6 +396,7 @@ final class MiniGuide {
         timeRow.setGravity(Gravity.CENTER_VERTICAL);
         box.addView(timeRow, new LinearLayout.LayoutParams(-1, a.dp(24)));
         infoTime = text(a, 13, Theme.ACCENT, false);
+        infoTime.setSingleLine(true);
         timeRow.addView(infoTime);
         infoProgress = new android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
         infoProgress.setMax(100);
@@ -405,6 +406,7 @@ final class MiniGuide {
         pp.setMargins(a.dp(10), 0, a.dp(10), 0);
         timeRow.addView(infoProgress, pp);
         infoLeft = text(a, 13, Theme.MUTED, false);
+        infoLeft.setSingleLine(true);
         timeRow.addView(infoLeft);
         infoDesc = text(a, 13, Theme.TEXT, false);
         infoDesc.setGravity(Gravity.TOP);
