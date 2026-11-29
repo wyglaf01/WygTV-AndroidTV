@@ -19,7 +19,6 @@ Tick each item that works as described.
 ## 2. Playlists
 - [ ] **Settings → Playlists → Add**: type an Xtream or M3U playlist with the TV's on-screen keyboard. It loads.
 - [ ] An **HDHomeRun**: *Find tuners on my network* finds it (or type its IP address); its channels load.
-- [ ] A **Tablo**, if you have one.
 - [ ] Close WygTV and open it again: the playlists are still there and load by themselves.
 
 - [ ] In any form (e.g. adding a playlist), **📱 Type on your phone** shows a QR code. Scan it with the phone's
@@ -35,7 +34,7 @@ Tick each item that works as described.
 - [ ] **▣ Mini player**: the picture shrinks to a corner and keeps playing while you move around WygTV.
 - [ ] Leave a channel playing for 15 minutes: no freezing or lost sound.
 
-## 4. Antenna TV (HDHomeRun / Tablo)
+## 4. Antenna TV (HDHomeRun)
 - [ ] Antenna channels play with picture **and** sound (they are MPEG-2 with Dolby sound; the computer version
       has to convert them, the TV shouldn't need to).
 - [ ] A channel with a second language: **🔊 Sound** lists it and switching works.

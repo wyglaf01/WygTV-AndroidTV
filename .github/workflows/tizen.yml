@@ -16,10 +16,10 @@ on:
   workflow_dispatch:
   push:
     branches: [app]
-    paths: ["WygTV-Tizen/**", "docs/demo.m3u", "WygDesktop/src/renderer/**", "WygDesktop/src/main/m3u.js", "WygDesktop/src/main/xmltv.js", "WygDesktop/src/main/hdhr.js", "WygDesktop/src/main/tablo.js", "docs/img/icon-512.png", ".github/workflows/tizen.yml"]
+    paths: ["WygTV-Tizen/**", "docs/demo.m3u", "WygDesktop/src/renderer/**", "WygDesktop/src/main/m3u.js", "WygDesktop/src/main/xmltv.js", "WygDesktop/src/main/hdhr.js", "docs/img/icon-512.png", ".github/workflows/tizen.yml"]
   pull_request:
     branches: [app]
-    paths: ["WygTV-Tizen/**", "docs/demo.m3u", "WygDesktop/src/renderer/**", "WygDesktop/src/main/m3u.js", "WygDesktop/src/main/xmltv.js", "WygDesktop/src/main/hdhr.js", "WygDesktop/src/main/tablo.js", "docs/img/icon-512.png", ".github/workflows/tizen.yml"]
+    paths: ["WygTV-Tizen/**", "docs/demo.m3u", "WygDesktop/src/renderer/**", "WygDesktop/src/main/m3u.js", "WygDesktop/src/main/xmltv.js", "WygDesktop/src/main/hdhr.js", "docs/img/icon-512.png", ".github/workflows/tizen.yml"]
 
 jobs:
   build:

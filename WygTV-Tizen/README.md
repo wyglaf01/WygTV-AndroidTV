@@ -15,12 +15,12 @@ blue Settings). It has been tested in a browser with a stand-in AVPlay, not yet 
 
 `npm install`, then `npm run build` makes `www/`, the app as the TV runs it:
 
-- the desktop screens, hls.js and mpegts.js, and the desktop's `m3u.js`, `xmltv.js`, `hdhr.js` and `tablo.js`
+- the desktop screens, hls.js and mpegts.js, and the desktop's `m3u.js`, `xmltv.js` and `hdhr.js`
   (wrapped by the build so they run in the page, as for iOS)
 - `web/tizen-bridge.js`: web requests (a TV app may call any server, so there are no CORS rules); guides, which
   stream in and un-gzip as they download (fflate) and are kept in IndexedDB for 12 hours; backups, kept on the TV
   (the newest 5) or restored from a web link, e.g. a desktop or iPhone backup put online; HDHomeRun (cloud lookup
-  and `hdhomerun.local`: TV apps can't broadcast to find tuners); Tablo; and the Back key, which goes back and on
+  and `hdhomerun.local`: TV apps can't broadcast to find tuners); and the Back key, which goes back and on
   Home asks whether to exit, as Samsung requires
 - `web/tizen-avplay.js`: video in Samsung's AVPlay, which plays HLS, MPEG-TS, MP4 and MKV with H.264, HEVC or
   MPEG-2 video and AAC or Dolby sound in the TV's hardware. It gives the shared player an `<object

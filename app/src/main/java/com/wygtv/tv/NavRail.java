@@ -150,13 +150,11 @@ final class NavRail {
                 entries.put("series", () -> add("▤", "Series", "series", current, () -> a.browseVod("series")));
             }
             java.util.List<org.json.JSONObject> tuners = Antenna.tuners(a);
-            boolean tabloApp = TabloApp.isOn(a.prefs);
-            if (!tuners.isEmpty() || tabloApp) entries.put("antenna", () -> {
+            if (!tuners.isEmpty()) entries.put("antenna", () -> {
                 for (org.json.JSONObject t : tuners) { // each HDHomeRun tuner
                     String id = Antenna.PREFIX + t.optString("id");
                     add("📡", Antenna.nameOf(t), id, current, () -> a.showGuide(id, null, true)); // full TV guide of its channels
                 }
-                if (tabloApp) add("📡", TabloApp.nameOf(a.prefs), "tabloapp", current, () -> TabloApp.open(a)); // opens the Tablo app (4th Gen)
             });
             // On Live TV the search looks through channels (it used to be a button in the Live TV menu).
             if ("live".equals(current)) entries.put("msearch", () -> add("⌕", "Search channels", "msearch", current, () -> a.searchLive()));
