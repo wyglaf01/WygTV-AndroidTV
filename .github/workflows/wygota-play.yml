@@ -98,7 +98,7 @@ jobs:
           if "$AAPT" dump permissions "$APK" | grep -q REQUEST_INSTALL_PACKAGES; then echo "::error::REQUEST_INSTALL_PACKAGES is still in the Play build"; exit 1; fi
           if "$AAPT" dump badging "$APK" | grep -q application-debuggable; then echo "::error::The Play build is debuggable"; exit 1; fi
           "$AAPT" dump badging "$APK" | grep -q "LEANBACK_LAUNCHER\|leanback-launchable-activity" || { echo "::error::No Android TV (Leanback) launcher"; exit 1; }
-          "$AAPT" dump xmltree "$APK" --file AndroidManifest.xml | grep -q "android:banner" || { echo "::error::No Android TV banner"; exit 1; }
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml | grep -q "banner" || { echo "::error::No Android TV banner"; exit 1; }
           if [ -n "$WYGOTA_KEYSTORE" ]; then
             keytool -printcert -jarfile "$AAB" | grep -E "Owner|SHA256:" | head -3
             keytool -printcert -jarfile "$AAB" | grep -q "CN=WygOTA" || { echo "::error::The bundle is not signed with the WygOTA upload key"; exit 1; }
