@@ -50,13 +50,13 @@ android { namespace 'com.wygtv.tv'; compileSdk(play ? 36 : 35)
     def wygotaKey = System.getenv('WYGOTA_KEYSTORE')
     if (wygota && play && wygotaKey && file(wygotaKey).exists()) {
         signingConfigs {
-            wygota {
+            wygotaUpload {
                 storeFile file(wygotaKey); storeType 'pkcs12'
                 storePassword System.getenv('WYGOTA_KEY_PASSWORD')
                 keyAlias 'wygota'; keyPassword System.getenv('WYGOTA_KEY_PASSWORD')
             }
         }
-        buildTypes { release { signingConfig signingConfigs.wygota } }
+        buildTypes { release { signingConfig signingConfigs.wygotaUpload } }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
