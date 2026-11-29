@@ -304,7 +304,9 @@ final class Subtitles {
     }
 
     void pickFile() {
-        if (Build.VERSION.SDK_INT >= 23 && a.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+        // Android 13+ never grants this permission to apps that target it (the Google Play build), so don't ask.
+        boolean noFilePermission = Build.VERSION.SDK_INT >= 33 && a.getApplicationInfo().targetSdkVersion >= 33;
+        if (!noFilePermission && Build.VERSION.SDK_INT >= 23 && a.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             toast("Allow WygTV to read files, then choose this again.");
             a.requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_FILES);
             return;
