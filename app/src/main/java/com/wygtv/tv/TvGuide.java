@@ -344,6 +344,9 @@ final class TvGuide {
         name.setBackground(rowBg(false));
         // Touch: tapping the channel name previews it; tapping a show opens it full screen. Hold for options.
         name.setClickable(true);
+        // Touch only: with the D-pad the highlight never lands on the name, so Left from a row's first show at "now"
+        // opens the side menu straight away (like Back) instead of seeming to do nothing.
+        name.setFocusable(false);
         name.setOnClickListener(v -> previewRow(i));
         name.setOnLongClickListener(v -> { options(i); return true; });
         ChannelIcons.attach(name, ch.optString("stream_icon"), ch.optString("name", "Channel"), 24);
@@ -430,6 +433,9 @@ final class TvGuide {
         });
         v.setOnLongClickListener(view -> { options(row); return true; });
         if (topRow(row)) v.setNextFocusUpId(sourceId);
+        // Scrolled later than "now": Left on the first show steps back in time (the key listener below), so keep the
+        // highlight here rather than letting NavRail treat it as the screen's left edge and open the side menu.
+        if (first && winStart > EpgGrid.windowStart(now())) { v.setId(View.generateViewId()); v.setNextFocusLeftId(v.getId()); }
         v.setOnKeyListener((view, key, e) -> {
             if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (key == KeyEvent.KEYCODE_DPAD_RIGHT && last) {
@@ -437,7 +443,7 @@ final class TvGuide {
                 return true;
             }
             if (key == KeyEvent.KEYCODE_DPAD_LEFT && first) {
-                // At "now" there is nothing earlier to show, so Left falls through to the side menu.
+                // At "now" there is nothing earlier to show: Left is the screen's left edge and opens the side menu (NavRail.blocksArrow).
                 if (winStart <= EpgGrid.windowStart(now())) return false;
                 shiftWindow(row, -2 * EpgGrid.SLOT, c.start - 1);
                 return true;
