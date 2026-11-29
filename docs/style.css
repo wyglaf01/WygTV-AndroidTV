@@ -176,3 +176,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: 
 .player-only b { color: var(--gold); }
 /* Pages with no contents column (Privacy, Support): use the full width */
 .help > article:only-child { grid-column: 1 / -1; max-width: 860px; }
+
+/* Data credits in the footer (TMDb asks for its logo and notice; JustWatch for Where to watch) */
+footer .credit { flex-basis: 100%; font-size: 13px; line-height: 1.8; }
+footer .credit img { display: inline-block; vertical-align: middle; width: 92px; height: 12px; margin-right: 8px; }

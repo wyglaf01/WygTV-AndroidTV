@@ -296,6 +296,8 @@
           h('div', { class: 'about' }, h('img', { src: 'assets/icon.png', alt: '' }), h('div', null, h('div', { class: 'brand' }, W.brand), ver, h('div', { class: 'set-sub' }, W.isIOS ? 'WygTV for iPhone and iPad.' : W.isTV ? 'WygTV for Samsung Smart TVs.' : 'The desktop copy of WygTV.'))),
           maker,
           story,
+          // TMDb's terms: show their logo and this notice wherever TMDb data is used.
+          h('p', { class: 'about-credit' }, h('img', { src: 'assets/tmdb.svg', alt: 'TMDB' }), 'This product uses the TMDB API but is not endorsed or certified by TMDB.'),
           h('div', { class: 'set-buttons' },
             W.isTV ? null : btn({ class: 'button primary', onclick: () => W.checkUpdates(true) }, '⟳ Check for updates'),
             W.isIOS ? null : btn({ class: 'button', onclick: () => W.api.win.quit() }, '⏻ Quit'),
