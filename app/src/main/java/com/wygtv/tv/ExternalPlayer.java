@@ -102,7 +102,6 @@ final class ExternalPlayer {
      * WygTV player instead (it's chosen, or version 2's video app is gone).
      */
     static boolean open(MainActivity a, String type, String url, String title) {
-        if (Tablo.isWatchUrl(url)) return false; // a Tablo channel gets its stream link as it plays, so only the built-in player can play it
         String c = choice(a.prefs);
         if (!usedFor(c, forKey(a.prefs), type)) return false;
         if (ASK.equals(c)) c = pick(a);

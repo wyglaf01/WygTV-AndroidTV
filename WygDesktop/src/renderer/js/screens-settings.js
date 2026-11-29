@@ -7,7 +7,10 @@
   const FREE_GUIDES = [['USA', 'US'], ['Canada', 'CA'], ['United Kingdom', 'GB'], ['Ireland', 'IE'], ['Australia', 'AU'], ['Mexico', 'MX'], ['Spain', 'ES'], ['Germany', 'DE'], ['France', 'FR'], ['Italy', 'IT'], ['Portugal', 'PT'], ['Brazil', 'BR'], ['India', 'IN']];
   // How WygTV started: the real text is docs/about.json on the website; this copy shows until the app has read it once.
   const ABOUT_URL = 'https://wyglaf01.github.io/WygTV-AndroidTV/about.json';
-  const ABOUT_STORY = 'WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a full IPTV player, so your Xtream Codes and M3U playlists sit right alongside your antenna channels in one place. It was first built for Android TVs and tablets, and it has since come to Windows, Mac, Ubuntu, iPhone and iPad as well.';
+  const ABOUT_STORY = 'WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a media player for user-provided playlists, which sit right alongside your antenna channels in one place. WygTV is only a player; it doesn\'t come with any channels or media of its own.';
+  // The short About; the full story is on the website and behind Show more.
+  const ABOUT_SUMMARY = 'WygTV is a tool for watching free over-the-air TV from HDHomeRun network tuners, with a proper channel list and TV guide. It also gives you access to your own media and playlists, side by side with your antenna channels. WygTV is only a player and doesn\'t come with any channels or media of its own.';
+  const SITE_URL = 'https://wyglaf01.github.io/WygTV-AndroidTV/#story';
   const freeGuideUrl = (code) => `https://epg.pw/xmltv/epg_${code}.xml.gz`;
 
   async function savePlaylists(changed) {
@@ -58,36 +61,9 @@
           if (yes) Object.assign(pl, { type: 'xtream', host: u.origin, user: u.searchParams.get('username'), pass: u.searchParams.get('password') || '' });
         }
       } catch { }
-    } else if (type === 'tablo') {
-      // A black Tablo (2013–2023). Saved as an antenna tuner (type 'hdhr', tablo: true).
-      const b = W.busy('Looking for your Tablo…');
-      let found = [];
-      try { found = await W.api.tablo.discover(); } catch { }
-      b.close();
-      const have = (W.settings.playlists || []).filter((p) => p.type === 'hdhr' && p.tablo);
-      const fresh = found.filter((d) => !have.some((p) => p.base === d.base || (p.deviceId && p.deviceId === d.id)));
-      const i = await W.menu(fresh.length ? 'Tablos found' : 'No new Tablo found', [
-        ...fresh.map((d) => ({ label: '📡 ' + (d.model || d.name) + (d.locked ? '  (won’t share its channels)' : ''), sub: d.base.replace(/^https?:\/\//, '') + (d.tuners ? ' · ' + d.tuners + ' tuners' : '') })),
-        { label: '⌨ Type the Tablo’s address', sub: 'For example 192.168.1.60 (shown in your router or the Tablo app)' },
-      ], { text: 'For the black Tablo models (DUAL, QUAD, LITE). Channels and the TV guide come from the Tablo; each channel uses one of its tuners while it plays. '
-        + 'The white 4th Gen Tablo only works in Tablo’s own app, so it can’t be added here.' });
-      if (i < 0) return;
-      let dev = fresh[i];
-      if (!dev) {
-        const r = await W.form('Tablo address', [{ key: 'base', label: 'IP address', placeholder: '192.168.1.60' }], { okLabel: 'Add' });
-        if (!r) return;
-        try { dev = await W.api.tablo.describe(r.base); } catch (e) {
-          W.alert(/refuses other apps/.test(e.message) ? 'This Tablo won’t share its channels' : 'Tablo not found',
-            /refuses other apps/.test(e.message) ? e.message : 'No black Tablo answered at ' + r.base + ' (' + e.message + '). A white 4th Gen Tablo can’t be added: it only works in the Tablo app.');
-          return;
-        }
-      }
-      if (dev.locked) { W.alert('This Tablo won’t share its channels', 'This Tablo answered but refuses other apps (its firmware locked the API this app uses). Its channels can still be watched in the Tablo app.'); return; }
-      const n = have.length;
-      Object.assign(pl, { type: 'hdhr', tablo: true, name: n ? 'Tablo ' + (n + 1) : 'Tablo', base: dev.base, deviceId: dev.id });
     } else if (type === 'hdhr') {
       if (existing) {
-        const r = await W.form(pl.tablo ? 'Tablo' : 'Antenna TV', [{ key: 'name', label: 'Name', value: pl.name }, { key: 'base', label: pl.tablo ? 'Tablo address' : 'Tuner address', value: pl.base }]);
+        const r = await W.form('Antenna TV', [{ key: 'name', label: 'Name', value: pl.name }, { key: 'base', label: 'Tuner address', value: pl.base }]);
         if (!r) return;
         Object.assign(pl, { name: r.name.trim(), base: r.base.trim() });
       } else {
@@ -145,7 +121,7 @@
           h('div', { class: 'set-text' }, (W.isTV ? 'Your IPTV services and antenna tuners. Hold OK on one for more.' : 'Your IPTV services and antenna tuners. Hold Enter (or right-click) on one for more.')),
           ...list.map((pl, i) => {
             const st = D.lists.get(pl.id);
-            const sub = (pl.type === 'xtream' ? 'Xtream · ' + pl.host : pl.type === 'm3u' ? 'M3U · ' + pl.url : (pl.tablo ? 'Tablo · ' : 'HDHomeRun · ') + pl.base) +
+            const sub = (pl.type === 'xtream' ? 'Xtream · ' + pl.host : pl.type === 'm3u' ? 'M3U · ' + pl.url : 'HDHomeRun · ' + pl.base) +
               (st ? st.loading ? ' · loading…' : st.error ? ' · ⚠ ' + st.error : st.live ? ' · ' + st.live.chans.length + ' channels' : '' : '');
             const el = btn({ class: 'set-row', 'data-k': 'pl:' + pl.id, onclick: () => plMenu(pl, i) }, h('div', { class: 'set-label' }, (pl.type === 'hdhr' ? '📡 ' : '') + D.playlistName(pl)), h('div', { class: 'set-sub' }, sub));
             el._long = () => plMenu(pl, i);
@@ -155,7 +131,6 @@
             btn({ class: 'button', onclick: () => W.addPlaylist('xtream') }, '＋ Xtream login'),
             btn({ class: 'button', onclick: () => W.addPlaylist('m3u') }, '＋ M3U playlist'),
             btn({ class: 'button', onclick: () => W.addPlaylist('hdhr') }, '＋ Antenna TV'),
-            btn({ class: 'button', onclick: () => W.addPlaylist('tablo') }, '＋ Tablo'),
             btn({ class: 'button', onclick: async () => { await savePlaylists(); W.refresh(); } }, '⟳ Reload all')),
         ];
       },
@@ -282,19 +257,25 @@
       render() {
         const ver = h('div', { class: 'set-sub' }, '…');
         // How WygTV started: docs/about.json on the website is the one place to edit it (the website reads it too).
-        const A = Object.assign({ maker: 'Made by Wyglaf', tagline: 'The person behind WygTV.', story: ABOUT_STORY }, W.load('about', {}));
+        const A = Object.assign({ maker: 'Made by Wyglaf', tagline: 'The person behind WygTV.', summary: ABOUT_SUMMARY, story: ABOUT_STORY }, W.load('about', {}));
         const makerName = h('div', { class: 'brand' }, A.maker), tagline = h('div', { class: 'set-sub' }, A.tagline);
         const maker = h('div', { class: 'about maker' }, h('img', { src: 'assets/wyglaf.png', alt: 'Wyglaf' }), h('div', null, makerName, tagline));
-        const story = h('p', { class: 'about-story' }, A.story);
+        const summary = h('p', { class: 'about-story' }, A.summary || ABOUT_SUMMARY);
+        const story = h('p', { class: 'about-story', hidden: true }, A.story);
+        const more = btn({ class: 'button', onclick: () => { story.hidden = !story.hidden; more.textContent = story.hidden ? 'Show more' : 'Show less'; } }, 'Show more');
         W.api.net.json(ABOUT_URL, 15000).then((j) => {
           if (!j || !j.story) return;
-          W.save('about', { maker: j.maker || A.maker, tagline: j.tagline || A.tagline, story: j.story });
-          story.textContent = j.story; if (j.maker) makerName.textContent = j.maker; if (j.tagline) tagline.textContent = j.tagline;
+          W.save('about', { maker: j.maker || A.maker, tagline: j.tagline || A.tagline, summary: j.summary || A.summary, story: j.story });
+          story.textContent = j.story; if (j.summary) summary.textContent = j.summary; if (j.maker) makerName.textContent = j.maker; if (j.tagline) tagline.textContent = j.tagline;
         }).catch(() => {});
         W.api.app.info().then((i) => { ver.textContent = 'Version ' + i.version + ' · ' + (i.platform === 'win32' ? 'Windows' : i.platform === 'linux' ? 'Linux' : i.platform === 'darwin' ? 'macOS' : i.platform === 'ios' || i.platform === 'tizen' ? i.device : i.platform); });
         return [
           h('div', { class: 'about' }, h('img', { src: 'assets/icon.png', alt: '' }), h('div', null, h('div', { class: 'brand' }, W.brand), ver, h('div', { class: 'set-sub' }, W.isIOS ? 'WygTV for iPhone and iPad.' : W.isTV ? 'WygTV for Samsung Smart TVs.' : 'The desktop copy of WygTV.'))),
           maker,
+          summary,
+          h('div', { class: 'set-buttons' },
+            W.api.shell ? btn({ class: 'button', onclick: () => W.api.shell.open(SITE_URL) }, '🌐 Open website') : null,
+            more),
           story,
           // TMDb's terms: show their logo and this notice wherever TMDb data is used.
           h('p', { class: 'about-credit' }, h('img', { src: 'assets/tmdb.svg', alt: 'TMDB' }), 'This product uses the TMDB API but is not endorsed or certified by TMDB.'),

@@ -5,7 +5,7 @@ IMPORTANT: WygTV is a player only. It comes with no channels, movies, series or 
 WHAT YOU CAN ADD
 • M3U and M3U8 playlist links
 • Xtream Codes API logins (live TV, movies and series)
-• HDHomeRun and Tablo antenna TV tuners on your home network, found automatically
+• HDHomeRun antenna TV tuners on your home network, found automatically
 • Extra TV guides in XMLTV format, for playlists without their own guide
 
 LIVE TV

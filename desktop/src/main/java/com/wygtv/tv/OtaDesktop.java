@@ -240,10 +240,6 @@ public final class OtaDesktop {
             @Override protected Object[] doInBackground() throws Exception {
                 String b = base.isEmpty() ? Hdhr.baseFromInput(Hdhr.DEFAULT_HOST) : base;
                 Hdhr.Device dev;
-                if (OtaTablo.isTablo(lineupUrl)) {
-                    dev = OtaTablo.describe(b);
-                    return new Object[]{dev, OtaLineup.load(dev.lineupUrl)};
-                }
                 try { dev = Hdhr.describe(b); } catch (Exception e) {
                     // The tuner may have a new address: look for it on the network.
                     dev = null;
@@ -290,10 +286,9 @@ public final class OtaDesktop {
     private void loadGuide() {
         if (base.isEmpty()) return;
         final String b = base;
-        final boolean tablo = OtaTablo.isTablo(lineupUrl);
         new SwingWorker<Map<String, List<Xmltv.Program>>, Void>() {
-            // A Tablo keeps its own guide; an HDHomeRun's comes from SiliconDust.
-            @Override protected Map<String, List<Xmltv.Program>> doInBackground() throws Exception { return tablo ? Tablo.loadGuide(b, OtaGuide.HOURS) : Hdhr.loadGuide(b, OtaGuide.HOURS); }
+            // An HDHomeRun's guide comes from SiliconDust.
+            @Override protected Map<String, List<Xmltv.Program>> doInBackground() throws Exception { return Hdhr.loadGuide(b, OtaGuide.HOURS); }
 
             @Override protected void done() {
                 try {
@@ -316,22 +311,7 @@ public final class OtaDesktop {
         frame.setTitle(NAME + "  •  " + c.title());
         if (player == null) return;
         status.setText("Tuning " + c.title() + "…");
-        if (!Tablo.isWatchUrl(c.url)) { player.mediaPlayer().media().play(c.url, ":network-caching=1500", ":http-reconnect"); return; }
-        // A Tablo channel: ask the Tablo to tune it first (it gives this play's HLS link).
-        final String number = c.number;
-        new SwingWorker<String, Void>() {
-            @Override protected String doInBackground() throws Exception { return OtaTablo.playable(c.url); }
-
-            @Override protected void done() {
-                if (!number.equals(guide.playing)) return; // another channel was picked meanwhile
-                try { player.mediaPlayer().media().play(get(), ":network-caching=1500", ":http-reconnect"); }
-                catch (Exception e) {
-                    Throwable t = e.getCause() == null ? e : e.getCause();
-                    status.setText(t instanceof Tablo.LockedException ? Tablo.LOCKED
-                            : "The Tablo couldn't tune " + c.title() + ". All of its tuners may be in use, or it may be off.");
-                }
-            }
-        }.execute();
+        player.mediaPlayer().media().play(c.url, ":network-caching=1500", ":http-reconnect");
     }
 
     private void zap(int step) {

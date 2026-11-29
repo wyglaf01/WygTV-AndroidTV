@@ -54,7 +54,7 @@ final class LiveMenu {
         hideParent();
         picks.clear();
         a.side.removeAllViews();
-        // ← Menu, ★ Favorites, ⌕ Search and the Tablo app live in the side rail on the left (NavRail); this column
+        // ← Menu, ★ Favorites, ⌕ Search live in the side rail on the left (NavRail); this column
         // holds only your own categories and the playlists.
         a.sideFixed = 0;
         // Live TV only (WygOTA): the side menu has no 📡 tuner entries, so each tuner's full channel list is listed

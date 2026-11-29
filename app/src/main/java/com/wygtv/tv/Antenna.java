@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Antenna tuners (HDHomeRun, or a legacy Tablo: see {@link Tablo}) as a category. A tuner is added in Settings and saved like a playlist (see {@link Hdhr}),
+ * Antenna tuners (HDHomeRun) as a category. A tuner is added in Settings and saved like a playlist (see {@link Hdhr}),
  * but it shows in Live TV as its own category, "📡 Antenna TV" (or the name you give the tuner), next to Favorites and your categories, instead
  * of in the playlist list. Its channels play the same way a favorite from another playlist does: the tuner
  * becomes the active source while it plays, and Home, Movies and Series switch back to your main playlist.
@@ -46,8 +46,8 @@ final class Antenna {
         return t.substring(0, 1).toUpperCase(java.util.Locale.getDefault()) + t.substring(1); // "local" shows as "Local"
     }
 
-    /** "HDHomeRun" or "Tablo": the kind of tuner, for messages. */
-    static String kindOf(JSONObject tuner) { return Library.isTablo(tuner) ? "Tablo" : "HDHomeRun"; }
+    /** "HDHomeRun": the kind of tuner, for messages. */
+    static String kindOf(JSONObject tuner) { return "HDHomeRun"; }
 
     /** "📡 Antenna TV", or whatever name the tuner was given. */
     static String label(MainActivity a, JSONObject tuner) {
