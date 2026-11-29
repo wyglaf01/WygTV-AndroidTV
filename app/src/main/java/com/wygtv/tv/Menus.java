@@ -1175,6 +1175,7 @@ final class Menus {
         story.setLineSpacing(0, 1.2f);
         story.setPadding(a.dp(22), a.dp(6), a.dp(22), a.dp(8));
         page.addView(story, new LinearLayout.LayoutParams(-1, -2));
+        if (!Brand.OTA) page.addView(credits(a));
         android.widget.ScrollView scroll = new android.widget.ScrollView(a);
         scroll.addView(page);
         new Thread(() -> {
@@ -1187,6 +1188,27 @@ final class Menus {
             } catch (Exception ignored) { }
         }).start();
         new Dialogs.Builder(a).setTitle("About " + Brand.NAME).setView(scroll).setPositiveButton("OK", null).show();
+    }
+
+    /** Data credits in About, as TMDb's terms ask: their logo and notice, and JustWatch for Where to watch. WygOTA shows no TMDb data. */
+    static final String TMDB_NOTICE = "This product uses the TMDB API but is not endorsed or certified by TMDB.";
+    static final String JUSTWATCH_NOTICE = "Where to watch information is provided by JustWatch.";
+
+    private static LinearLayout credits(MainActivity a) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        box.setPadding(a.dp(22), a.dp(6), a.dp(22), a.dp(12));
+        android.widget.ImageView logo = new android.widget.ImageView(a);
+        logo.setImageResource(R.drawable.tmdb_logo);
+        logo.setAdjustViewBounds(true);
+        logo.setContentDescription("TMDB");
+        box.addView(logo, new LinearLayout.LayoutParams(a.dp(92), a.dp(12)));
+        TextView note = a.label(TMDB_NOTICE + "\n" + JUSTWATCH_NOTICE, 13);
+        note.setTextColor(Theme.MUTED);
+        note.setPadding(a.dp(14), 0, 0, 0);
+        box.addView(note, new LinearLayout.LayoutParams(0, -2, 1));
+        return box;
     }
 
     private static void row(MainActivity a, LinearLayout list, String name, String value, Runnable action) {

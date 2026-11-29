@@ -150,7 +150,7 @@ final class WhereToWatch {
                     actions.add(() -> open(a, name));
                 }
                 Dialogs.Builder b = new Dialogs.Builder(a);
-                b.setTitle(title + "  •  where to watch");
+                b.setTitle(title + "  •  where to watch  •  data from JustWatch");
                 if (labels.isEmpty()) {
                     b.setMessage(w == null ? "Couldn't look it up right now. Check the internet connection."
                             : "No streaming services list it in your country yet." + (tv ? "" : " New movies often reach rental and streaming services a few weeks after the cinema."));
