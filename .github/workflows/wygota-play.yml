@@ -1,0 +1,134 @@
+name: WygOTA for Google Play
+
+# Builds WygOTA for Google Play (WYGOTA=1 + GOOGLE_PLAY=1): a signed release app bundle (.aab) for
+# com.wygtv.ota, without the in-app updater. Run it by hand when the current WygOTA build is OK: it
+# rebuilds the exact commit of the wygota-latest release with that build's version number, and saves
+# wygota-play-<version>.aab (upload this to Play) plus a test APK as workflow artifacts.
+#
+# Optional: with the secret WYGOTA_PLAY_SERVICE_ACCOUNT_JSON set, it also uploads the bundle to the
+# Play track you pick (internal by default) as a draft, so you only press "Review and roll out".
+# Pull requests that touch the app build it too, as a check (unsigned if the key isn't available).
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Play track to upload to (only used if WYGOTA_PLAY_SERVICE_ACCOUNT_JSON is set)"
+        type: choice
+        options: [internal, alpha, beta, production, none]
+        default: internal
+  pull_request:
+    branches: [app, main]
+    paths: ["app/**", ".github/workflows/wygota-play.yml"]
+
+jobs:
+  wygota-play:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Read the current WygOTA build
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download wygota-latest --repo "$GITHUB_REPOSITORY" --pattern version.json --dir "$RUNNER_TEMP/ota"
+          echo "CODE=$(jq -r .versionCode "$RUNNER_TEMP/ota/version.json")" >> "$GITHUB_ENV"
+          echo "VERSION=$(jq -r .versionName "$RUNNER_TEMP/ota/version.json")" >> "$GITHUB_ENV"
+          echo "SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/wygota-latest" --jq .sha)" >> "$GITHUB_ENV"
+
+      - name: Use this pull request's build number
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          echo "CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "VERSION=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "SHA=${{ github.event.pull_request.head.sha }}" >> "$GITHUB_ENV"
+
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 build-tools;35.0.0'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Load the WygOTA upload key
+        env:
+          WYGOTA_UPLOAD_KEYSTORE_B64: ${{ secrets.WYGOTA_UPLOAD_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$WYGOTA_UPLOAD_KEYSTORE_B64" ]; then
+            echo "$WYGOTA_UPLOAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/wygota-upload.jks"
+            echo "WYGOTA_KEYSTORE=$RUNNER_TEMP/wygota-upload.jks" >> "$GITHUB_ENV"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "::error::WYGOTA_UPLOAD_KEYSTORE_B64 secret not set. The Play bundle must be signed with WygOTA's upload key (see wygota-signing/add-these-secrets.md)."
+            exit 1
+          else
+            echo "::warning::WYGOTA_UPLOAD_KEYSTORE_B64 secret not set; the check build is unsigned."
+          fi
+
+      - name: Check and build the Play bundle
+        env:
+          WYGOTA: '1'
+          GOOGLE_PLAY: '1'
+          WYGOTA_KEY_PASSWORD: ${{ secrets.WYGOTA_UPLOAD_KEY_PASSWORD }}
+          WYGTV_VERSION_CODE: ${{ env.CODE }}
+        run: gradle --no-daemon :app:testReleaseUnitTest :app:bundleRelease :app:assembleRelease
+
+      - name: Confirm it is WygOTA, Play-ready and has no self-updater
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1)
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt
+          "$AAPT" dump badging "$APK" | grep -E "^package|targetSdkVersion|application-label:|leanback|uses-permission|application-debuggable" || true
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.wygtv.ota'" || { echo "::error::Not com.wygtv.ota"; exit 1; }
+          "$AAPT" dump badging "$APK" | grep -q "application-label:'WygOTA'" || { echo "::error::App label is not WygOTA"; exit 1; }
+          if "$AAPT" dump permissions "$APK" | grep -q REQUEST_INSTALL_PACKAGES; then echo "::error::REQUEST_INSTALL_PACKAGES is still in the Play build"; exit 1; fi
+          if "$AAPT" dump badging "$APK" | grep -q application-debuggable; then echo "::error::The Play build is debuggable"; exit 1; fi
+          "$AAPT" dump badging "$APK" | grep -q "LEANBACK_LAUNCHER\|leanback-launchable-activity" || { echo "::error::No Android TV (Leanback) launcher"; exit 1; }
+          "$AAPT" dump xmltree "$APK" --file AndroidManifest.xml | grep -q "android:banner" || { echo "::error::No Android TV banner"; exit 1; }
+          if [ -n "$WYGOTA_KEYSTORE" ]; then
+            keytool -printcert -jarfile "$AAB" | grep -E "Owner|SHA256:" | head -3
+            keytool -printcert -jarfile "$AAB" | grep -q "CN=WygOTA" || { echo "::error::The bundle is not signed with the WygOTA upload key"; exit 1; }
+          fi
+          mkdir -p dist
+          cp "$AAB" "dist/wygota-play-${VERSION}.aab"
+          cp "$APK" "dist/wygota-play-${VERSION}-test.apk"
+
+      - name: Upload the Play bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: wygota-play-${{ env.VERSION }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Check for the Play upload secret
+        id: play
+        if: github.event_name == 'workflow_dispatch' && inputs.track != 'none'
+        env:
+          JSON: ${{ secrets.WYGOTA_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$JSON" ]; then echo "upload=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::WYGOTA_PLAY_SERVICE_ACCOUNT_JSON not set: download the .aab above and upload it in Play Console by hand."; fi
+
+      - name: Upload to Google Play (${{ inputs.track }})
+        if: steps.play.outputs.upload == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.WYGOTA_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.wygtv.ota
+          releaseFiles: dist/wygota-play-${{ env.VERSION }}.aab
+          track: ${{ inputs.track }}
+          status: draft

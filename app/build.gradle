@@ -27,7 +27,8 @@ android { namespace 'com.wygtv.tv'; compileSdk(play ? 36 : 35)
     buildFeatures { buildConfig true }
     if (galaxy) { sourceSets { release { manifest.srcFile 'src/galaxy/AndroidManifest.xml' } } }
     if (play) { sourceSets { release { manifest.srcFile 'src/play/AndroidManifest.xml' } } }
-    if (wygota) { sourceSets { debug { res.srcDirs = ['src/wygota/res'] } } }
+    // WygOTA's icons and banner also go into release builds (the Google Play bundle is a release build).
+    if (wygota) { sourceSets { debug { res.srcDirs = ['src/wygota/res'] }; release { res.srcDirs = ['src/wygota/res'] } } }
     else if (System.getenv('WYGTV_BETA') == '1') { sourceSets { debug { res.srcDirs = ['src/beta/res'] } } }
     // Preserve the existing sideloaded TV runtime behavior; Play target migration needs device testing.
     lint { warning 'ExpiredTargetSdkVersion' }
@@ -43,6 +44,19 @@ android { namespace 'com.wygtv.tv'; compileSdk(play ? 36 : 35)
             }
         }
         buildTypes { debug { signingConfig signingConfigs.wygtv }; release { signingConfig signingConfigs.wygtv } }
+    }
+    // WygOTA's own Google Play upload key (secrets WYGOTA_UPLOAD_KEYSTORE_B64 / WYGOTA_UPLOAD_KEY_PASSWORD, used by
+    // .github/workflows/wygota-play.yml). It signs WygOTA's Play bundle only; the GitHub WygOTA keeps WygTV's key.
+    def wygotaKey = System.getenv('WYGOTA_KEYSTORE')
+    if (wygota && play && wygotaKey && file(wygotaKey).exists()) {
+        signingConfigs {
+            wygota {
+                storeFile file(wygotaKey); storeType 'pkcs12'
+                storePassword System.getenv('WYGOTA_KEY_PASSWORD')
+                keyAlias 'wygota'; keyPassword System.getenv('WYGOTA_KEY_PASSWORD')
+            }
+        }
+        buildTypes { release { signingConfig signingConfigs.wygota } }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
