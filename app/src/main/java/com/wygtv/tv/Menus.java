@@ -455,7 +455,7 @@ final class Menus {
         boolean liveOnly = a.liveOnly();
         if (g.isEmpty()) {
             row(a, list, groupIcon(GROUP_PLAYLISTS) + "  " + groupTitle(GROUP_PLAYLISTS), "playlists, HDHomeRun, manage categories, hide and show channels, channel groups, TV guides (EPG)", () -> settingsGroup(a, GROUP_PLAYLISTS));
-            row(a, list, groupIcon(GROUP_PLAYER) + "  " + groupTitle(GROUP_PLAYER), "built-in or external player, live stream format, buffer, video decoder, watched series, play next", () -> settingsGroup(a, GROUP_PLAYER));
+            row(a, list, groupIcon(GROUP_PLAYER) + "  " + groupTitle(GROUP_PLAYER), "WygTV player or version 2, live stream format, buffer, video decoder, watched series, play next", () -> settingsGroup(a, GROUP_PLAYER));
             row(a, list, groupIcon(GROUP_SUBTITLES) + "  " + groupTitle(GROUP_SUBTITLES), "subtitles and closed captions on or off, language, text size", () -> settingsGroup(a, GROUP_SUBTITLES));
             row(a, list, groupIcon(GROUP_APPEARANCE) + "  " + groupTitle(GROUP_APPEARANCE), "theme, app mode, main screen, start-up screen, side menu order, Exit button, guide rows, channel order, live preview, movie and series info, IMDb ratings", () -> settingsGroup(a, GROUP_APPEARANCE));
             row(a, list, groupIcon(GROUP_BACKUP) + "  " + groupTitle(GROUP_BACKUP), (Brand.STORE ? "back up, restore  •  " : "back up, restore, check for updates  •  ") + Brand.NAME + " " + Updater.installedName(a), () -> settingsGroup(a, GROUP_BACKUP));
@@ -507,11 +507,11 @@ final class Menus {
             });
         } else if (g.equals(GROUP_PLAYER)) {
             final int playerRow = list.getChildCount();
-            row(a, list, "Player", ExternalPlayer.label(a) + "  •  press OK to keep WygTV's own player or use another video app such as VLC or MX Player", () -> choosePlayer(a, playerRow));
+            row(a, list, "Player", ExternalPlayer.label(a) + "  •  press OK to choose " + ExternalPlayer.NAME + " or " + ExternalPlayer.NAME_V2, () -> choosePlayer(a, playerRow));
             if (!ExternalPlayer.choice(a.prefs).isEmpty()) {
                 final int forRow = list.getChildCount();
-                row(a, list, "Use the external player for", ExternalPlayer.FOR_LABELS[ExternalPlayer.forIndex(ExternalPlayer.forKey(a.prefs))] + "  •  everything else plays in WygTV's own player", () ->
-                        choose(a, "Use the external player for", ExternalPlayer.FOR_LABELS, ExternalPlayer.forIndex(ExternalPlayer.forKey(a.prefs)), i -> {
+                row(a, list, "Use " + ExternalPlayer.NAME_V2 + " for", ExternalPlayer.FOR_LABELS[ExternalPlayer.forIndex(ExternalPlayer.forKey(a.prefs))] + "  •  everything else plays in " + ExternalPlayer.NAME, () ->
+                        choose(a, "Use " + ExternalPlayer.NAME_V2 + " for", ExternalPlayer.FOR_LABELS, ExternalPlayer.forIndex(ExternalPlayer.forKey(a.prefs)), i -> {
                             a.prefs.edit().putString(ExternalPlayer.PREF_FOR, ExternalPlayer.FOR_KEYS[i]).apply();
                             settings(a, forRow);
                         }));
@@ -810,24 +810,26 @@ final class Menus {
                 }));
     }
 
-    /** Settings → Manage player → Player: WygTV's own player (default), Android asks, or one installed video app. */
+    /**
+     * Settings → Manage player → Player: two choices, "WygTV player" (WygTV's own player, the default) and
+     * "WygTV player version 2" (plays in a video app on the TV such as VLC or MX Player: the one already
+     * saved if it's still installed, otherwise the best one found).
+     */
     private static void choosePlayer(MainActivity a, int focusRow) {
-        java.util.List<android.content.pm.ResolveInfo> apps = ExternalPlayer.apps(a);
-        java.util.List<String> keys = new java.util.ArrayList<>();
-        java.util.List<String> labels = new java.util.ArrayList<>();
-        keys.add(""); labels.add("WygTV built-in player (default)");
-        for (android.content.pm.ResolveInfo r : apps) {
-            keys.add(r.activityInfo.packageName);
-            labels.add(r.loadLabel(a.getPackageManager()) + "  (external)");
-        }
-        keys.add(ExternalPlayer.ASK); labels.add("Ask which app every time");
         String current = ExternalPlayer.choice(a.prefs);
-        if (!current.isEmpty() && !keys.contains(current)) { keys.add(1, current); labels.add(1, ExternalPlayer.appName(a, current) + "  (not installed)"); }
-        choose(a, apps.isEmpty() ? "Player  •  no other video app found. Install VLC or MX Player from the store to use one" : "Play videos with",
-                labels.toArray(new String[0]), keys.indexOf(current), i -> {
-                    a.prefs.edit().putString(ExternalPlayer.PREF, keys.get(i)).apply();
-                    settings(a, focusRow);
-                });
+        String v2 = !current.isEmpty() && !ExternalPlayer.ASK.equals(current) && isInstalled(a, current) ? current : ExternalPlayer.pick(a);
+        String[] labels = {ExternalPlayer.NAME + " (default)",
+                ExternalPlayer.NAME_V2 + (v2 == null ? "  (install VLC or MX Player from the store first)" : "  (plays in " + ExternalPlayer.appName(a, v2) + ")")};
+        choose(a, "Play videos with", labels, current.isEmpty() ? 0 : 1, i -> {
+            if (i == 1 && v2 == null) { alert(a, ExternalPlayer.NAME_V2 + " plays videos in a video app such as VLC or MX Player, and none is installed on this device. Install one from the store, then choose it again."); return; }
+            a.prefs.edit().putString(ExternalPlayer.PREF, i == 0 ? "" : v2).apply();
+            settings(a, focusRow);
+        });
+    }
+
+    private static boolean isInstalled(MainActivity a, String pkg) {
+        for (android.content.pm.ResolveInfo r : ExternalPlayer.apps(a)) if (pkg.equals(r.activityInfo.packageName)) return true;
+        return false;
     }
 
     // ------------------------------------------------------------------ extra (supplemental) TV guides
