@@ -809,7 +809,7 @@ final class Menus {
                         settings(a, returnRow);
                     }));
             String version = Updater.installedName(a);
-            final String about = Brand.NAME + " " + version + (Brand.OTA ? "  •  antenna TV from HDHomeRun and Tablo" : " for Android TV");
+            final String about = Brand.NAME + " " + version + (Brand.OTA ? "  •  free antenna TV from your HDHomeRun tuner" : " for Android TV");
             row(a, list, "About", about + "  •  made by Wyglaf", () -> aboutDialog(a, about));
         }
         int i = Math.max(0, Math.min(focusIndex, list.getChildCount() - 1));
@@ -1146,6 +1146,13 @@ final class Menus {
     static final String ABOUT_URL = "https://wyglaf01.github.io/WygTV-AndroidTV/about.json";
     static final String STORY = "WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a full IPTV player, so your Xtream Codes and M3U playlists sit right alongside your antenna channels in one place. It was first built for Android TVs and tablets, and it has since come to Windows, Mac, Ubuntu, iPhone and iPad as well.";
 
+    /** What WygOTA does, shown in WygOTA's About instead of the WygTV story. Like STORY, the live copy is
+     *  "ota_story" in docs/about.json; this one shows until the app has read it once. */
+    static final String OTA_STORY = "WygOTA is a simple app for watching free over-the-air TV. It finds the HDHomeRun tuner on your home network and plays the local channels your antenna picks up. You get a channel list, your favorite channels, and a full TV guide that shows what's on now and what's coming up next. WygOTA doesn't come with any channels of its own: everything you watch comes from your own antenna, at no cost.";
+    /** WygOTA's pointer to WygTV: what WygTV adds, and where to read about it. */
+    static final String WYGTV_URL = "https://wyglaf01.github.io/WygTV-AndroidTV/";
+    static final String OTA_MORE = "Want more than antenna TV? WygOTA is the antenna part of WygTV, on its own. WygTV does everything WygOTA does and goes further: it also plays your own IPTV playlists (Xtream Codes and M3U), has movies and series with posters, plots and cast, and shows where else a title can be watched. WygTV runs on Android TV, Google TV, Fire TV, Android tablets, Windows, Mac and Ubuntu.";
+
     /** About: the version, and Wyglaf (who makes WygTV) with his framed portrait. */
     private static void aboutDialog(MainActivity a, String about) {
         LinearLayout box = new LinearLayout(a);
@@ -1170,24 +1177,58 @@ final class Menus {
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
         page.addView(box);
-        TextView story = a.label(a.prefs.getString("about_story", STORY), 15);
+        // WygOTA tells what WygOTA does (its own text), not how WygTV started; the prefs keys differ so neither shows the other's.
+        final String storyKey = Brand.OTA ? "about_ota_story" : "about_story";
+        TextView story = a.label(a.prefs.getString(storyKey, Brand.OTA ? OTA_STORY : STORY), 15);
         story.setTextColor(Theme.TEXT);
         story.setLineSpacing(0, 1.2f);
         story.setPadding(a.dp(22), a.dp(6), a.dp(22), a.dp(8));
         page.addView(story, new LinearLayout.LayoutParams(-1, -2));
+        TextView more = null;
+        if (Brand.OTA) {
+            more = a.label(a.prefs.getString("about_ota_more", OTA_MORE), 15);
+            more.setTextColor(Theme.TEXT);
+            more.setLineSpacing(0, 1.2f);
+            more.setPadding(a.dp(22), a.dp(6), a.dp(22), a.dp(4));
+            page.addView(more, new LinearLayout.LayoutParams(-1, -2));
+            TextView link = a.label("Learn about WygTV:  " + WYGTV_URL, 15);
+            link.setTextColor(Theme.ACCENT);
+            link.setPadding(a.dp(22), a.dp(2), a.dp(22), a.dp(12));
+            page.addView(link, new LinearLayout.LayoutParams(-1, -2));
+        }
+        final TextView moreView = more;
         if (!Brand.OTA) page.addView(credits(a));
         android.widget.ScrollView scroll = new android.widget.ScrollView(a);
         scroll.addView(page);
         new Thread(() -> {
             try {
                 org.json.JSONObject j = new org.json.JSONObject(new String(Updater.fetch(ABOUT_URL), "UTF-8"));
-                String m = j.optString("maker", ""), st = j.optString("story", "");
+                String m = j.optString("maker", ""), st = j.optString(Brand.OTA ? "ota_story" : "story", ""), mo = j.optString("ota_more", "");
                 if (st.isEmpty()) return;
-                a.prefs.edit().putString("about_story", st).putString("about_maker", m.isEmpty() ? "Made by Wyglaf" : m).apply();
-                a.runOnUiThread(() -> { story.setText(st); if (!m.isEmpty()) made.setText(m); });
+                android.content.SharedPreferences.Editor e = a.prefs.edit().putString(storyKey, st).putString("about_maker", m.isEmpty() ? "Made by Wyglaf" : m);
+                if (Brand.OTA && !mo.isEmpty()) e.putString("about_ota_more", mo);
+                e.apply();
+                a.runOnUiThread(() -> {
+                    story.setText(st);
+                    if (!m.isEmpty()) made.setText(m);
+                    if (moreView != null && !mo.isEmpty()) moreView.setText(mo);
+                });
             } catch (Exception ignored) { }
         }).start();
-        new Dialogs.Builder(a).setTitle("About " + Brand.NAME).setView(scroll).setPositiveButton("OK", null).show();
+        Dialogs.Builder b = new Dialogs.Builder(a);
+        b.setTitle("About " + Brand.NAME).setView(scroll).setPositiveButton("OK", null);
+        if (Brand.OTA) b.setNeutralButton("Open WygTV website", (d, w) -> openWygtvSite(a));
+        b.show();
+    }
+
+    /** Opens the WygTV website in the device's browser; many TVs have none, so say where to look instead. */
+    private static void openWygtvSite(MainActivity a) {
+        try {
+            a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(WYGTV_URL))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            android.widget.Toast.makeText(a, "No web browser on this device. Visit " + WYGTV_URL + " on your phone or computer.", android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     /** Data credits in About, as TMDb's terms ask: their logo and notice, and JustWatch for Where to watch. WygOTA shows no TMDb data. */
