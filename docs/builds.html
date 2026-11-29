@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="style.css">
 <style>
   .builds { display: grid; gap: 18px; }
-  .build { border: 1px solid var(--bronze); border-radius: var(--radius); padding: 22px; background: rgba(26, 52, 128, .35); }
+  .build { border: 1px solid var(--bronze); border-radius: var(--radius); padding: 22px; background: var(--plate); box-shadow: var(--lift); }
   .build.test { border-style: dashed; background: rgba(26, 52, 128, .2); }
   .build-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 6px; }
   .build-head h3 { margin: 0; font: 700 22px var(--serif); color: var(--gold); }
@@ -73,6 +73,21 @@
   <div class="wrap">
     <h2>What's new in WygTV for Android</h2>
     <p class="sub">Released versions, newest first. Each one was tested as a beta before it was released.</p>
+    <div class="build">
+      <div class="build-head"><h3>New look and player bar</h3></div>
+      <p class="meta">Late November 2026 releases · the newest is always at the Android download link</p>
+      <ul class="notes">
+        <li><b>Floating metal plates:</b> every menu, button and row is a square brushed-metal plate with a soft shadow. Six theme colours; <b>Cobalt metal</b> is the default. The Glass effect setting is gone.</li>
+        <li><b>Live TV split in half:</b> menu on the left, a 16:9 live preview and the guide on the right. Channel names take a third of each guide row, the timeline two thirds.</li>
+        <li><b>Player options bar:</b> a quick OK (or ▼) opens buttons along the bottom: Pause, Channels, TV guide, Favorite, Resume, Subtitles, Audio, Picture (Fit / Zoom / Stretch), More, Mini player, Exit. Movies add skip, Start over, Next episode and My List. Hold OK for channel options.</li>
+        <li><b>Subtitles fixed:</b> free online search with no key (OpenSubtitles library), Live TV captions on CC1, CC3 and digital 708 in TS, HLS and antenna channels, and CC turns on instantly. New <b>💬 Subtitles</b> page in Settings.</li>
+        <li><b>Side menu hides</b> on every screen until you press ◀ at the left edge or Back, and opens on the entry you last left.</li>
+        <li><b>Details pages</b> from the main screen posters have a <b>⌕ Search Playlists</b> button instead of searching by themselves.</li>
+        <li><b>TV Guide tile</b> on the classic Home for every playlist type.</li>
+        <li><b>Select Active Playlists</b> replaces "Turn playlists on or off".</li>
+        <li><b>Removed:</b> picture-in-picture (the in-app mini player stays) and the AirTV button.</li>
+      </ul>
+    </div>
     <div class="build">
       <div class="build-head"><h3>WygTV 1.0.310</h3></div>
       <p class="meta">Released November 23, 2026</p>
