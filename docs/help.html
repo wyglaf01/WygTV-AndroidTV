@@ -32,7 +32,7 @@
     <a href="#install">1. Install</a>
     <a class="l2" href="#install-firetv">Fire TV (Downloader)</a>
     <a class="l2" href="#install-androidtv">Android / Google TV</a>
-    <a class="l2" href="#install-desktop">Windows &amp; Ubuntu</a>
+    <a class="l2" href="#install-desktop">Windows, Mac &amp; Ubuntu</a>
     <a href="#setup">2. First-time setup</a>
     <a class="l2" href="#setup-xtream">Xtream Codes</a>
     <a class="l2" href="#setup-m3u">M3U link</a>
@@ -80,9 +80,10 @@
     </ol>
     <div class="tip"><b>Updating from a very old copy?</b> Early test builds were signed differently. If Android says the app "can't be installed" or "conflicts with an existing package", uninstall the old WygTV once, then install again. Newer builds update over each other normally.</div>
 
-    <h3 id="install-desktop">Windows and Ubuntu (WygDesktop)</h3>
+    <h3 id="install-desktop">Windows, Mac and Ubuntu (WygDesktop and WygTV-Mac)</h3>
     <p><b>Windows:</b> download <code>WygDesktop-Setup.exe</code> (installs and adds a Start menu entry) or <code>WygDesktop-Portable.exe</code> (runs without installing). If Windows shows "Windows protected your PC", click <b>More info → Run anyway</b>.</p>
     <p><b>Ubuntu 22.04 and newer:</b> download the <code>.deb</code> and run <code>sudo apt install ./WygDesktop-linux.deb</code>, or download the AppImage, run <code>chmod +x WygDesktop-linux.AppImage</code> and open it.</p>
+    <p><b>Mac (macOS 11 and newer):</b> download <code>WygTV-Mac-AppleSilicon.dmg</code> for M1 and newer Macs, or <code>WygTV-Mac-Intel.dmg</code> for Intel Macs (Apple menu → About This Mac shows which you have). Open it and drag WygTV-Mac to Applications. The app isn't notarized by Apple yet, so the first time, right-click it and choose <b>Open</b>; on newer macOS, go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>. If macOS says the app is damaged, run <code>xattr -cr /Applications/WygTV-Mac.app</code> in Terminal.</p>
     <p>WygDesktop has the same playlists, Live TV, TV Guide, Movies and Series. Keys: arrows move, <kbd>Enter</kbd> plays, hold <kbd>Enter</kbd> / right-click / <kbd>M</kbd> for options, <kbd>Esc</kbd> or <kbd>Backspace</kbd> goes back, <kbd>S</kbd> searches, <kbd>F11</kbd> full screen. In the player, <kbd>↑</kbd><kbd>↓</kbd> or <kbd>PgUp</kbd><kbd>PgDn</kbd> change channel, number keys jump to a channel, <kbd>Space</kbd> pauses, <kbd>I</kbd> shows info.</p>
 
     <!-- ============================================================ SETUP -->

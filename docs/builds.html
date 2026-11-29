@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WygTV Builds · every download and its address</title>
-<meta name="description" content="Newest WygTV builds for Android TV, Fire TV, Windows and Ubuntu, with the direct address of every file.">
+<meta name="description" content="Newest WygTV builds for Android TV, Fire TV, Windows, Mac and Ubuntu, with the direct address of every file.">
 <link rel="icon" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -134,7 +134,7 @@
 
 <footer>
   <div class="wrap">
-    <span>WygTV · free for Android TV, Fire TV, Windows and Ubuntu</span>
+    <span>WygTV · free for Android TV, Fire TV, Windows, Mac and Ubuntu</span>
     <span><a href="./">Home</a> · <a href="help.html">Help guide</a> · <a href="support.html">Support</a> · <a href="privacy.html">Privacy</a> · <a href="privacy-wygota.html">WygOTA privacy</a> · <a href="https://github.com/wyglaf01/WygTV-AndroidTV">Source on GitHub</a></span>
     <span>WygTV is a player only. It includes no channels, movies, series or playlists, and doesn't sell, provide or recommend any. Not affiliated with any TV provider.</span>
   </div>
@@ -155,20 +155,24 @@
     { tag: "wygtv-beta", title: "🧪 WygTV Beta for Android", workflow: "build.yml", test: true,
       text: "Every change is built here first for testing, then moved to the release above once it's OK. It's a separate app: it installs next to the release (both can be on the same TV or tablet), shows as \"WygTV Beta\" with an orange icon, and updates itself to the newest beta. It keeps its own playlists and settings; to copy yours, use Settings → Back up in WygTV and Restore in the beta.",
       files: [["Android beta (.apk)", DL + "wygtv-beta/wygtv-beta.apk", "wygtv-beta.apk"]] },
-    { tag: "wygdesktop-latest", title: "🖥 WygDesktop for Windows & Ubuntu", workflow: "desktop.yml",
-      text: "The same app for PCs, with mouse and keyboard. Installed copies update themselves from Settings → About & updates → Check for updates.",
+    { tag: "wygdesktop-latest", title: "🖥 WygDesktop for Windows & Ubuntu, and WygTV-Mac", workflow: "desktop.yml",
+      text: "The same app for PCs and Macs, with mouse and keyboard. The Mac app isn't notarized by Apple yet: the first time, right-click it and choose Open (or System Settings → Privacy & Security → Open Anyway). Installed copies update themselves from Settings → About & updates → Check for updates.",
       files: [
         ["Windows installer", DL + "wygdesktop-latest/WygDesktop-Setup.exe", "WygDesktop-Setup.exe"],
         ["Windows, no install", DL + "wygdesktop-latest/WygDesktop-Portable.exe", "WygDesktop-Portable.exe"],
         ["Ubuntu .deb", DL + "wygdesktop-latest/WygDesktop-linux.deb", "WygDesktop-linux.deb"],
-        ["Ubuntu AppImage", DL + "wygdesktop-latest/WygDesktop-linux.AppImage", "WygDesktop-linux.AppImage"]] },
+        ["Ubuntu AppImage", DL + "wygdesktop-latest/WygDesktop-linux.AppImage", "WygDesktop-linux.AppImage"],
+        ["Mac, Apple Silicon", DL + "wygdesktop-latest/WygTV-Mac-AppleSilicon.dmg", "WygTV-Mac-AppleSilicon.dmg"],
+        ["Mac, Intel", DL + "wygdesktop-latest/WygTV-Mac-Intel.dmg", "WygTV-Mac-Intel.dmg"]] },
     { tag: "wygdesktop-test", title: "🧪 WygDesktop test build", test: true,
       text: "Built from a change that hasn't been merged yet, for trying it out before it goes to everyone. May be older or newer than the build above.",
       files: [
         ["Windows installer", DL + "wygdesktop-test/WygDesktop-Setup.exe", "WygDesktop-Setup.exe"],
         ["Windows, no install", DL + "wygdesktop-test/WygDesktop-Portable.exe", "WygDesktop-Portable.exe"],
         ["Ubuntu .deb", DL + "wygdesktop-test/WygDesktop-linux.deb", "WygDesktop-linux.deb"],
-        ["Ubuntu AppImage", DL + "wygdesktop-test/WygDesktop-linux.AppImage", "WygDesktop-linux.AppImage"]] }
+        ["Ubuntu AppImage", DL + "wygdesktop-test/WygDesktop-linux.AppImage", "WygDesktop-linux.AppImage"],
+        ["Mac, Apple Silicon", DL + "wygdesktop-test/WygTV-Mac-AppleSilicon.dmg", "WygTV-Mac-AppleSilicon.dmg"],
+        ["Mac, Intel", DL + "wygdesktop-test/WygTV-Mac-Intel.dmg", "WygTV-Mac-Intel.dmg"]] }
   ];
 
   var ADDRESSES = [
