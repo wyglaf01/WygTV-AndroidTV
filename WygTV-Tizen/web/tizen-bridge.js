@@ -110,22 +110,12 @@
     const t = await text(url, timeout);
     try { return JSON.parse(t); } catch (e) { throw new Error('The server did not answer with JSON (' + t.slice(0, 80).replace(/\s+/g, ' ') + '…)'); }
   }
-  /** POSTs JSON and reads JSON back (Tablo tuners). */
-  async function postJson(url, body, timeout = 30000) {
-    const r = await request(url, { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body == null ? {} : body) }, timeout);
-    let j = null;
-    try { j = JSON.parse(await r.text()); } catch (e) { }
-    if (!r.ok) { if (j && j.error) return j; throw new Error(`HTTP ${r.status} from ${new URL(url).host}`); }
-    if (j == null) throw new Error('The server did not answer with JSON');
-    return j;
-  }
-
-  // The desktop modules (m3u.js, xmltv.js, hdhr.js, tablo.js) are reused as they are; this is their "./net".
+  // The desktop modules (m3u.js, xmltv.js, hdhr.js) are reused as they are; this is their "./net".
   window.__wygNet = {
-    text: (url, o = {}) => text(url, o.timeout), json: (url, o = {}) => json(url, o.timeout), postJson: (url, body, o = {}) => postJson(url, body, o.timeout),
+    text: (url, o = {}) => text(url, o.timeout), json: (url, o = {}) => json(url, o.timeout),
     setUserAgent: (ua) => { if (ua && ua.trim()) userAgent = ua.trim(); }, getUserAgent: () => userAgent,
   };
-  const m3u = req('./m3u'), xmltv = req('./xmltv'), hdhr = req('./hdhr'), tablo = req('./tablo');
+  const m3u = req('./m3u'), xmltv = req('./xmltv'), hdhr = req('./hdhr');
 
   // ------------------------------------------------------------------ IndexedDB: guides and backups kept on the TV
   let dbOpen = null;
@@ -179,7 +169,6 @@
         }
         let data;
         if (url.startsWith('hdhr:')) data = await hdhr.loadGuide(url.slice(5), 24);
-        else if (url.startsWith('tablo:')) data = await tablo.loadGuide(url.slice(6), 24);
         else {
           const p = new xmltv.Parser();
           await streamText(url, 180000, (t) => p.push(t));
@@ -404,7 +393,6 @@
       },
     },
     hdhr: { discover: hdhrDiscover, describe: (b) => hdhr.describe(b), lineup: (b) => hdhr.lineup(b) },
-    tablo: { discover: () => tablo.discoverAll(), describe: (b) => tablo.describe(b), lineup: (b) => tablo.lineup(b), watch: (b, id) => tablo.watch(b, id) },
     epg: {
       ensure: async (urls, force) => { await Promise.all((urls || []).filter(Boolean).map((u) => loadGuide(u, force).catch(() => { }))); return guideStatus(); },
       status: () => ok(guideStatus()),

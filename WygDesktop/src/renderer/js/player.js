@@ -250,13 +250,6 @@
     if (o.full) P.enterFull(); else if (o.host) P.attach(o.host);
     if (it.kind === 'live') { W.addRecent(it.key); W.api.net.setUserAgent(W.settings.userAgent || ''); }
     renderOsd();
-    if (it.kind === 'live' && it.ch && it.ch.tablo && !it.url) {
-      // A Tablo channel: ask the Tablo to tune it, which gives this play's HLS link.
-      spinner.hidden = false;
-      try { it.url = await W.api.tablo.watch(it.ch.tablo.base, it.ch.tablo.id); }
-      catch (e) { if (item === it) { spinner.hidden = true; showError(e.message || String(e)); } return; }
-      if (item !== it) return;
-    }
     if (it.kind === 'live') {
       if (W.api.noFFmpeg && it.convert && !W.api.playsAntenna) { spinner.hidden = true; showError('Antenna channels need converting, which ' + W.brand + ' can’t do. Open them in VLC instead.'); }
       else if (!W.api.noFFmpeg && (it.convert || W.settings.alwaysConvert)) { attempt = 1; convert(it.convert || 'copy'); }
@@ -291,7 +284,7 @@
     return true;
   }
 
-  P.retry = () => { if (item) { const it = item, o = opts; o.triedAlt = false; delete o.convert; if (it.ch && it.ch.tablo) it.url = ''; /* tune the Tablo again */ P.play(it, o); } };
+  P.retry = () => { if (item) { const it = item, o = opts; o.triedAlt = false; delete o.convert; P.play(it, o); } };
 
   P.external = async () => {
     if (!item) return;

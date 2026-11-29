@@ -23,7 +23,7 @@ On Ubuntu (22.04 and 24.04 are checked on every build):
 
 ## Features
 
-- **Playlists**: Xtream Codes logins, M3U links or files, HDHomeRun antenna tuners ("Antenna TV", found automatically), and black Tablo DVRs (DUAL, QUAD, LITE: channels and guide from the Tablo; the white 4th Gen only works in Tablo's own app).
+- **Playlists**: Xtream Codes logins, M3U links or files, HDHomeRun antenna tuners ("Antenna TV", found automatically).
 - **Live TV**: Favorites, Recent, categories per playlist, channel list with what's on now, preview with the next shows. Enter plays in the preview, Enter again goes full screen. Hide/show categories.
 - **TV Guide**: 12-hour grid. Guides come from the playlist (XMLTV), HDHomeRun's guide, and extra XMLTV links (Settings → TV guides, including free epg.pw guides by country).
 - **Movies and Series**: categories, poster grid, My List, Continue watching, Recently added, details with IMDb / Rotten Tomatoes / Metacritic ratings (OMDb, key built in) and optional TMDb art, seasons and episodes with watch progress, next episode plays by itself.
