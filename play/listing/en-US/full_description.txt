@@ -1,0 +1,36 @@
+WygTV is a TV player built for the remote. It plays the playlists and tuners you already have, with a full TV guide, movies and series pages, and a steampunk-inspired look.
+
+IMPORTANT: WygTV is a player only. It comes with no channels, movies, series or playlists, and it does not sell, provide or recommend any. To watch something, add your own M3U playlist link, an Xtream Codes API login from a provider you subscribe to, or a TV tuner on your home network. You are responsible for having the right to watch what your playlists provide. WygTV is not affiliated with any TV provider.
+
+WHAT YOU CAN ADD
+• M3U and M3U8 playlist links
+• Xtream Codes API logins (live TV, movies and series)
+• HDHomeRun and Tablo antenna TV tuners on your home network, found automatically
+• Extra TV guides in XMLTV format, for playlists without their own guide
+
+LIVE TV
+• Live TV menu with a preview and a time-grid guide beside it
+• Full-screen TV guide, with search
+• Favorites, your own channel groups, and channel order you choose
+• Hide categories and channels you never watch
+• Channel up/down, last channel, and a mini player
+
+MOVIES AND SERIES
+• Poster grids by category, with search across all your playlists
+• Details pages with plot, cast and ratings, plus trailers
+• Watch progress, resume, next episode, and My List
+
+PLAYER
+• Options bar on the D-pad: subtitles, audio tracks, picture size and more
+• Closed captions for live TV, and subtitle files, links or online search for movies
+• Buffer and decoder settings for streams that stall, with automatic reconnect
+• Open streams in another player app if you prefer
+
+MADE FOR THE TV
+• Every screen works with a TV remote
+• Several playlists at once, each on or off
+• Themes: Cobalt, Steampunk, Teal, Emerald, Mahogany and Gunmetal
+• Back up and restore all your settings
+
+PRIVACY
+WygTV has no accounts, no ads, no analytics and no tracking. Your playlists, logins and history stay on your device. Privacy policy: https://wyglaf01.github.io/WygTV-AndroidTV/privacy.html
