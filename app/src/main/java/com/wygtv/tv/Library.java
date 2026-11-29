@@ -877,11 +877,11 @@ final class Library {
             if (o == null) continue;
             years[i] = o.optString("_year");
             String t = o.optString("_tmdb");
-            if (!t.isEmpty()) byTmdb.computeIfAbsent(t, k -> new java.util.ArrayList<>()).add(i);
+            if (!t.isEmpty()) listIn(byTmdb, t).add(i);
             for (String nm : new String[]{o.optString("_title"), o.optString("_original")}) {
                 String k = XtreamProtocol.searchKey(nm);
                 if (k.isEmpty()) continue;
-                java.util.List<Integer> l = byName.computeIfAbsent(k, x -> new java.util.ArrayList<>());
+                java.util.List<Integer> l = listIn(byName, k);
                 if (!l.contains(i)) l.add(i);
             }
         }
@@ -928,6 +928,12 @@ final class Library {
             } catch (OutOfMemoryError e) { System.gc(); } catch (Throwable ignored) { }
         }
         return out;
+    }
+
+    private static java.util.List<Integer> listIn(java.util.Map<String, java.util.List<Integer>> m, String k) {
+        java.util.List<Integer> l = m.get(k);
+        if (l == null) { l = new java.util.ArrayList<>(); m.put(k, l); }
+        return l;
     }
 
     /**
