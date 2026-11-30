@@ -151,7 +151,7 @@
         <p>For Google TV, Android TV boxes, NVIDIA Shield, Fire TV Stick and Fire TV Cube, and Android tablets.</p>
         <p style="font-size:14px"><span id="android-ver">Newest released version</span> · <a href="builds.html#whatsnew">What's new</a> · <a href="builds.html">Try the beta</a></p>
         <div class="btns"><a class="btn primary" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/latest/download/wygtv.apk">⬇ wygtv.apk</a></div>
-        <p style="margin-top:14px;font-size:14px">Direct link:<br><code style="word-break:break-all">https://github.com/wyglaf01/WygTV-AndroidTV/releases/latest/download/wygtv.apk</code></p>
+        <p style="margin-top:14px;font-size:14px">Downloader code: <kbd>6335875</kbd><br>Direct link:<br><code style="word-break:break-all">https://github.com/wyglaf01/WygTV-AndroidTV/releases/latest/download/wygtv.apk</code></p>
       </div>
       <div class="dl">
         <h3>🖥 Windows</h3>
@@ -192,9 +192,7 @@
       <ol class="steps">
         <li><b>Install Downloader.</b> On the Fire TV home screen choose <span class="path">Find → Search</span>, type <b>Downloader</b>, and install the orange app.</li>
         <li><b>Allow it to install apps.</b> Go to <span class="path">Settings → My Fire TV → Developer options → Install unknown apps</span> and turn <b>Downloader</b> on.<br><small style="color:var(--dim)">No Developer options? Open <span class="path">Settings → My Fire TV → About</span> and press OK on your device name 7 times.</small></li>
-        <li><b>Enter the address.</b> Open Downloader and in the URL box type
-          <span id="dl-code-wrap" hidden>the code <kbd id="dl-code"></kbd>, or </span>
-          <code style="word-break:break-all">https://github.com/wyglaf01/WygTV-AndroidTV/releases/latest/download/wygtv.apk</code>, then press <b>Go</b>.</li>
+        <li><b>Enter the code.</b> Open Downloader and in the URL box type the Downloader code <kbd id="dl-code">6335875</kbd>, then press <b>Go</b>.<br><small style="color:var(--dim)">Or type the whole address instead: <code style="word-break:break-all">https://github.com/wyglaf01/WygTV-AndroidTV/releases/latest/download/wygtv.apk</code></small></li>
         <li><b>Install.</b> When the download finishes, choose <b>Install</b>, then <b>Done</b>. Downloader offers to delete the file afterwards: say <b>Delete</b> to save space.</li>
         <li><b>Open WygTV</b> from <span class="path">Your Apps &amp; Games</span> (or hold Home → Apps) and follow the <a href="help.html#setup">first-time setup</a>.</li>
       </ol>
@@ -230,9 +228,9 @@
 </footer>
 
 <script>
-  // Downloader short code for Fire TV. Make one at https://aftv.news (paste the wygtv.apk link),
-  // then put the number here, e.g. "1234567". Leave empty to show only the full link.
-  var DOWNLOADER_CODE = "";
+  // Downloader short code for Fire TV / Android TV (made at https://aftv.news, points to the wygtv.apk link).
+  // The code is also written into the install steps above; change both if it ever changes.
+  var DOWNLOADER_CODE = "6335875";
   // Show the released Android version number (newest non-beta WygTV release).
   fetch("https://api.github.com/repos/wyglaf01/WygTV-AndroidTV/releases/latest")
     .then(function (r) { return r.ok ? r.json() : null; })
@@ -240,10 +238,7 @@
       var v = rel && (rel.name || "").match(/\d+\.\d+\.\d+/);
       if (v) document.getElementById("android-ver").textContent = "Version " + v[0] + ", released " + new Date(rel.published_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
     }).catch(function () {});
-  if (DOWNLOADER_CODE) {
-    document.getElementById("dl-code").textContent = DOWNLOADER_CODE;
-    document.getElementById("dl-code-wrap").hidden = false;
-  }
+  if (DOWNLOADER_CODE) document.getElementById("dl-code").textContent = DOWNLOADER_CODE;
 </script>
 <!-- Buy Me a Coffee button (bottom right) -->
 <script>
