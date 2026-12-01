@@ -12,6 +12,12 @@ public class RecoveryTest {
         assertEquals(8000, Recovery.delayMs(3));
         assertEquals(8000, Recovery.delayMs(7));
     }
+    @Test public void liveKeepsTryingEveryThirtySeconds() {
+        assertEquals(1000, Recovery.liveDelayMs(0));
+        assertEquals(8000, Recovery.liveDelayMs(Recovery.MAX_TRIES - 1));
+        assertEquals(30_000, Recovery.liveDelayMs(Recovery.MAX_TRIES));
+        assertEquals(30_000, Recovery.liveDelayMs(500));
+    }
     @Test public void retriesNetworkAndBehindLive() {
         assertTrue(Recovery.retryable(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, false));
         assertTrue(Recovery.retryable(PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW, false));
