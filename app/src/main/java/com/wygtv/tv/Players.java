@@ -109,6 +109,9 @@ final class Players {
         ExoPlayer p = new ExoPlayer.Builder(c, renderers)
                 .setMediaSourceFactory(mediaSources(new DefaultDataSource.Factory(c, http)))
                 .setLoadControl(load)
+                // Keeps Wi-Fi and the processor awake while something plays, so a long session doesn't drop when
+                // the box saves power (the screen staying on doesn't stop Wi-Fi power saving on every box).
+                .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build();
         Restarts.watch(c, p, role);
         return p;

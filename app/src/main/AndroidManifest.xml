@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <uses-permission android:name="android.permission.INTERNET"/>
+ <!-- Keeps Wi-Fi awake during long live viewing (the player's network wake mode). -->
+ <uses-permission android:name="android.permission.WAKE_LOCK"/>
  <!-- Settings > Back up / Restore keep the backup file in Download/WygTV. -->
  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
  <!-- Settings > Check for updates installs a newer wygtv.apk over this one. -->
