@@ -50,10 +50,10 @@ final class Theme {
         return k.equals(DEFAULT) ? 0 : indexOf(DEFAULT);
     }
 
-    /** Themes that were removed, and the theme their users move to. */
+    /** Themes that were removed, and the theme their users move to (old Blue users keep a blue look: Cobalt). */
     static String migrate(String k) {
         if (k == null) return DEFAULT;
-        return k.equals("blue") ? "royal" : k; // Blue users already moved to (Cobalt) royal before Gunmetal became the default
+        return k.equals("blue") ? "royal" : k;
     }
 
     /** Frosted see-through glass look. No longer a setting: the app always uses the solid look (always false). */

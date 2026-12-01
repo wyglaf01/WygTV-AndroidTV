@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WygTV · A TV player for Android TV, Fire TV, Windows, Mac and Ubuntu</title>
-<meta name="description" content="WygTV is a free TV player for Android TV, Fire TV, Windows, Mac and Ubuntu. It plays your own M3U playlists, Xtream Codes API logins and HDHomeRun or Tablo antenna tuners, with a full TV guide. It includes no channels or content.">
+<meta name="description" content="WygTV is a free TV player for Android TV, Fire TV, Windows, Mac and Ubuntu. It plays your own M3U playlists, Xtream Codes API logins and HDHomeRun antenna tuners, with a full TV guide. It includes no channels or content.">
 <link rel="icon" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,12 +19,14 @@
   <div class="wrap">
     <a class="brand" href="./"><img src="img/favicon.png" alt="">WygTV</a>
     <nav class="links">
+      <a href="#how">How it works</a>
       <a href="#new">New</a>
       <a href="#features">Features</a>
       <a href="#screens">Screens</a>
       <a href="#download">Download</a>
       <a href="builds.html">Builds</a>
       <a href="#firetv">Fire TV</a>
+      <a href="#wygota">WygOTA</a>
       <a href="help.html">Help guide</a>
       <a href="support.html">Support</a>
     </nav>
@@ -37,7 +39,7 @@
     <div>
       <div class="tagline">Live · Movies · Series</div>
       <h1>Your TV, gathered in one cobalt-blue place.</h1>
-      <p class="lead">WygTV is a free player for Android TV, Fire TV, Android tablets, Windows, Mac and Ubuntu. Bring your own M3U playlist link, an Xtream Codes API login from a provider you subscribe to, or an HDHomeRun or Tablo antenna tuner, and get a full TV guide, a Live TV screen with a live preview, and a poster wall of movies and series with IMDb ratings. Built for the remote from the first button press, and just as easy with a tap on a tablet.</p>
+      <p class="lead">WygTV is a free player for Android TV, Fire TV, Android tablets, Windows, Mac and Ubuntu. Bring your own M3U playlist link, an Xtream Codes API login from a provider you subscribe to, or an HDHomeRun antenna tuner, and get a full TV guide, a Live TV screen with a live preview, and a poster wall of movies and series with IMDb ratings. Built for the remote from the first button press, and just as easy with a tap on a tablet.</p>
       <div class="ctas">
         <a class="btn primary" href="#download">⬇ Download WygTV</a>
         <a class="btn" href="help.html">☰ Read the help guide</a>
@@ -55,6 +57,68 @@
     <h2 id="about-title">How WygTV started</h2>
     <div class="maker"><img src="img/wyglaf.png" alt="Wyglaf" width="140" height="158"><div><b id="about-maker">Made by Wyglaf</b><br><span id="about-tagline">The person behind WygTV</span></div></div>
     <p class="sub" id="about-story">WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. I also wanted better control of the TV guide and my channel favorites, and I couldn't find a player that worked that way on my Ubuntu desktop, so I built one and then brought it over to Google TV and Android. From there it grew into a media player for user-provided playlists, which sit right alongside your antenna channels in one place. WygTV is only a player, with a built-in over-the-air antenna tool for network-capable ATSC TV tuners; it doesn't come with any channels or media of its own. For people who only want antenna TV, there is WygOTA: the tuner part of WygTV on its own, in a smaller app focused on network antenna tuners and their TV guide, while WygTV goes further with more information on shows and movies. That information comes from public sites and describes the media in your own playlists. A future goal is to also show where else a show or movie can be watched on official services, and how: free with ads, to rent or buy, or with a subscription, so you can choose how to watch it. Further ahead, WygTV aims to help you find movies and shows to buy from official digital retailers, and to organize the media you own into a personal home library that WygTV can play. Today WygTV runs on Android TV, Google TV, Fire TV, Android tablets, Windows, macOS and Ubuntu.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How WygTV works</h2>
+    <p class="sub">WygTV is the player on your screen. It doesn't hold any channels or media itself: it plays from up to three kinds of sources that you connect, all in one place with one TV guide.</p>
+    <div class="how" role="img" aria-label="Diagram: WygTV on a phone, tablet, computer or TV box connects through your home Wi-Fi to three kinds of sources: an antenna TV tuner on your home network, media files stored on your home network, and internet streams you add with your own playlist link.">
+      <div class="how-device">
+        <div class="row" aria-hidden="true">
+          <svg width="26" height="44" viewBox="0 0 26 44"><rect x="2" y="2" width="22" height="40" rx="4"/><path d="M10 37h6"/></svg>
+          <svg width="40" height="52" viewBox="0 0 40 52"><rect x="2" y="2" width="36" height="48" rx="4"/><path d="M17 45h6"/></svg>
+          <svg width="66" height="44" viewBox="0 0 66 44"><rect x="9" y="2" width="48" height="32" rx="3"/><path d="M2 40h62l-4-6H6z"/></svg>
+          <svg width="70" height="50" viewBox="0 0 70 50"><rect x="2" y="2" width="66" height="38" rx="3"/><path d="M24 48h22M35 40v8"/></svg>
+        </div>
+        <h3>WygTV on your device</h3>
+        <p>Phone, tablet, computer (Windows, Mac or Linux) or TV box (Android TV, Google TV, Fire TV)</p>
+      </div>
+      <div class="how-link"></div>
+      <div class="how-net">
+        <svg viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="15" width="22" height="8" rx="2"/><path d="M7 15V9M19 15V9M6 19h2M10 19h2"/><path d="M9 6a6 6 0 0 1 8 0M6.5 3.5a10 10 0 0 1 13 0"/></svg>
+        Your home network <span>(Wi-Fi router)</span>
+      </div>
+      <div class="how-fan"></div>
+      <div class="how-src">
+        <div class="card">
+          <div class="head">
+            <svg class="ico-svg" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4v18M12 8l8 6 8-6M14 14l6 4 6-4"/><rect x="6" y="26" width="28" height="10" rx="2"/><path d="M11 31h2M16 31h2"/></svg>
+            <div><div class="tag">A · On your home network</div><h3>Antenna TV</h3></div>
+          </div>
+          <p>An antenna brings in free over-the-air channels. A network ATSC tuner, such as an HDHomeRun, connects that antenna to your home network.</p>
+          <p style="margin-top:8px">WygTV finds the tuner by itself and shows its channels with a TV guide under 📡 in the side menu.</p>
+          <div class="eg"><span>Channel 2.1</span><span>Channel 4.1</span><span>Channel 7.1</span><span>…</span></div>
+        </div>
+        <div class="card">
+          <div class="head">
+            <svg class="ico-svg" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="3"/><path d="M8 15h24M8 26h24M13 9.5h6M13 20.5h6M13 31h6"/><circle cx="27" cy="9.5" r="1"/><circle cx="27" cy="20.5" r="1"/><circle cx="27" cy="31" r="1"/></svg>
+            <div><div class="tag">B · On your home network</div><h3>Your own media</h3></div>
+          </div>
+          <p>Movies, shows and recordings you keep on a computer or a network drive (NAS) at home.</p>
+          <p style="margin-top:8px">List them in a playlist and WygTV plays them, with posters and details for movies and series.</p>
+          <div class="eg"><span>Movie A.mkv</span><span>Movie B.mp4</span><span>Series C</span><span>Home videos</span></div>
+        </div>
+        <div class="card via-net">
+          <div class="head">
+            <svg class="ico-svg" viewBox="0 0 40 40" aria-hidden="true" style="stroke:#a9bbff"><circle cx="20" cy="20" r="15"/><path d="M5 20h30M20 5c-5 4-7 9-7 15s2 11 7 15M20 5c5 4 7 9 7 15s-2 11-7 15"/></svg>
+            <div><div class="tag">C · Over the internet</div><h3>Streams you add</h3></div>
+          </div>
+          <p>Live channels, movies or series from a service you have the right to watch, added with a playlist link that you provide.</p>
+          <p style="margin-top:8px">They sit right alongside your antenna channels, in the same menus and TV guide.</p>
+          <div class="eg"><span>Stream 1</span><span>Stream 2</span><span>Stream 3</span><span>…</span></div>
+        </div>
+      </div>
+    </div>
+    <ol class="steps how-steps">
+      <li><b>Install WygTV</b> on the device you watch on: a phone, tablet, computer or TV box (see <a href="#download">Download</a>).</li>
+      <li><b>Connect your sources.</b> Antenna tuners on your Wi-Fi are found automatically; add playlists for your home media or for streams you're entitled to watch.</li>
+      <li><b>Watch everything in one place.</b> Live TV, the TV guide, Movies and Series show all your sources together, with your favorites and channel groups.</li>
+    </ol>
+    <p class="sub" style="margin-top:10px">WygTV includes no channels or media of its own. Details on adding each source are in the <a href="help.html#setup">help guide</a>.</p>
   </div>
 </section>
 
@@ -205,6 +269,63 @@
 
 <div class="divider"></div>
 
+<section id="wygota">
+  <div class="wrap">
+    <h2><img src="img/wygota-icon.png" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">WygOTA: antenna TV only</h2>
+    <p class="sub">WygOTA is the antenna tuner part of WygTV on its own: a smaller app for free over-the-air TV from an HDHomeRun network tuner, with the channel list and TV guide built from your tuner. No playlists, movies or series. It isn't in an app store yet, so on Android you install it yourself ("sideload") from the link below. It works on Fire TV Stick and Fire TV Cube, Google TV and Android TV boxes, NVIDIA Shield, and Android tablets and phones.</p>
+    <div class="downloads">
+      <div class="dl">
+        <h3>📡 WygOTA for Android</h3>
+        <p>One app for TVs, TV sticks, tablets and phones.</p>
+        <p style="font-size:14px"><span id="ota-ver">Newest build</span></p>
+        <div class="btns"><a class="btn primary" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota.apk">⬇ wygota.apk</a></div>
+        <p style="margin-top:14px;font-size:14px">Downloader code: <kbd>2360990</kbd><br>Direct link:<br><code style="word-break:break-all">https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota.apk</code></p>
+      </div>
+      <div class="dl">
+        <h3>🐧 WygOTA for Ubuntu</h3>
+        <p>The same antenna app for Ubuntu 22.04 and newer.</p>
+        <div class="btns"><a class="btn primary" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota_amd64.deb">⬇ .deb package</a></div>
+        <p style="margin-top:14px;font-size:14px">Install with <code>sudo apt install ./wygota_amd64.deb</code>.</p>
+      </div>
+    </div>
+
+    <div class="downloads" style="margin-top:22px">
+      <div class="dl" style="border-style:solid">
+        <h3>🔥 Fire TV Stick &amp; Fire TV Cube</h3>
+        <ol class="steps">
+          <li><b>Install Downloader.</b> On the home screen choose <span class="path">Find → Search</span>, type <b>Downloader</b>, and install the orange app by AFTVnews.</li>
+          <li><b>Allow it to install apps.</b> Go to <span class="path">Settings → My Fire TV → Developer options → Install unknown apps</span> and turn <b>Downloader</b> on.<br><small style="color:var(--dim)">No Developer options? Open <span class="path">Settings → My Fire TV → About</span> and press OK on your device name 7 times.</small></li>
+          <li><b>Enter the code.</b> Open Downloader, type <kbd>2360990</kbd> in the URL box and press <b>Go</b>.</li>
+          <li><b>Install.</b> When the download finishes, choose <b>Install</b>, then <b>Open</b>. Downloader offers to delete the file afterwards: say <b>Delete</b> to save space.</li>
+        </ol>
+      </div>
+      <div class="dl" style="border-style:solid">
+        <h3>📺 Google TV &amp; Android TV boxes</h3>
+        <ol class="steps">
+          <li><b>Install Downloader</b> from the Google Play Store on the TV (search for <b>Downloader by AFTVnews</b>).</li>
+          <li><b>Allow it to install apps.</b> Go to <span class="path">Settings → Apps → Security &amp; restrictions → Unknown sources</span> and turn <b>Downloader</b> on. On Google TV, first turn on Developer options: <span class="path">Settings → System → About</span>, then press OK on <b>Android TV OS build</b> 7 times.</li>
+          <li><b>Enter the code.</b> Open Downloader, type <kbd>2360990</kbd> and press <b>Go</b>.</li>
+          <li><b>Install</b>, then open WygOTA from your apps.</li>
+        </ol>
+      </div>
+      <div class="dl" style="border-style:solid">
+        <h3>📱 Android tablets &amp; phones</h3>
+        <ol class="steps">
+          <li><b>Open the link</b> on the tablet or phone: tap the <b>⬇ wygota.apk</b> button above in Chrome (or install Downloader from the Play Store and enter <kbd>2360990</kbd>).</li>
+          <li><b>Open the downloaded file</b> from the notification or the Files app.</li>
+          <li><b>Allow the install.</b> If Android asks, tap <b>Settings</b> and turn on <span class="path">Allow from this source</span> for Chrome (or Downloader), then go back.</li>
+          <li><b>Install</b>, then <b>Open</b>. If Play Protect asks, choose <b>Install anyway</b>.</li>
+        </ol>
+      </div>
+    </div>
+
+    <p class="sub" style="margin-top:18px"><b>Updates:</b> you only sideload once. After that WygOTA updates itself: <span class="path">Settings → Manage app → Check for updates</span>.</p>
+    <p class="sub"><b>Already have an older WygOTA?</b> Copies installed before late November 2026 came from an earlier build and can't update to this one (Android says "App not installed"). Uninstall the old WygOTA first, then install with the steps above. Uninstalling removes the old copy's favorites and settings, so you'll pick your tuner and favorites again.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
 <section id="soon">
   <div class="wrap">
     <h2>Coming soon</h2>
@@ -214,7 +335,6 @@
       <li><b>Your own library</b>: find where to buy movies and shows from official digital retailers, and organize the media you own into a personal home library that WygTV can play</li>
       <li><b>Master Search</b> grouped into Live TV, Movies and Series</li>
       <li><b>iPhone and iPad edition</b>, planned to include only features and capabilities permitted by Apple</li>
-      <li><b>WygOTA</b>: the antenna tuner part of WygTV on its own, a smaller app focused on network antenna tuners and their TV guide. WygTV keeps the extras, like details and ratings for shows and movies</li>
     </ul>
   </div>
 </section>
@@ -244,6 +364,16 @@
     document.getElementById("dl-code").textContent = DOWNLOADER_CODE;
     document.getElementById("dl-code-wrap").hidden = false;
   }
+  // Show the newest WygOTA build number and date.
+  fetch("https://api.github.com/repos/wyglaf01/WygTV-AndroidTV/releases/tags/wygota-latest")
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel) return;
+      var v = (rel.name || "").match(/\d+(\.\d+)+/);
+      var apk = (rel.assets || []).filter(function (a) { return a.name === "wygota.apk"; })[0];
+      var when = new Date((apk && apk.updated_at) || rel.published_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+      document.getElementById("ota-ver").textContent = (v ? "Version " + v[0] + ", " : "") + "built " + when;
+    }).catch(function () {});
 </script>
 <!-- Buy Me a Coffee button (bottom right) -->
 <script>

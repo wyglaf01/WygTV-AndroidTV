@@ -80,12 +80,20 @@ final class Restarts {
         if (!audio.isEmpty()) m.append("Audio decoder: ").append(audio).append('\n');
         m.append("Version ").append(versionName(a)).append(" • Android ").append(Build.VERSION.RELEASE).append(" • ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL);
         if (software) m.append("\n\nThe picture was being decoded by the processor (Settings > Video decoder: Software first), which works the box hardest. Switching to the box's own decoder may stop this.");
+        final boolean preview = !software && what.startsWith("Guide preview") && !PreviewDelay.okOnly(a.prefs);
+        if (preview) m.append("\n\nThe box's own decoder was showing the guide preview. ").append(Brand.NAME)
+                .append(" now starts a fresh decoder for every channel, which should stop this. If it happens again, the preview can wait until you press OK, so the decoder isn't restarted as you scroll.");
         Dialogs.Builder d = new Dialogs.Builder(a);
         d.setTitle(Brand.NAME + " was closed unexpectedly").setMessage("Take a photo of this so it can be fixed:\n\n" + m);
         if (software) {
             d.setPositiveButton("Use the box's own decoder", (x, w) -> {
                 a.prefs.edit().putString(Players.PREF_DECODER, "auto").apply();
                 android.widget.Toast.makeText(a, "Video decoder: Automatic (device default)", android.widget.Toast.LENGTH_LONG).show();
+            }).setNegativeButton("Keep as is", null);
+        } else if (preview) {
+            d.setPositiveButton("Preview only when I press OK", (x, w) -> {
+                a.prefs.edit().putString(PreviewDelay.PREF, PreviewDelay.OK_ONLY).apply();
+                android.widget.Toast.makeText(a, "Live preview switches: Only when I press OK (Settings > Appearance)", android.widget.Toast.LENGTH_LONG).show();
             }).setNegativeButton("Keep as is", null);
         } else d.setPositiveButton("OK", null);
         d.show();

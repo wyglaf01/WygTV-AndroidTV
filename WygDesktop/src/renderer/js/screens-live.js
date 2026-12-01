@@ -98,7 +98,6 @@
           btn({ class: 'tile', 'data-autofocus': '', onclick: () => W.addPlaylist('xtream') }, h('div', { class: 'tile-icon' }, '🔑'), h('div', { class: 'tile-label' }, 'Xtream login')),
           btn({ class: 'tile', onclick: () => W.addPlaylist('m3u') }, h('div', { class: 'tile-icon' }, '📄'), h('div', { class: 'tile-label' }, 'M3U playlist')),
           btn({ class: 'tile', onclick: () => W.addPlaylist('hdhr') }, h('div', { class: 'tile-icon' }, '📡'), h('div', { class: 'tile-label' }, 'Antenna TV (HDHomeRun)')),
-          btn({ class: 'tile', onclick: () => W.addPlaylist('tablo') }, h('div', { class: 'tile-icon' }, '📡'), h('div', { class: 'tile-label' }, 'Antenna TV (Tablo)')),
           btn({ class: 'tile', onclick: () => W.restoreBackup() }, h('div', { class: 'tile-icon' }, '⤓'), h('div', { class: 'tile-label' }, 'Restore a backup'))));
     },
   };
