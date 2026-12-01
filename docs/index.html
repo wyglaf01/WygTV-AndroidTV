@@ -25,6 +25,7 @@
       <a href="#download">Download</a>
       <a href="builds.html">Builds</a>
       <a href="#firetv">Fire TV</a>
+      <a href="#wygota">WygOTA</a>
       <a href="help.html">Help guide</a>
       <a href="support.html">Support</a>
     </nav>
@@ -205,6 +206,63 @@
 
 <div class="divider"></div>
 
+<section id="wygota">
+  <div class="wrap">
+    <h2><img src="img/wygota-icon.png" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">WygOTA: antenna TV only</h2>
+    <p class="sub">WygOTA is the antenna tuner part of WygTV on its own: a smaller app for free over-the-air TV from an HDHomeRun network tuner, with the channel list and TV guide built from your tuner. No playlists, movies or series. It isn't in an app store yet, so on Android you install it yourself ("sideload") from the link below. It works on Fire TV Stick and Fire TV Cube, Google TV and Android TV boxes, NVIDIA Shield, and Android tablets and phones.</p>
+    <div class="downloads">
+      <div class="dl">
+        <h3>📡 WygOTA for Android</h3>
+        <p>One app for TVs, TV sticks, tablets and phones.</p>
+        <p style="font-size:14px"><span id="ota-ver">Newest build</span></p>
+        <div class="btns"><a class="btn primary" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota.apk">⬇ wygota.apk</a></div>
+        <p style="margin-top:14px;font-size:14px">Downloader code: <kbd>2360990</kbd><br>Direct link:<br><code style="word-break:break-all">https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota.apk</code></p>
+      </div>
+      <div class="dl">
+        <h3>🐧 WygOTA for Ubuntu</h3>
+        <p>The same antenna app for Ubuntu 22.04 and newer.</p>
+        <div class="btns"><a class="btn primary" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota_amd64.deb">⬇ .deb package</a></div>
+        <p style="margin-top:14px;font-size:14px">Install with <code>sudo apt install ./wygota_amd64.deb</code>.</p>
+      </div>
+    </div>
+
+    <div class="downloads" style="margin-top:22px">
+      <div class="dl" style="border-style:solid">
+        <h3>🔥 Fire TV Stick &amp; Fire TV Cube</h3>
+        <ol class="steps">
+          <li><b>Install Downloader.</b> On the home screen choose <span class="path">Find → Search</span>, type <b>Downloader</b>, and install the orange app by AFTVnews.</li>
+          <li><b>Allow it to install apps.</b> Go to <span class="path">Settings → My Fire TV → Developer options → Install unknown apps</span> and turn <b>Downloader</b> on.<br><small style="color:var(--dim)">No Developer options? Open <span class="path">Settings → My Fire TV → About</span> and press OK on your device name 7 times.</small></li>
+          <li><b>Enter the code.</b> Open Downloader, type <kbd>2360990</kbd> in the URL box and press <b>Go</b>.</li>
+          <li><b>Install.</b> When the download finishes, choose <b>Install</b>, then <b>Open</b>. Downloader offers to delete the file afterwards: say <b>Delete</b> to save space.</li>
+        </ol>
+      </div>
+      <div class="dl" style="border-style:solid">
+        <h3>📺 Google TV &amp; Android TV boxes</h3>
+        <ol class="steps">
+          <li><b>Install Downloader</b> from the Google Play Store on the TV (search for <b>Downloader by AFTVnews</b>).</li>
+          <li><b>Allow it to install apps.</b> Go to <span class="path">Settings → Apps → Security &amp; restrictions → Unknown sources</span> and turn <b>Downloader</b> on. On Google TV, first turn on Developer options: <span class="path">Settings → System → About</span>, then press OK on <b>Android TV OS build</b> 7 times.</li>
+          <li><b>Enter the code.</b> Open Downloader, type <kbd>2360990</kbd> and press <b>Go</b>.</li>
+          <li><b>Install</b>, then open WygOTA from your apps.</li>
+        </ol>
+      </div>
+      <div class="dl" style="border-style:solid">
+        <h3>📱 Android tablets &amp; phones</h3>
+        <ol class="steps">
+          <li><b>Open the link</b> on the tablet or phone: tap the <b>⬇ wygota.apk</b> button above in Chrome (or install Downloader from the Play Store and enter <kbd>2360990</kbd>).</li>
+          <li><b>Open the downloaded file</b> from the notification or the Files app.</li>
+          <li><b>Allow the install.</b> If Android asks, tap <b>Settings</b> and turn on <span class="path">Allow from this source</span> for Chrome (or Downloader), then go back.</li>
+          <li><b>Install</b>, then <b>Open</b>. If Play Protect asks, choose <b>Install anyway</b>.</li>
+        </ol>
+      </div>
+    </div>
+
+    <p class="sub" style="margin-top:18px"><b>Updates:</b> you only sideload once. After that WygOTA updates itself: <span class="path">Settings → Manage app → Check for updates</span>.</p>
+    <p class="sub"><b>Already have an older WygOTA?</b> Copies installed before late November 2026 came from an earlier build and can't update to this one (Android says "App not installed"). Uninstall the old WygOTA first, then install with the steps above. Uninstalling removes the old copy's favorites and settings, so you'll pick your tuner and favorites again.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
 <section id="soon">
   <div class="wrap">
     <h2>Coming soon</h2>
@@ -214,7 +272,6 @@
       <li><b>Your own library</b>: find where to buy movies and shows from official digital retailers, and organize the media you own into a personal home library that WygTV can play</li>
       <li><b>Master Search</b> grouped into Live TV, Movies and Series</li>
       <li><b>iPhone and iPad edition</b>, planned to include only features and capabilities permitted by Apple</li>
-      <li><b>WygOTA</b>: the antenna tuner part of WygTV on its own, a smaller app focused on network antenna tuners and their TV guide. WygTV keeps the extras, like details and ratings for shows and movies</li>
     </ul>
   </div>
 </section>
@@ -244,6 +301,16 @@
     document.getElementById("dl-code").textContent = DOWNLOADER_CODE;
     document.getElementById("dl-code-wrap").hidden = false;
   }
+  // Show the newest WygOTA build number and date.
+  fetch("https://api.github.com/repos/wyglaf01/WygTV-AndroidTV/releases/tags/wygota-latest")
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel) return;
+      var v = (rel.name || "").match(/\d+(\.\d+)+/);
+      var apk = (rel.assets || []).filter(function (a) { return a.name === "wygota.apk"; })[0];
+      var when = new Date((apk && apk.updated_at) || rel.published_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+      document.getElementById("ota-ver").textContent = (v ? "Version " + v[0] + ", " : "") + "built " + when;
+    }).catch(function () {});
 </script>
 <!-- Buy Me a Coffee button (bottom right) -->
 <script>
