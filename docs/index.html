@@ -19,6 +19,7 @@
   <div class="wrap">
     <a class="brand" href="./"><img src="img/favicon.png" alt="">WygTV</a>
     <nav class="links">
+      <a href="#how">How it works</a>
       <a href="#new">New</a>
       <a href="#features">Features</a>
       <a href="#screens">Screens</a>
@@ -56,6 +57,68 @@
     <h2 id="about-title">How WygTV started</h2>
     <div class="maker"><img src="img/wyglaf.png" alt="Wyglaf" width="140" height="158"><div><b id="about-maker">Made by Wyglaf</b><br><span id="about-tagline">The person behind WygTV</span></div></div>
     <p class="sub" id="about-story">WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. I also wanted better control of the TV guide and my channel favorites, and I couldn't find a player that worked that way on my Ubuntu desktop, so I built one and then brought it over to Google TV and Android. From there it grew into a media player for user-provided playlists, which sit right alongside your antenna channels in one place. WygTV is only a player, with a built-in over-the-air antenna tool for network-capable ATSC TV tuners; it doesn't come with any channels or media of its own. For people who only want antenna TV, there is WygOTA: the tuner part of WygTV on its own, in a smaller app focused on network antenna tuners and their TV guide, while WygTV goes further with more information on shows and movies. That information comes from public sites and describes the media in your own playlists. A future goal is to also show where else a show or movie can be watched on official services, and how: free with ads, to rent or buy, or with a subscription, so you can choose how to watch it. Further ahead, WygTV aims to help you find movies and shows to buy from official digital retailers, and to organize the media you own into a personal home library that WygTV can play. Today WygTV runs on Android TV, Google TV, Fire TV, Android tablets, Windows, macOS and Ubuntu.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How WygTV works</h2>
+    <p class="sub">WygTV is the player on your screen. It doesn't hold any channels or media itself: it plays from up to three kinds of sources that you connect, all in one place with one TV guide.</p>
+    <div class="how" role="img" aria-label="Diagram: WygTV on a phone, tablet, computer or TV box connects through your home Wi-Fi to three kinds of sources: an antenna TV tuner on your home network, media files stored on your home network, and internet streams you add with your own playlist link.">
+      <div class="how-device">
+        <div class="row" aria-hidden="true">
+          <svg width="26" height="44" viewBox="0 0 26 44"><rect x="2" y="2" width="22" height="40" rx="4"/><path d="M10 37h6"/></svg>
+          <svg width="40" height="52" viewBox="0 0 40 52"><rect x="2" y="2" width="36" height="48" rx="4"/><path d="M17 45h6"/></svg>
+          <svg width="66" height="44" viewBox="0 0 66 44"><rect x="9" y="2" width="48" height="32" rx="3"/><path d="M2 40h62l-4-6H6z"/></svg>
+          <svg width="70" height="50" viewBox="0 0 70 50"><rect x="2" y="2" width="66" height="38" rx="3"/><path d="M24 48h22M35 40v8"/></svg>
+        </div>
+        <h3>WygTV on your device</h3>
+        <p>Phone, tablet, computer (Windows, Mac or Linux) or TV box (Android TV, Google TV, Fire TV)</p>
+      </div>
+      <div class="how-link"></div>
+      <div class="how-net">
+        <svg viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="15" width="22" height="8" rx="2"/><path d="M7 15V9M19 15V9M6 19h2M10 19h2"/><path d="M9 6a6 6 0 0 1 8 0M6.5 3.5a10 10 0 0 1 13 0"/></svg>
+        Your home network <span>(Wi-Fi router)</span>
+      </div>
+      <div class="how-fan"></div>
+      <div class="how-src">
+        <div class="card">
+          <div class="head">
+            <svg class="ico-svg" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4v18M12 8l8 6 8-6M14 14l6 4 6-4"/><rect x="6" y="26" width="28" height="10" rx="2"/><path d="M11 31h2M16 31h2"/></svg>
+            <div><div class="tag">A · On your home network</div><h3>Antenna TV</h3></div>
+          </div>
+          <p>An antenna brings in free over-the-air channels. A network ATSC tuner, such as an HDHomeRun, connects that antenna to your home network.</p>
+          <p style="margin-top:8px">WygTV finds the tuner by itself and shows its channels with a TV guide under 📡 in the side menu.</p>
+          <div class="eg"><span>Channel 2.1</span><span>Channel 4.1</span><span>Channel 7.1</span><span>…</span></div>
+        </div>
+        <div class="card">
+          <div class="head">
+            <svg class="ico-svg" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="3"/><path d="M8 15h24M8 26h24M13 9.5h6M13 20.5h6M13 31h6"/><circle cx="27" cy="9.5" r="1"/><circle cx="27" cy="20.5" r="1"/><circle cx="27" cy="31" r="1"/></svg>
+            <div><div class="tag">B · On your home network</div><h3>Your own media</h3></div>
+          </div>
+          <p>Movies, shows and recordings you keep on a computer or a network drive (NAS) at home.</p>
+          <p style="margin-top:8px">List them in a playlist and WygTV plays them, with posters and details for movies and series.</p>
+          <div class="eg"><span>Movie A.mkv</span><span>Movie B.mp4</span><span>Series C</span><span>Home videos</span></div>
+        </div>
+        <div class="card via-net">
+          <div class="head">
+            <svg class="ico-svg" viewBox="0 0 40 40" aria-hidden="true" style="stroke:#a9bbff"><circle cx="20" cy="20" r="15"/><path d="M5 20h30M20 5c-5 4-7 9-7 15s2 11 7 15M20 5c5 4 7 9 7 15s-2 11-7 15"/></svg>
+            <div><div class="tag">C · Over the internet</div><h3>Streams you add</h3></div>
+          </div>
+          <p>Live channels, movies or series from a service you have the right to watch, added with a playlist link that you provide.</p>
+          <p style="margin-top:8px">They sit right alongside your antenna channels, in the same menus and TV guide.</p>
+          <div class="eg"><span>Stream 1</span><span>Stream 2</span><span>Stream 3</span><span>…</span></div>
+        </div>
+      </div>
+    </div>
+    <ol class="steps how-steps">
+      <li><b>Install WygTV</b> on the device you watch on: a phone, tablet, computer or TV box (see <a href="#download">Download</a>).</li>
+      <li><b>Connect your sources.</b> Antenna tuners on your Wi-Fi are found automatically; add playlists for your home media or for streams you're entitled to watch.</li>
+      <li><b>Watch everything in one place.</b> Live TV, the TV guide, Movies and Series show all your sources together, with your favorites and channel groups.</li>
+    </ol>
+    <p class="sub" style="margin-top:10px">WygTV includes no channels or media of its own. Details on adding each source are in the <a href="help.html#setup">help guide</a>.</p>
   </div>
 </section>
 
