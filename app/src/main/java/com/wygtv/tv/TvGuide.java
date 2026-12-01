@@ -768,8 +768,7 @@ final class TvGuide {
                 }
             });
         }
-        preview.setMediaItem(MediaItem.fromUri(url));
-        preview.prepare();
+        Players.switchTo(preview, MediaItem.fromUri(url)); // a fresh decoder for each channel (see Players.switchTo)
         preview.play();
         syncPreviewLabel();
     }

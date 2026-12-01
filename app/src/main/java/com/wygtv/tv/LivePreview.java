@@ -143,8 +143,7 @@ final class LivePreview {
                 @Override public void onRenderedFirstFrame() { if (label != null) label.setVisibility(View.GONE); }
             });
         }
-        player.setMediaItem(MediaItem.fromUri(url));
-        player.prepare();
+        Players.switchTo(player, MediaItem.fromUri(url)); // a fresh decoder for each channel (see Players.switchTo)
         player.play();
     }
 
