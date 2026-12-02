@@ -34,7 +34,9 @@ final class OtaSetup extends JDialog {
         JPanel p = new JPanel();
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
         p.setBorder(BorderFactory.createEmptyBorder(16, 18, 12, 18));
-        JTextArea note = new JTextArea("Channels come from the tuner's lineup (the same list as http://hdhomerun.local/lineup.html), "
+        JTextArea note = new JTextArea("WygOTA needs an HDHomeRun or comparable network TV tuner, connected to an antenna and working on the same network as this computer. "
+                + "It has no channels without one.\n\n"
+                + "Channels come from the tuner's lineup (the same list as http://hdhomerun.local/lineup.html), "
                 + "grouped by channel number. The TV guide comes from SiliconDust's free HDHomeRun guide.\n\n"
                 + "If hdhomerun.local isn't found, press Find tuners or type the tuner's IP address "
                 + "(shown in your router, or at my.hdhomerun.com)." + (problem == null ? "" : "\n\n" + problem));

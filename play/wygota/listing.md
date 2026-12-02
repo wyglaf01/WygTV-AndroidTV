@@ -10,12 +10,14 @@ WygOTA: Antenna TV
 
 ## Short description (80 characters max)
 ```
-Watch free over-the-air TV from your HDHomeRun, with a full TV guide.
+Free antenna TV with a TV guide. Needs an HDHomeRun or similar network tuner.
 ```
 
 ## Full description (4000 characters max)
 ```
 WygOTA turns your TV antenna into a live TV experience on Android TV, Google TV, Fire TV and tablets.
+
+REQUIRED: To use WygOTA you need an HDHomeRun or comparable network TV tuner, connected to an antenna and installed and working on your home network. WygOTA does not work without one.
 
 Connect a SiliconDust HDHomeRun tuner on your home network, and WygOTA shows every local channel your antenna picks up, with a TV guide, favorites and closed captions. There are no accounts, no subscriptions and no ads.
 
@@ -36,7 +38,7 @@ EASY SETUP
 WygOTA opens straight to adding your tuner. It finds HDHomeRun tuners on your network by itself, or you can type the tuner's address.
 
 WHAT YOU NEED
-• An HDHomeRun tuner connected to an antenna, on the same home network as your TV
+• An HDHomeRun or comparable network TV tuner, installed and working, connected to an antenna and on the same home network as your TV
 • Channels already scanned in the tuner's own app
 
 WygOTA is made for the TV remote (D-pad), and also works with touch on tablets.
