@@ -51,6 +51,7 @@
       <a href="./#download">Download</a>
       <a class="on" href="builds.html">Builds</a>
       <a href="./#firetv">Fire TV</a>
+      <a href="./#wygota">WygOTA</a>
       <a href="help.html">Help guide</a>
       <a href="support.html">Support</a>
     </nav>
@@ -122,7 +123,7 @@
 <section>
   <div class="wrap">
     <h2>Addresses on GitHub</h2>
-    <p class="sub">Where everything lives. Copy any address into a browser, a message, or the Downloader app.</p>
+    <p class="sub">Where everything lives. Copy any address into a browser, a message, or the Downloader app. On Fire TV and Android TV you can just type the Downloader code <kbd>6335875</kbd> instead of the Android app link.</p>
     <div class="build">
       <table class="files"><thead><tr><th>What</th><th>Address</th><th></th></tr></thead>
         <tbody id="addresses"></tbody>
@@ -156,6 +157,11 @@
     { tag: "wygtv-beta", title: "🧪 WygTV Beta for Android", workflow: "build.yml", test: true,
       text: "Every change is built here first for testing, then moved to the release above once it's OK. It's a separate app: it installs next to the release (both can be on the same TV or tablet), shows as \"WygTV Beta\" with an orange icon, and updates itself to the newest beta. It keeps its own playlists and settings; to copy yours, use Settings → Back up in WygTV and Restore in the beta.",
       files: [["Android beta (.apk)", DL + "wygtv-beta/wygtv-beta.apk", "wygtv-beta.apk"]] },
+    { tag: "wygota-latest", title: "📡 WygOTA, antenna TV only, for Android & Ubuntu", workflow: "build.yml",
+      text: "The antenna tuner part of WygTV on its own. Needs an HDHomeRun or comparable network TV tuner, installed and working on your home network. On Fire TV, enter Downloader code 2360990 (it opens the Android link below); see the sideload steps on the home page. Installed copies update themselves from Settings → Manage app → Check for updates. An older WygOTA installed before late November 2026 must be uninstalled first.",
+      files: [
+        ["Android app (.apk)", DL + "wygota-latest/wygota.apk", "wygota.apk"],
+        ["Ubuntu .deb", DL + "wygota-latest/wygota_amd64.deb", "wygota_amd64.deb"]] },
     { tag: "wygdesktop-latest", title: "🖥 WygDesktop for Windows & Ubuntu, and WygTV-Mac", workflow: "desktop.yml",
       text: "The same app for PCs and Macs, with mouse and keyboard. The Mac app isn't notarized by Apple yet: the first time, right-click it and choose Open (or System Settings → Privacy & Security → Open Anyway). Installed copies update themselves from Settings → About & updates → Check for updates.",
       files: [
@@ -185,7 +191,8 @@
     ["Android beta", GH + "/releases/tag/wygtv-beta"],
     ["Build history (GitHub Actions)", GH + "/actions"],
     ["Android version file", GH + "/releases/latest/download/version.json"],
-    ["Desktop version file", DL + "wygdesktop-latest/desktop-version.json"]
+    ["Desktop version file", DL + "wygdesktop-latest/desktop-version.json"],
+    ["WygOTA version file", DL + "wygota-latest/version.json"]
   ];
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }

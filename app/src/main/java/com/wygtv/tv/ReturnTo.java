@@ -4,7 +4,7 @@ package com.wygtv.tv;
  * Settings → Manage app → "When you come back to the app": what shows when you return to the app after leaving it
  * (Home button, another app). "stay" keeps whatever was on screen (as before); the others go to the last channel,
  * the TV guide or the main menu. Coming back from something the app opened itself (an external player, the backup
- * file picker, an update install, the Tablo app) never counts as returning.
+ * file picker, an update install) never counts as returning.
  */
 final class ReturnTo {
     static final String PREF = "return_screen";

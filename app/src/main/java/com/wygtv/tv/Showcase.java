@@ -50,6 +50,8 @@ final class Showcase {
     static final long KEEP_MS = 6L * 60 * 60 * 1000;
 
     private static boolean loading;
+    /** The main screen waiting for the look-up in progress. */
+    private static Spot waiting;
 
     /** Builds the screen and fills the rows (from the saved rows straight away, refreshed when they're old). */
     static void show(MainActivity a) {
@@ -139,7 +141,10 @@ final class Showcase {
             });
         }
         if (saved != null) fill(a, rows, saved, spot);
-        else a.status.setText("Finding this week's popular movies and series in your playlists…");
+        else {
+            a.status.setText("Finding this week's popular movies and series…");
+            loadingRows(a, rows);
+        }
         if (saved == null || System.currentTimeMillis() - saved.optLong("time") > KEEP_MS || !saved.optString("for").equals(sourcesKey(a)))
             refresh(a, generation, rows, spot);
         else AutoRefresh.show(a, a.playlistsLine());
@@ -175,6 +180,9 @@ final class Showcase {
 
     /** Looks up the popular titles and matches them to the playlists on a background thread, then redraws the rows. */
     private static void refresh(MainActivity a, int generation, LinearLayout rows, Spot spot) {
+        // The screen that gets the rows: the latest one opened, even if a look-up started from an earlier visit is
+        // still running (so the loading cards are always replaced).
+        waiting = spot;
         if (loading) return;
         loading = true;
         new Thread(() -> {
@@ -183,12 +191,20 @@ final class Showcase {
             final JSONObject got = result;
             a.runOnUiThread(() -> {
                 loading = false;
-                if (a.isFinishing() || a.isDestroyed()) return;
-                if (got != null) save(a, got);
-                if (generation != a.screenGeneration || !"home".equals(a.mode)) return;
-                if (got == null) { a.status.setText("Couldn't load the popular titles right now. They'll be tried again next time."); return; }
-                fill(a, rows, got, spot);
-                AutoRefresh.show(a, a.playlistsLine());
+                Spot s = waiting;
+                waiting = null;
+                if (s == null) return;
+                MainActivity m = s.a;
+                if (m.isFinishing() || m.isDestroyed()) return;
+                if (got != null) save(m, got);
+                if (s.generation != m.screenGeneration || !"home".equals(m.mode)) return;
+                if (got == null) {
+                    m.status.setText("Couldn't load the popular titles right now. They'll be tried again next time.");
+                    if (s.data == null) fill(m, s.rows, new JSONObject(), s); // swap the loading cards for the message
+                    return;
+                }
+                fill(m, s.rows, got, s);
+                AutoRefresh.show(m, m.playlistsLine());
             });
         }, "showcase").start();
     }
@@ -264,6 +280,80 @@ final class Showcase {
         }
         // The rows load after the screen opens: don't pull the highlight off the shortcuts row or the chips.
         if (first != null && !a.isFinishing() && !spot.top.hasFocus() && !spot.chips.hasFocus()) first.requestFocus();
+    }
+
+    /**
+     * Shown the first time the main screen opens, before any posters are saved: a spinning ring with
+     * "Getting movies and shows…" and two rows of empty poster cards that pulse in a wave until the real rows arrive.
+     */
+    private static void loadingRows(MainActivity a, LinearLayout rows) {
+        rows.removeAllViews();
+        LinearLayout banner = new LinearLayout(a);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setPadding(a.dp(14), a.dp(8), a.dp(18), a.dp(8));
+        banner.setBackground(Skin.tile(a, false));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
+        blp.setMargins(a.dp(4), a.dp(6), 0, a.dp(8));
+        rows.addView(banner, blp);
+        android.widget.ProgressBar ring = new android.widget.ProgressBar(a);
+        ring.setIndeterminate(true);
+        ring.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Theme.ACCENT));
+        banner.addView(ring, new LinearLayout.LayoutParams(a.dp(30), a.dp(30)));
+        LinearLayout words = new LinearLayout(a);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setPadding(a.dp(12), 0, 0, 0);
+        banner.addView(words, new LinearLayout.LayoutParams(-2, -2));
+        TextView big = a.label("Getting movies and shows…", 18);
+        big.setTypeface(null, Typeface.BOLD);
+        big.setTextColor(Theme.ACCENT);
+        words.addView(big);
+        TextView small = a.label("Looking up what's popular, trending and new. This only takes a moment.", 13);
+        small.setTextColor(Theme.MUTED);
+        words.addView(small);
+
+        java.util.List<android.animation.Animator> pulses = new java.util.ArrayList<>();
+        String[] heads = {"Movies", "Series"};
+        for (int r = 0; r < heads.length; r++) {
+            TextView h = a.label(heads[r] + "   •   loading…", 17);
+            h.setTypeface(null, Typeface.BOLD);
+            h.setTextColor(Theme.alpha(Theme.ACCENT, 0xAA));
+            h.setPadding(a.dp(4), a.dp(4), 0, a.dp(2));
+            rows.addView(h, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout strip = new LinearLayout(a);
+            strip.setPadding(a.dp(2), a.dp(4), 0, a.dp(6));
+            rows.addView(strip, new LinearLayout.LayoutParams(-1, -2));
+            for (int i = 0; i < 9; i++) {
+                LinearLayout card = new LinearLayout(a);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setPadding(a.dp(4), a.dp(4), a.dp(4), a.dp(4));
+                card.setBackground(Skin.tile(a, false));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.dp(112), -2);
+                lp.setMargins(a.dp(5), a.dp(4), a.dp(5), a.dp(4));
+                strip.addView(card, lp);
+                View art = new View(a);
+                art.setBackgroundColor(Theme.alpha(Theme.TEXT, 0x22));
+                card.addView(art, new LinearLayout.LayoutParams(-1, a.dp(156)));
+                View line = new View(a);
+                line.setBackgroundColor(Theme.alpha(Theme.TEXT, 0x22));
+                LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(a.dp(70), a.dp(10));
+                llp.setMargins(a.dp(2), a.dp(8), 0, a.dp(4));
+                card.addView(line, llp);
+                // A soft wave across the cards: each one brightens and dims a little after the one before it.
+                android.animation.ObjectAnimator p = android.animation.ObjectAnimator.ofFloat(card, "alpha", .35f, .9f);
+                p.setDuration(700);
+                p.setStartDelay((long) (i + r * 2) * 110);
+                p.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                p.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+                card.setAlpha(.35f);
+                p.start();
+                pulses.add(p);
+            }
+        }
+        // Stop the pulsing once the real rows replace these cards (or the screen changes).
+        banner.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { }
+            @Override public void onViewDetachedFromWindow(View v) { for (android.animation.Animator p : pulses) p.cancel(); }
+        });
     }
 
     /** "  •  TMDb": where a row's titles come from. */
@@ -391,7 +481,6 @@ final class Showcase {
             String aid = Antenna.PREFIX + t.optString("id");
             shortcut(a, row, "📡  " + Antenna.nameOf(t), () -> a.showGuide(aid, null, true));
         }
-        if (TabloApp.isOn(a.prefs)) shortcut(a, row, "📡  " + TabloApp.nameOf(a.prefs), () -> TabloApp.open(a));
         shortcut(a, row, "☰  Playlists", () -> { Menus.playlistsFromSettings = false; a.playlists(); });
         shortcut(a, row, "⚙  Settings", a::settings);
         if (MenuOrder.homeExit(a.prefs)) shortcut(a, row, "⏻  Exit", a::confirmExit);

@@ -430,8 +430,7 @@ final class TvRemote {
         if (ext.isEmpty()) ext = "ts";
         if (a.subs != null) a.subs.newStream();
         if (a.recovery != null) a.recovery.newStream();
-        a.player.setMediaItem(MediaItem.fromUri(a.streamUrl("live", id, ext)));
-        a.player.prepare();
+        Players.switchTo(a.player, MediaItem.fromUri(a.streamUrl("live", id, ext))); // CH+/CH-: a fresh decoder, not a flushed one
         a.player.play();
         a.library.recordPlay("live", id, ext, title);
         view.hideController();

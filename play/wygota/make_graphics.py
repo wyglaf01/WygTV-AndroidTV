@@ -55,5 +55,5 @@ def wide(w, h, tag):
 os.makedirs(OUT, exist_ok=True)
 icon(512).save(os.path.join(OUT, "icon-512.png"))
 wide(1024, 500, "Free over-the-air TV with a TV guide").save(os.path.join(OUT, "feature-graphic-1024x500.png"))
-wide(1280, 720, "HDHomeRun and Tablo tuners").save(os.path.join(OUT, "tv-banner-1280x720.png"))
+wide(1280, 720, "HDHomeRun tuners").save(os.path.join(OUT, "tv-banner-1280x720.png"))
 print("wrote", sorted(os.listdir(OUT)))

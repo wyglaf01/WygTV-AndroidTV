@@ -14,15 +14,12 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
-import android.net.Uri;
 
-import java.io.IOException;
 
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.HttpDataSource;
-import androidx.media3.datasource.ResolvingDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlaybackException;
@@ -110,8 +107,11 @@ final class Players {
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build();
         ExoPlayer p = new ExoPlayer.Builder(c, renderers)
-                .setMediaSourceFactory(mediaSources(tabloResolving(new DefaultDataSource.Factory(c, http))))
+                .setMediaSourceFactory(mediaSources(new DefaultDataSource.Factory(c, http)))
                 .setLoadControl(load)
+                // Keeps Wi-Fi and the processor awake while something plays, so a long session doesn't drop when
+                // the box saves power (the screen staying on doesn't stop Wi-Fi power saving on every box).
+                .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build();
         Restarts.watch(c, p, role);
         return p;
@@ -120,28 +120,6 @@ final class Players {
     /** How streams are opened: the usual factory, with closed captions looked for in every live and HLS stream ({@link Captions}). */
     static androidx.media3.exoplayer.source.MediaSource.Factory mediaSources(DataSource.Factory data) {
         return new Captions.SourceFactory(new DefaultMediaSourceFactory(data, liveExtractors()), data);
-    }
-
-    /**
-     * A legacy Tablo channel's playlist link is a stand-in (…/guide/channels/ID/watch.m3u8): as the player opens it, ask
-     * the Tablo to tune the channel and read its real HLS link instead. Every other link passes through unchanged.
-     */
-    static DataSource.Factory tabloResolving(DataSource.Factory upstream) {
-        return new ResolvingDataSource.Factory(upstream, spec -> {
-            String u = spec.uri.toString();
-            if (!Tablo.isWatchUrl(u)) return spec;
-            try { return spec.withUri(Uri.parse(Tablo.resolveWatch(u))); }
-            catch (IOException e) { throw e; }
-            catch (Exception e) { throw new IOException(new TabloTuneException(e)); }
-        });
-    }
-
-    /** Tuning a Tablo channel failed; its message is shown to the person. */
-    static final class TabloTuneException extends Exception {
-        TabloTuneException(Exception cause) {
-            super(cause instanceof Tablo.LockedException ? Tablo.LOCKED
-                    : "The Tablo couldn't tune this channel (" + cause.getMessage() + "). All of its tuners may be in use, or it may be off.", cause);
-        }
     }
 
     /**
@@ -186,6 +164,20 @@ final class Players {
         return true;
     }
 
+    /**
+     * Switches a player to another stream with a brand-new video decoder. stop() releases the decoders, so the next
+     * prepare() starts fresh ones instead of flushing the running decoder and feeding it the new channel mid-stream.
+     * Some TV boxes' own decoders (Amlogic, e.g. the onn 4K Pro) restart the whole box when they're flushed or
+     * interrupted while decoding interlaced 1080i MPEG-2 antenna TV; a fresh decoder for every change avoids that.
+     */
+    static void switchTo(ExoPlayer p, androidx.media3.common.MediaItem item, long positionMs) {
+        p.stop();
+        if (positionMs == C.TIME_UNSET) p.setMediaItem(item); else p.setMediaItem(item, positionMs);
+        p.prepare();
+    }
+
+    static void switchTo(ExoPlayer p, androidx.media3.common.MediaItem item) { switchTo(p, item, C.TIME_UNSET); }
+
     /** Puts hardware or software video decoders first; audio and "auto" keep the device's own order. */
     static MediaCodecSelector codecs(String decoder) {
         if (!"hardware".equals(decoder) && !"software".equals(decoder)) return MediaCodecSelector.DEFAULT;
@@ -223,7 +215,6 @@ final class Players {
     }
 
     static String tunerMessage(PlaybackException error) {
-        for (Throwable x = error; x != null; x = x.getCause()) if (x instanceof TabloTuneException) return x.getMessage();
         Throwable t = error;
         while (t != null && !(t instanceof HttpDataSource.InvalidResponseCodeException)) t = t.getCause();
         if (t != null) {

@@ -67,7 +67,6 @@ final class Menus {
         TextView xtream = a.homeTile("⚙", "Xtream Codes\nserver + username", tiles, () -> xtreamForm(a, null, null));
         a.homeTile("☰", "M3U link\nplaylist URL", tiles, () -> m3uForm(a, null));
         a.homeTile("📡", "HDHomeRun\nantenna TV tuner", tiles, () -> hdhrForm(a, null));
-        a.homeTile("📡", "Tablo\nantenna TV DVR", tiles, () -> tabloMenu(a, () -> setup(a)));
         a.homeTile("↺", "Restore\nfrom a backup", tiles, () -> Backup.restore(a));
         for (int i = 0; i < tiles.getChildCount(); i++) ((TextView) tiles.getChildAt(i)).setTextSize(21);
         xtream.requestFocus();
@@ -110,14 +109,7 @@ final class Menus {
 
     static String describe(JSONObject p) {
         StringBuilder s = new StringBuilder();
-        if (Library.isTablo(p)) {
-            s.append(p.optString("model").isEmpty() ? "Tablo" : p.optString("model"));
-            int n = p.optInt("count", -1);
-            if (n >= 0) s.append("  •  ").append(n).append(n == 1 ? " channel" : " channels");
-            s.append("  •  ").append(hostOf(p.optString("url")));
-            int t = p.optInt("tuners", 0);
-            if (t > 0) s.append("  •  ").append(t).append(t == 1 ? " tuner" : " tuners");
-        } else if (Library.isHdhr(p)) {
+        if (Library.isHdhr(p)) {
             s.append("HDHomeRun tuner");
             int n = p.optInt("count", -1);
             if (n >= 0) s.append("  •  ").append(n).append(n == 1 ? " channel" : " channels");
@@ -158,7 +150,7 @@ final class Menus {
         String[] items = {on ? "Turn off (skip it in menus, guides, Search and updates)" : "Turn on (show it everywhere again)", "Edit", "Refresh now", "Manage categories (hide or show)", "TV guide (EPG) link" + (p.optString("epg").isEmpty() ? "" : "  •  " + hostOf(p.optString("epg"))), "Delete"};
         new Dialogs.Builder(a).setTitle(p.optString("title", "Playlist") + (on ? "" : "   (off)")).setItems(items, (d, which) -> {
             if (which == 0) setOn(a, p, !on);
-            else if (which == 1) { if (Library.isTablo(p)) tabloForm(a, p); else if (Library.isHdhr(p)) hdhrForm(a, p); else if (Library.M3U.equals(p.optString("type"))) m3uForm(a, p); else xtreamForm(a, p, null); }
+            else if (which == 1) { if (Library.isHdhr(p)) hdhrForm(a, p); else if (Library.M3U.equals(p.optString("type"))) m3uForm(a, p); else xtreamForm(a, p, null); }
             else if (which == 2) refresh(a, p);
             else if (which == 3) Manage.categories(a, p, () -> playlists(a));
             else if (which == 4) guideSource(a, p, () -> playlists(a));
@@ -304,12 +296,12 @@ final class Menus {
         EditText host = a.field(form, "Tuner address: hdhomerun.local or its IP, e.g. 192.168.1.50", addr);
         host.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the HDHomeRun guide", existing == null ? "" : existing.optString("epg"));
+        if (Brand.OTA) note(a, form, "WygOTA needs an HDHomeRun or comparable network TV tuner, connected to an antenna and working on the same network as this device. It has no channels without one.");
         note(a, form, "Channels come from the tuner's lineup (the same list as http://hdhomerun.local/lineup.html), grouped by channel number. "
                 + "The TV guide comes from SiliconDust's free HDHomeRun guide. If hdhomerun.local isn't found, press Find tuners or type the tuner's IP address "
                 + "(shown in your router, or at my.hdhomerun.com).");
         TextView connect = a.button("Save & load channels", form, () -> connectTuner(a, existing, title.getText().toString().trim(), host.getText().toString(), epg.getText().toString().trim()));
         a.button("⌕  Find tuners on my network", form, () -> findTuners(a, existing, title, host, epg));
-        if (existing == null) a.button("📡  I have a Tablo instead", form, () -> tabloMenu(a, () -> { if (a.library.isEmpty()) hdhrForm(a, null); else backToTuners(a); }));
         a.button("Cancel", form, () -> { if (!a.library.isEmpty()) backToTuners(a); else if (Brand.OTA) a.finish(); else setup(a); });
         (existing == null ? connect : host).requestFocus();
     }
@@ -327,7 +319,7 @@ final class Menus {
 
     private static void tunerActions(MainActivity a, JSONObject t) {
         new Dialogs.Builder(a).setTitle(Antenna.nameOf(t)).setItems(new String[]{"Edit name or address", "Refresh channels (after a channel scan)", "Remove"}, (d, w) -> {
-            if (w == 0) { if (Library.isTablo(t)) tabloForm(a, t); else hdhrForm(a, t); }
+            if (w == 0) hdhrForm(a, t);
             else if (w == 1) refresh(a, t);
             else new Dialogs.Builder(a).setTitle("Remove “" + Antenna.nameOf(t) + "”?")
                         .setMessage(Antenna.nameOf(t) + " disappears from Live TV. Its favorites stay saved, so they come back if you add the same tuner again.")
@@ -420,150 +412,8 @@ final class Menus {
         }).start();
     }
 
-    /** Saved HDHomeRun tuners (Tablos have their own settings row). */
-    private static java.util.List<JSONObject> hdhrTuners(MainActivity a) {
-        java.util.List<JSONObject> out = new java.util.ArrayList<>();
-        for (JSONObject t : Antenna.allTuners(a)) if (!Library.isTablo(t)) out.add(t);
-        return out;
-    }
-
-    // ------------------------------------------------------------------ Tablo
-
-    private static java.util.List<JSONObject> tablos(MainActivity a) {
-        java.util.List<JSONObject> out = new java.util.ArrayList<>();
-        for (JSONObject t : Antenna.allTuners(a)) if (Library.isTablo(t)) out.add(t);
-        return out;
-    }
-
-    /** Settings line for Tablo: legacy Tablos added, and whether the 4th Gen (Tablo app) button is on. */
-    static String tabloSummary(MainActivity a) {
-        java.util.List<JSONObject> t = tablos(a);
-        String legacy = t.isEmpty() ? "" : (t.size() == 1 ? describe(t.get(0)) : t.size() + " Tablos") + "  •  ";
-        String app = TabloApp.isOn(a.prefs) ? "📡 " + TabloApp.nameOf(a.prefs) + " opens the Tablo app  •  " : "";
-        if (legacy.isEmpty() && app.isEmpty()) return "not added  •  press OK to add a Tablo (black models play here; the white 4th Gen opens the Tablo app)";
-        return legacy + app + "press OK to add, edit or remove";
-    }
-
-    /**
-     * Tablo: which kind you have decides how it works. The black Tablos (2013–2023) share their channels on the
-     * home network, so they play right here like an HDHomeRun. The white 4th Gen only talks to Tablo's own app, so
-     * it gets a button that opens that app. {@code back} redraws the screen this was opened from.
-     */
-    static void tabloMenu(MainActivity a, Runnable back) {
-        java.util.List<JSONObject> have = tablos(a);
-        String[] items = new String[have.size() + 3];
-        for (int i = 0; i < have.size(); i++) items[i] = "📡 " + Antenna.nameOf(have.get(i)) + (a.library.isOn(have.get(i)) ? "" : "  (off)") + "  •  " + describe(have.get(i));
-        items[have.size()] = "+  Add a black Tablo (DUAL, QUAD, LITE: 2013–2023)  •  plays in " + Brand.NAME;
-        items[have.size() + 1] = "📡  White 4th Gen Tablo  •  " + TabloApp.summary(a);
-        items[have.size() + 2] = "Close";
-        new Dialogs.Builder(a).setTitle("Tablo antenna TV").setItems(items, (d, w) -> {
-            if (w < have.size()) tunerActions(a, have.get(w));
-            else if (w == have.size()) tabloForm(a, null);
-            else if (w == have.size() + 1) TabloApp.settings(a, back);
-        }).show();
-    }
-
-    /** Add or edit a legacy (black) Tablo: its IP address, or "Find my Tablo" through Tablo's cloud lookup. */
-    static void tabloForm(MainActivity a, JSONObject existing) {
-        a.mode = "hdhr";
-        a.shell(existing == null ? "ADD TABLO" : "EDIT TABLO");
-        LinearLayout form = column(a);
-        form.setPadding(a.dp(80), a.dp(4), a.dp(80), 0);
-        EditText title = a.field(form, "Name (shows in Live TV)", existing == null ? Tablo.DEFAULT_NAME : Antenna.nameOf(existing));
-        String addr = existing == null ? "" : hostOf(existing.optString("url"));
-        EditText host = a.field(form, "Tablo's IP address, e.g. 192.168.1.60", addr);
-        host.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the Tablo's own guide", existing == null ? "" : existing.optString("epg"));
-        note(a, form, "For the black Tablo models (DUAL, QUAD, LITE, 2013–2023). Channels come from the Tablo's last channel scan and play right here, "
-                + "and the TV guide comes from the Tablo's own guide (an XMLTV link, if you add one, is used first); "
-                + "each one uses one of the Tablo's tuners while it plays. Find my Tablo asks Tablo's servers which Tablo is on this network, "
-                + "or type its IP address (shown in your router, or in the Tablo app's settings). "
-                + "For the white 4th Gen Tablo, go back and pick \"White 4th Gen Tablo\" instead: it only plays in the Tablo app.");
-        TextView connect = a.button("Save & load channels", form, () -> connectTablo(a, existing, title.getText().toString().trim(), host.getText().toString(), epg.getText().toString().trim()));
-        a.button("⌕  Find my Tablo", form, () -> findTablos(a, existing, title, host, epg));
-        a.button("Cancel", form, () -> { if (!a.library.isEmpty()) backToTuners(a); else a.setup(); });
-        (existing == null ? host : connect).requestFocus();
-    }
-
-    private static void findTablos(MainActivity a, JSONObject existing, EditText title, EditText host, EditText epg) {
-        a.status.setText("Looking for your Tablo…");
-        Toast.makeText(a, "Looking for your Tablo…", Toast.LENGTH_SHORT).show();
-        final int gen = a.screenGeneration;
-        new Thread(() -> {
-            java.util.List<Tablo.Device> found = Tablo.discoverAll();
-            a.runOnUiThread(() -> {
-                if (a.isFinishing() || a.isDestroyed() || gen != a.screenGeneration) return;
-                a.status.setText("");
-                if (found.isEmpty()) {
-                    alert(a, "No black Tablo was found on this network. Check it's on and connected, then type its IP address instead. "
-                            + "A white 4th Gen Tablo isn't found here: it only plays in the Tablo app (see White 4th Gen Tablo in the Tablo settings).");
-                    return;
-                }
-                String[] names = new String[found.size()];
-                for (int i = 0; i < names.length; i++) names[i] = found.get(i).summary();
-                new Dialogs.Builder(a).setTitle(found.size() == 1 ? "Found 1 Tablo" : "Found " + found.size() + " Tablos").setItems(names, (d, w) -> {
-                    Tablo.Device dev = found.get(w);
-                    host.setText(hostOf(dev.base));
-                    connectTablo(a, existing, title.getText().toString().trim(), hostOf(dev.base), epg.getText().toString().trim());
-                }).setNegativeButton("Cancel", null).show();
-            });
-        }).start();
-    }
-
-    /** Reads the Tablo's /server/info and channels, then saves it like a tuner. */
-    private static void connectTablo(MainActivity a, JSONObject existing, String name, String address, String epg) {
-        String base = Tablo.baseFromInput(address);
-        if (base.isEmpty()) { alert(a, "Enter the Tablo's IP address, like 192.168.1.60, or press Find my Tablo."); return; }
-        a.status.setText("Connecting to the Tablo…");
-        Toast.makeText(a, "Connecting to " + hostOf(base) + "…", Toast.LENGTH_SHORT).show();
-        final int gen = a.screenGeneration;
-        new Thread(() -> {
-            Tablo.Device dev = null;
-            M3u.Playlist m = null;
-            String problem = null;
-            boolean locked = false;
-            String link = Tablo.channelsUrl(base);
-            try { dev = Tablo.describe(base); } catch (Tablo.LockedException e) { locked = true; } catch (Exception e) {
-                problem = "No black Tablo answered at " + hostOf(base) + ". Check the address and that this device is on the same network. "
-                        + "A white 4th Gen Tablo can't be added here: turn on White 4th Gen Tablo in the Tablo settings instead.";
-            }
-            if (dev != null) {
-                try { m = a.library.downloadM3u(link); }
-                catch (Exception e) {
-                    if (e instanceof Tablo.LockedException) locked = true;
-                    else problem = "The Tablo answered but its channel list couldn't be read.";
-                }
-                if (m != null && m.channels.isEmpty()) problem = "The Tablo has no channels yet. Run a channel scan in the Tablo app, then try again.";
-            }
-            final Tablo.Device device = dev;
-            final M3u.Playlist loaded = m;
-            final String error = problem;
-            final boolean refused = locked;
-            a.runOnUiThread(() -> {
-                if (a.isFinishing() || a.isDestroyed() || gen != a.screenGeneration) return;
-                a.status.setText("");
-                if (refused) {
-                    new Dialogs.Builder(a).setTitle("This Tablo won't share its channels").setMessage(Tablo.LOCKED)
-                            .setPositiveButton("Use the Tablo app", (d, w) -> TabloApp.settings(a, () -> { if (!a.library.isEmpty()) backToTuners(a); else a.setup(); }))
-                            .setNegativeButton("Close", null).show();
-                    return;
-                }
-                if (error != null) { alert(a, error); return; }
-                JSONObject p = existing != null ? existing : Library.newPlaylist(Library.M3U);
-                if (existing != null && !existing.optString("url").equals(link)) a.library.m3uFile(existing.optString("url")).delete();
-                try {
-                    p.put("title", name.isEmpty() ? Tablo.DEFAULT_NAME : name)
-                            .put("url", link).put("epg", epg).put("count", loaded.channels.size())
-                            .put("tablo", true).put("device_id", device.id).put("model", device.model).put("tuners", device.tuners);
-                } catch (JSONException ignored) { }
-                boolean first = a.library.isEmpty();
-                a.library.put(p);
-                if (first || p.optString("id").equals(a.library.activeId())) a.switchPlaylist(p);
-                Toast.makeText(a, loaded.channels.size() + " Tablo channels added. Find them in Live TV under " + p.optString("title") + ".", Toast.LENGTH_LONG).show();
-                if (first) a.firstScreen(); else backToTuners(a);
-            });
-        }).start();
-    }
+    /** Saved HDHomeRun tuners. */
+    private static java.util.List<JSONObject> hdhrTuners(MainActivity a) { return Antenna.allTuners(a); }
 
     // ------------------------------------------------------------------ settings
 
@@ -605,8 +455,8 @@ final class Menus {
         JSONObject active = a.library.find(a.library.activeId());
         boolean liveOnly = a.liveOnly();
         if (g.isEmpty()) {
-            row(a, list, groupIcon(GROUP_PLAYLISTS) + "  " + groupTitle(GROUP_PLAYLISTS), "playlists, HDHomeRun, Tablo, manage categories, hide and show channels, channel groups, TV guides (EPG)", () -> settingsGroup(a, GROUP_PLAYLISTS));
-            row(a, list, groupIcon(GROUP_PLAYER) + "  " + groupTitle(GROUP_PLAYER), "built-in or external player, live stream format, buffer, video decoder, watched series, play next", () -> settingsGroup(a, GROUP_PLAYER));
+            row(a, list, groupIcon(GROUP_PLAYLISTS) + "  " + groupTitle(GROUP_PLAYLISTS), "playlists, HDHomeRun, manage categories, hide and show channels, channel groups, TV guides (EPG)", () -> settingsGroup(a, GROUP_PLAYLISTS));
+            row(a, list, groupIcon(GROUP_PLAYER) + "  " + groupTitle(GROUP_PLAYER), "WygTV player or version 2, live stream format, buffer, video decoder, watched series, play next", () -> settingsGroup(a, GROUP_PLAYER));
             row(a, list, groupIcon(GROUP_SUBTITLES) + "  " + groupTitle(GROUP_SUBTITLES), "subtitles and closed captions on or off, language, text size", () -> settingsGroup(a, GROUP_SUBTITLES));
             row(a, list, groupIcon(GROUP_APPEARANCE) + "  " + groupTitle(GROUP_APPEARANCE), "theme, app mode, main screen, start-up screen, side menu order, Exit button, guide rows, channel order, live preview, movie and series info, IMDb ratings", () -> settingsGroup(a, GROUP_APPEARANCE));
             row(a, list, groupIcon(GROUP_BACKUP) + "  " + groupTitle(GROUP_BACKUP), (Brand.STORE ? "back up, restore  •  " : "back up, restore, check for updates  •  ") + Brand.NAME + " " + Updater.installedName(a), () -> settingsGroup(a, GROUP_BACKUP));
@@ -620,8 +470,6 @@ final class Menus {
                     ? "not added  •  press OK to add your tuner. Its channels show in Live TV as " + Antenna.DEFAULT_NAME
                     : (tuners.size() == 1 ? describe(tuners.get(0)) : tuners.size() + " tuners") + "  •  press OK to add, edit, refresh or remove",
                     () -> { if (tuners.isEmpty()) hdhrForm(a, null); else tunerList(a); });
-            final int tabloRow = list.getChildCount();
-            row(a, list, "Tablo antenna TV", tabloSummary(a), () -> tabloMenu(a, () -> settings(a, tabloRow)));
             final int catsRow = list.getChildCount();
             row(a, list, "Manage channels", Manage.categorySummary(a) + "  •  press OK to tick the categories to show, playlist by playlist",
                     () -> Manage.categories(a, () -> settings(a, catsRow)));
@@ -638,7 +486,7 @@ final class Menus {
             final int guideRow = list.getChildCount();
             String custom = a.saved("epg_url");
             String guideState = a.library.guideStatus();
-            String source = !custom.isEmpty() ? hostOf(custom) + " (your link)" : a.library.activeIsHdhr() ? (Library.isTablo(active) ? "Tablo guide (from the Tablo)" : "HDHomeRun guide (from the tuner)") : m3u ? (a.library.guideUrl().isEmpty() ? "none in this playlist" : hostOf(a.library.guideUrl()) + " (from the playlist)") : "the provider's guide";
+            String source = !custom.isEmpty() ? hostOf(custom) + " (your link)" : a.library.activeIsHdhr() ? "HDHomeRun guide (from the tuner)" : m3u ? (a.library.guideUrl().isEmpty() ? "none in this playlist" : hostOf(a.library.guideUrl()) + " (from the playlist)") : "the provider's guide";
             // WygOTA: the guide always comes from the tuner, so there is nothing to pick.
             if (!Brand.OTA) row(a, list, "TV guide source", source + (guideState.isEmpty() ? "" : "  •  " + guideState), () -> guideSource(a, active, () -> settings(a, guideRow)));
             final int reloadRow = list.getChildCount();
@@ -660,11 +508,11 @@ final class Menus {
             });
         } else if (g.equals(GROUP_PLAYER)) {
             final int playerRow = list.getChildCount();
-            row(a, list, "Player", ExternalPlayer.label(a) + "  •  press OK to keep WygTV's own player or use another video app such as VLC or MX Player", () -> choosePlayer(a, playerRow));
+            row(a, list, "Player", ExternalPlayer.label(a) + "  •  press OK to choose " + ExternalPlayer.NAME + " or " + ExternalPlayer.NAME_V2, () -> choosePlayer(a, playerRow));
             if (!ExternalPlayer.choice(a.prefs).isEmpty()) {
                 final int forRow = list.getChildCount();
-                row(a, list, "Use the external player for", ExternalPlayer.FOR_LABELS[ExternalPlayer.forIndex(ExternalPlayer.forKey(a.prefs))] + "  •  everything else plays in WygTV's own player", () ->
-                        choose(a, "Use the external player for", ExternalPlayer.FOR_LABELS, ExternalPlayer.forIndex(ExternalPlayer.forKey(a.prefs)), i -> {
+                row(a, list, "Use " + ExternalPlayer.NAME_V2 + " for", ExternalPlayer.FOR_LABELS[ExternalPlayer.forIndex(ExternalPlayer.forKey(a.prefs))] + "  •  everything else plays in " + ExternalPlayer.NAME, () ->
+                        choose(a, "Use " + ExternalPlayer.NAME_V2 + " for", ExternalPlayer.FOR_LABELS, ExternalPlayer.forIndex(ExternalPlayer.forKey(a.prefs)), i -> {
                             a.prefs.edit().putString(ExternalPlayer.PREF_FOR, ExternalPlayer.FOR_KEYS[i]).apply();
                             settings(a, forRow);
                         }));
@@ -963,24 +811,26 @@ final class Menus {
                 }));
     }
 
-    /** Settings → Manage player → Player: WygTV's own player (default), Android asks, or one installed video app. */
+    /**
+     * Settings → Manage player → Player: two choices, "WygTV player" (WygTV's own player, the default) and
+     * "WygTV player version 2" (plays in a video app on the TV such as VLC or MX Player: the one already
+     * saved if it's still installed, otherwise the best one found).
+     */
     private static void choosePlayer(MainActivity a, int focusRow) {
-        java.util.List<android.content.pm.ResolveInfo> apps = ExternalPlayer.apps(a);
-        java.util.List<String> keys = new java.util.ArrayList<>();
-        java.util.List<String> labels = new java.util.ArrayList<>();
-        keys.add(""); labels.add("WygTV built-in player (default)");
-        for (android.content.pm.ResolveInfo r : apps) {
-            keys.add(r.activityInfo.packageName);
-            labels.add(r.loadLabel(a.getPackageManager()) + "  (external)");
-        }
-        keys.add(ExternalPlayer.ASK); labels.add("Ask which app every time");
         String current = ExternalPlayer.choice(a.prefs);
-        if (!current.isEmpty() && !keys.contains(current)) { keys.add(1, current); labels.add(1, ExternalPlayer.appName(a, current) + "  (not installed)"); }
-        choose(a, apps.isEmpty() ? "Player  •  no other video app found. Install VLC or MX Player from the store to use one" : "Play videos with",
-                labels.toArray(new String[0]), keys.indexOf(current), i -> {
-                    a.prefs.edit().putString(ExternalPlayer.PREF, keys.get(i)).apply();
-                    settings(a, focusRow);
-                });
+        String v2 = !current.isEmpty() && !ExternalPlayer.ASK.equals(current) && isInstalled(a, current) ? current : ExternalPlayer.pick(a);
+        String[] labels = {ExternalPlayer.NAME + " (default)",
+                ExternalPlayer.NAME_V2 + (v2 == null ? "  (install VLC or MX Player from the store first)" : "  (plays in " + ExternalPlayer.appName(a, v2) + ")")};
+        choose(a, "Play videos with", labels, current.isEmpty() ? 0 : 1, i -> {
+            if (i == 1 && v2 == null) { alert(a, ExternalPlayer.NAME_V2 + " plays videos in a video app such as VLC or MX Player, and none is installed on this device. Install one from the store, then choose it again."); return; }
+            a.prefs.edit().putString(ExternalPlayer.PREF, i == 0 ? "" : v2).apply();
+            settings(a, focusRow);
+        });
+    }
+
+    private static boolean isInstalled(MainActivity a, String pkg) {
+        for (android.content.pm.ResolveInfo r : ExternalPlayer.apps(a)) if (pkg.equals(r.activityInfo.packageName)) return true;
+        return false;
     }
 
     // ------------------------------------------------------------------ extra (supplemental) TV guides
@@ -1141,19 +991,21 @@ final class Menus {
         parent.addView(t, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    /** How WygTV started. The real text lives in docs/about.json on the website (one place for site and apps);
-     *  About shows the last copy it got from there, or this one until then. */
+    /** About text. The real text lives in docs/about.json on the website (one place for site and apps): "summary" is
+     *  the short About here, "story" the full How WygTV started shown on the website and on Show more. About shows the
+     *  last copy it got from there, or these until then. */
     static final String ABOUT_URL = "https://wyglaf01.github.io/WygTV-AndroidTV/about.json";
-    static final String STORY = "WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a full IPTV player, so your Xtream Codes and M3U playlists sit right alongside your antenna channels in one place. It was first built for Android TVs and tablets, and it has since come to Windows, Mac, Ubuntu, iPhone and iPad as well.";
+    /** The website's How WygTV started section. */
+    static final String SITE_URL = "https://wyglaf01.github.io/WygTV-AndroidTV/#story";
+    static final String SITE_LABEL = "wyglaf01.github.io/WygTV-AndroidTV";
+    static final String SUMMARY = "WygTV is a tool for watching free over-the-air TV from HDHomeRun network tuners, with a proper channel list and TV guide. It also gives you access to your own media and playlists, side by side with your antenna channels. WygTV is only a player and doesn't come with any channels or media of its own.";
+    static final String SUMMARY_OTA = "WygOTA is a tool for watching free over-the-air TV from HDHomeRun network tuners, with a proper channel list and TV guide. It is the antenna tuner part of WygTV on its own. To use WygOTA you need an HDHomeRun or comparable network TV tuner, connected to an antenna and working on your home network. WygOTA doesn't come with any channels of its own; it plays what your tuner receives.";
+    static final String STORY = "WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a media player for user-provided playlists, which sit right alongside your antenna channels in one place. WygTV is only a player; it doesn't come with any channels or media of its own. Today WygTV runs on Android TV, Google TV, Fire TV, Android tablets, Windows, macOS and Ubuntu.";
 
-    /** What WygOTA does, shown in WygOTA's About instead of the WygTV story. Like STORY, the live copy is
-     *  "ota_story" in docs/about.json; this one shows until the app has read it once. */
-    static final String OTA_STORY = "WygOTA is a simple app for watching free over-the-air TV. It finds the HDHomeRun tuner on your home network and plays the local channels your antenna picks up. You get a channel list, your favorite channels, and a full TV guide that shows what's on now and what's coming up next. WygOTA doesn't come with any channels of its own: everything you watch comes from your own antenna, at no cost.";
-    /** WygOTA's pointer to WygTV: what WygTV adds, and where to read about it. */
-    static final String WYGTV_URL = "https://wyglaf01.github.io/WygTV-AndroidTV/";
-    static final String OTA_MORE = "Want more than antenna TV? WygOTA is the antenna part of WygTV, on its own. WygTV does everything WygOTA does and goes further: it also plays your own IPTV playlists (Xtream Codes and M3U), has movies and series with posters, plots and cast, and shows where else a title can be watched. WygTV runs on Android TV, Google TV, Fire TV, Android tablets, Windows, Mac and Ubuntu.";
+    private static String summaryPref() { return Brand.OTA ? "about_summary_ota" : "about_summary"; }
 
-    /** About: the version, and Wyglaf (who makes WygTV) with his framed portrait. */
+    /** About: the version, Wyglaf (who makes WygTV) with his framed portrait, a short summary and a link to the website.
+     *  Open in browser opens the website; Show more shows the full story here, for TVs without a browser. */
     private static void aboutDialog(MainActivity a, String about) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.HORIZONTAL);
@@ -1177,57 +1029,60 @@ final class Menus {
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
         page.addView(box);
-        // WygOTA tells what WygOTA does (its own text), not how WygTV started; the prefs keys differ so neither shows the other's.
-        final String storyKey = Brand.OTA ? "about_ota_story" : "about_story";
-        TextView story = a.label(a.prefs.getString(storyKey, Brand.OTA ? OTA_STORY : STORY), 15);
-        story.setTextColor(Theme.TEXT);
-        story.setLineSpacing(0, 1.2f);
-        story.setPadding(a.dp(22), a.dp(6), a.dp(22), a.dp(8));
-        page.addView(story, new LinearLayout.LayoutParams(-1, -2));
-        TextView more = null;
-        if (Brand.OTA) {
-            more = a.label(a.prefs.getString("about_ota_more", OTA_MORE), 15);
-            more.setTextColor(Theme.TEXT);
-            more.setLineSpacing(0, 1.2f);
-            more.setPadding(a.dp(22), a.dp(6), a.dp(22), a.dp(4));
-            page.addView(more, new LinearLayout.LayoutParams(-1, -2));
-            TextView link = a.label("Learn about WygTV:  " + WYGTV_URL, 15);
-            link.setTextColor(Theme.ACCENT);
-            link.setPadding(a.dp(22), a.dp(2), a.dp(22), a.dp(12));
-            page.addView(link, new LinearLayout.LayoutParams(-1, -2));
-        }
-        final TextView moreView = more;
+        TextView summary = a.label(a.prefs.getString(summaryPref(), Brand.OTA ? SUMMARY_OTA : SUMMARY), 16);
+        summary.setTextColor(Theme.TEXT);
+        summary.setLineSpacing(0, 1.2f);
+        summary.setPadding(a.dp(22), a.dp(6), a.dp(22), a.dp(8));
+        page.addView(summary, new LinearLayout.LayoutParams(-1, -2));
+        TextView site = a.label("More about " + Brand.NAME + " and how it started:\n" + SITE_LABEL, 15);
+        site.setTextColor(Theme.ACCENT);
+        site.setPadding(a.dp(22), a.dp(2), a.dp(22), a.dp(10));
+        page.addView(site, new LinearLayout.LayoutParams(-1, -2));
         if (!Brand.OTA) page.addView(credits(a));
         android.widget.ScrollView scroll = new android.widget.ScrollView(a);
         scroll.addView(page);
         new Thread(() -> {
             try {
                 org.json.JSONObject j = new org.json.JSONObject(new String(Updater.fetch(ABOUT_URL), "UTF-8"));
-                String m = j.optString("maker", ""), st = j.optString(Brand.OTA ? "ota_story" : "story", ""), mo = j.optString("ota_more", "");
-                if (st.isEmpty()) return;
-                android.content.SharedPreferences.Editor e = a.prefs.edit().putString(storyKey, st).putString("about_maker", m.isEmpty() ? "Made by Wyglaf" : m);
-                if (Brand.OTA && !mo.isEmpty()) e.putString("about_ota_more", mo);
+                String m = j.optString("maker", ""), st = j.optString("story", ""), su = j.optString(Brand.OTA ? "summary_ota" : "summary", "");
+                android.content.SharedPreferences.Editor e = a.prefs.edit();
+                if (!st.isEmpty()) e.putString("about_story", st);
+                if (!su.isEmpty()) e.putString(summaryPref(), su);
+                if (!m.isEmpty()) e.putString("about_maker", m);
                 e.apply();
-                a.runOnUiThread(() -> {
-                    story.setText(st);
-                    if (!m.isEmpty()) made.setText(m);
-                    if (moreView != null && !mo.isEmpty()) moreView.setText(mo);
-                });
+                a.runOnUiThread(() -> { if (!su.isEmpty()) summary.setText(su); if (!m.isEmpty()) made.setText(m); });
             } catch (Exception ignored) { }
         }).start();
-        Dialogs.Builder b = new Dialogs.Builder(a);
-        b.setTitle("About " + Brand.NAME).setView(scroll).setPositiveButton("OK", null);
-        if (Brand.OTA) b.setNeutralButton("Open WygTV website", (d, w) -> openWygtvSite(a));
-        b.show();
+        new Dialogs.Builder(a).setTitle("About " + Brand.NAME).setView(scroll)
+                .setPositiveButton("OK", null)
+                .setNeutralButton("Show more", (d, w) -> aboutMore(a, about))
+                .setNegativeButton("Open in browser", (d, w) -> openSite(a, about))
+                .show();
     }
 
-    /** Opens the WygTV website in the device's browser; many TVs have none, so say where to look instead. */
-    private static void openWygtvSite(MainActivity a) {
+    /** Show more: the full How WygTV started, the same text as on the website. */
+    private static void aboutMore(MainActivity a, String about) {
+        TextView story = a.label(a.prefs.getString("about_story", STORY), 15);
+        story.setTextColor(Theme.TEXT);
+        story.setLineSpacing(0, 1.2f);
+        story.setPadding(a.dp(22), a.dp(12), a.dp(22), a.dp(12));
+        story.setFocusable(true);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+        scroll.addView(story);
+        new Dialogs.Builder(a).setTitle("How " + Brand.NAME + " started").setView(scroll)
+                .setPositiveButton("Back", (d, w) -> aboutDialog(a, about))
+                .setNegativeButton("Open in browser", (d, w) -> openSite(a, about))
+                .show();
+    }
+
+    /** Opens the website in the device's browser. Many TVs have none, so then Show more opens instead. */
+    private static void openSite(MainActivity a, String about) {
         try {
-            a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(WYGTV_URL))
+            a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(SITE_URL))
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception e) {
-            android.widget.Toast.makeText(a, "No web browser on this device. Visit " + WYGTV_URL + " on your phone or computer.", android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(a, "No web browser on this device. Showing it here instead.", android.widget.Toast.LENGTH_LONG).show();
+            aboutMore(a, about);
         }
     }
 

@@ -74,7 +74,7 @@ Other Play Console answers:
    updater is removed and the workflow fails the build if the install permission comes back).
 5. **Payments.** Don't add a "Buy me a coffee" or other donation/payment link inside the Play app.
    The website can keep it.
-6. **Trademarks.** HDHomeRun, Tablo and Xtream Codes are named only to say what WygTV works with.
+6. **Trademarks.** HDHomeRun and Xtream Codes are named only to say what WygTV works with.
    Don't use their logos.
 
 ## What only Eddie can do
