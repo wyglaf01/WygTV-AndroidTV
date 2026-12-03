@@ -35,7 +35,10 @@ WygTV can watch free over-the-air channels from a SiliconDust HDHomeRun network 
 - **Where it lives:** add, edit, refresh or remove tuners in **Settings → HDHomeRun antenna TV**. Each tuner shows in Live TV as its own category, **📡 Antenna TV** (new tuners get that name automatically; rename it in Settings), next to Favorites and your own categories. Playing an antenna channel uses the tuner; Home, Movies and Series switch back to your main playlist automatically.
 
 ## WygOTA — antenna TV only (Android TV, tablets and Ubuntu)
-**WygOTA** is a second app built from this repository that does only live over-the-air TV from an HDHomeRun tuner: no IPTV playlists, movies or series. It installs next to WygTV (its own app id `com.wygtv.ota`, name and antenna icon).
+**WygOTA** is a second app built from this repository that does only live over-the-air TV from an HDHomeRun tuner: no IPTV playlists, movies or series.
+
+**Requirement:** to use WygOTA you need an HDHomeRun or comparable network TV tuner, connected to an antenna and installed and working on your home network. WygOTA has no channels without one.
+ It installs next to WygTV (its own app id `com.wygtv.ota`, name and antenna icon).
 
 - **Android TV and tablets:** `app/` built with `WYGOTA=1` (the same way `WYGTV_BETA=1` makes the beta). It shares all of WygTV's antenna code: first run goes straight to adding the tuner (`hdhomerun.local`, *Find tuners*, or an IP address), it opens on the TV guide of the tuner's channels, and Settings has no playlist, app-mode, TMDb or OMDb rows. Updates come from WygOTA's own release.
 - **Ubuntu (desktop Linux):** `desktop/` is a small Java (Swing) app that compiles the same `Hdhr.java` from the Android app, so tuners, lineups, sub-channel groups and the 12-hour HDHomeRun guide work the same way. Video plays through VLC (libVLC), which handles MPEG-2, H.264 and AC-3 natively, with deinterlacing for 1080i/480i. Keys: ▲▼ pick, Enter play, Page Up/Down change channel, type a number like `4.1` to jump, F full screen, M mute.

@@ -296,6 +296,7 @@ final class Menus {
         EditText host = a.field(form, "Tuner address: hdhomerun.local or its IP, e.g. 192.168.1.50", addr);
         host.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the HDHomeRun guide", existing == null ? "" : existing.optString("epg"));
+        if (Brand.OTA) note(a, form, "WygOTA needs an HDHomeRun or comparable network TV tuner, connected to an antenna and working on the same network as this device. It has no channels without one.");
         note(a, form, "Channels come from the tuner's lineup (the same list as http://hdhomerun.local/lineup.html), grouped by channel number. "
                 + "The TV guide comes from SiliconDust's free HDHomeRun guide. If hdhomerun.local isn't found, press Find tuners or type the tuner's IP address "
                 + "(shown in your router, or at my.hdhomerun.com).");
@@ -998,7 +999,7 @@ final class Menus {
     static final String SITE_URL = "https://wyglaf01.github.io/WygTV-AndroidTV/#story";
     static final String SITE_LABEL = "wyglaf01.github.io/WygTV-AndroidTV";
     static final String SUMMARY = "WygTV is a tool for watching free over-the-air TV from HDHomeRun network tuners, with a proper channel list and TV guide. It also gives you access to your own media and playlists, side by side with your antenna channels. WygTV is only a player and doesn't come with any channels or media of its own.";
-    static final String SUMMARY_OTA = "WygOTA is a tool for watching free over-the-air TV from HDHomeRun network tuners, with a proper channel list and TV guide. It is the antenna tuner part of WygTV on its own.";
+    static final String SUMMARY_OTA = "WygOTA is a tool for watching free over-the-air TV from HDHomeRun network tuners, with a proper channel list and TV guide. It is the antenna tuner part of WygTV on its own. To use WygOTA you need an HDHomeRun or comparable network TV tuner, connected to an antenna and working on your home network. WygOTA doesn't come with any channels of its own; it plays what your tuner receives.";
     static final String STORY = "WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a media player for user-provided playlists, which sit right alongside your antenna channels in one place. WygTV is only a player; it doesn't come with any channels or media of its own. Today WygTV runs on Android TV, Google TV, Fire TV, Android tablets, Windows, macOS and Ubuntu.";
 
     private static String summaryPref() { return Brand.OTA ? "about_summary_ota" : "about_summary"; }
