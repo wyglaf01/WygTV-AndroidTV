@@ -34,7 +34,8 @@ import java.util.Set;
  * Settings → Back up / Restore. A backup is one JSON file, "WygTV-backup-YYYY-MM-DD_HH-MM.json", holding every
  * saved preference: playlists, favorites (every playlist), your own Live TV categories, My List, hidden items,
  * Recently watched and all settings (theme, app mode, start-up, guide choice). It is written to Download/WygTV
- * (so it can be copied off the TV) and also kept inside the app.
+ * (so it can be copied off the TV), kept inside the app, and also saved to the network drive when one is set
+ * (Settings > Backup & update > Network drive, see NetDrive).
  */
 final class Backup {
     static final int REQ_BACKUP = 41, REQ_RESTORE = 42, REQ_PICK = 43;
@@ -54,12 +55,35 @@ final class Backup {
         File shared = new File(sharedDir(), name);
         boolean outside = false;
         if (canUseShared(a)) { File dir = sharedDir(); dir.mkdirs(); outside = dir.isDirectory() && write(shared, bytes); }
-        if (!inApp && !outside) { Menus.alert(a, "Couldn't save the backup."); return; }
         String what;
         try { what = summary(new JSONObject(text).getJSONObject("prefs")); } catch (Exception e) { what = "Everything"; }
+        final String local = outside ? "File: " + shared.getAbsolutePath() : inApp ? "Saved inside the app as " + name + " (storage permission was not given, so it isn't in Downloads)." : "";
+        final String summary = what;
+        final boolean savedHere = inApp || outside;
+        if (!NetDrive.active(a.prefs)) {
+            if (!savedHere) { Menus.alert(a, "Couldn't save the backup."); return; }
+            saved(a, summary, local, null);
+            return;
+        }
+        // Also save it to the network drive (Settings > Backup & update > Network drive), off the main thread.
+        NetDrive.Place drive = NetDrive.saved(a.prefs);
+        Toast.makeText(a, "Saving the backup to " + drive.label() + "…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String problem = null;
+            try { NetDrive.upload(drive, name, bytes); } catch (Throwable e) { problem = NetDrive.why(e); }
+            final String error = problem;
+            a.runOnUiThread(() -> {
+                if (a.isFinishing() || a.isDestroyed()) return;
+                if (error != null && !savedHere) { Menus.alert(a, "Couldn't save the backup. Network drive: " + error); return; }
+                saved(a, summary, local, error == null ? "Network drive: " + drive.label() + "\\" + name
+                        : "Not saved to the network drive " + drive.label() + ": " + error);
+            });
+        }, "backup-netdrive").start();
+    }
+
+    private static void saved(MainActivity a, String what, String local, String network) {
         new Dialogs.Builder(a).setTitle("Backup saved")
-                .setMessage(what + ".\n\n"
-                        + (outside ? "File: " + shared.getAbsolutePath() : "Saved inside the app as " + name + " (storage permission was not given, so it isn't in Downloads).")
+                .setMessage(what + ".\n\n" + local + (network == null ? "" : (local.isEmpty() ? "" : "\n\n") + network)
                         + "\n\nThe file contains your playlist logins, so keep it private.")
                 .setPositiveButton("OK", null).show();
     }
@@ -95,18 +119,55 @@ final class Backup {
             for (File f : list) if (f.getName().startsWith(PREFIX) && f.getName().endsWith(".json") && names.add(f.getName())) files.add(f);
         }
         java.util.Collections.sort(files, (x, y) -> y.getName().compareTo(x.getName()));
+        if (!NetDrive.configured(a.prefs)) { restoreList(a, files, new ArrayList<>(), null); return; }
+        // Also list the backups on the network drive (looked up off the main thread).
+        NetDrive.Place drive = NetDrive.saved(a.prefs);
+        Toast.makeText(a, "Looking for backups on " + drive.label() + "…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            List<String> got = new ArrayList<>();
+            String problem = null;
+            try { got = NetDrive.list(drive, PREFIX); } catch (Throwable e) { problem = NetDrive.why(e); }
+            final List<String> network = got;
+            final String error = problem;
+            a.runOnUiThread(() -> { if (!a.isFinishing() && !a.isDestroyed()) restoreList(a, files, network, error); });
+        }, "restore-netdrive").start();
+    }
+
+    private static void restoreList(MainActivity a, List<File> files, List<String> network, String networkError) {
         List<String> labels = new ArrayList<>();
+        for (String n : network) labels.add(label(n) + "   (Network drive)");
         for (File f : files) labels.add(label(f.getName()) + (f.getParentFile() != null && f.getParentFile().equals(sharedDir()) ? "   (Downloads)" : ""));
         Intent pick = pickIntent();
         boolean canPick = pick.resolveActivity(a.getPackageManager()) != null;
         if (canPick) labels.add("Choose a file from another folder…");
-        if (labels.isEmpty()) { Menus.alert(a, "No backups found. Put a " + PREFIX + "….json file in Download/WygTV, or make one with Back up."); return; }
+        if (labels.isEmpty()) {
+            Menus.alert(a, "No backups found. Put a " + PREFIX + "….json file in Download/WygTV, or make one with Back up."
+                    + (networkError == null ? "" : "\n\nThe network drive couldn't be read: " + networkError));
+            return;
+        }
+        if (networkError != null) Toast.makeText(a, "Network drive not reached, showing backups on this device", Toast.LENGTH_LONG).show();
         new Dialogs.Builder(a).setTitle("Restore which backup?").setItems(labels.toArray(new String[0]), (d, w) -> {
-            if (w >= files.size()) { a.startActivityForResult(pick, REQ_PICK); return; }
-            File f = files.get(w);
+            if (w < network.size()) { restoreFromDrive(a, network.get(w)); return; }
+            int i = w - network.size();
+            if (i >= files.size()) { a.startActivityForResult(pick, REQ_PICK); return; }
+            File f = files.get(i);
             try (InputStream in = new FileInputStream(f)) { confirm(a, read(in), label(f.getName())); }
             catch (Exception e) { Menus.alert(a, "Couldn't read that backup."); }
         }).setNegativeButton("Cancel", null).show();
+    }
+
+    private static void restoreFromDrive(MainActivity a, String name) {
+        NetDrive.Place drive = NetDrive.saved(a.prefs);
+        new Thread(() -> {
+            String text = null, problem = null;
+            try { text = NetDrive.read(drive, name); } catch (Throwable e) { problem = NetDrive.why(e); }
+            final String got = text, error = problem;
+            a.runOnUiThread(() -> {
+                if (a.isFinishing() || a.isDestroyed()) return;
+                if (error != null) { Menus.alert(a, "Couldn't read that backup from the network drive. " + error); return; }
+                confirm(a, got, label(name));
+            });
+        }, "restore-netdrive-read").start();
     }
 
     static void onPicked(MainActivity a, Uri uri) {
@@ -131,7 +192,15 @@ final class Backup {
 
     /** Replaces every preference with the backup's (validated first, so a bad file changes nothing). */
     static void apply(SharedPreferences prefs, JSONObject values) throws Exception {
+        // A backup made before the network drive was set up keeps this device's drive (restoring from it mustn't forget it).
+        Map<String, ?> before = prefs.getAll();
         SharedPreferences.Editor e = prefs.edit().clear();
+        for (Map.Entry<String, ?> kept : before.entrySet()) {
+            String k = kept.getKey();
+            if (!k.startsWith("netdrive_") || values.has(k)) continue;
+            Object v = kept.getValue();
+            if (v instanceof String) e.putString(k, (String) v); else if (v instanceof Boolean) e.putBoolean(k, (Boolean) v);
+        }
         for (Iterator<String> it = values.keys(); it.hasNext(); ) {
             String k = it.next();
             JSONObject item = values.getJSONObject(k);

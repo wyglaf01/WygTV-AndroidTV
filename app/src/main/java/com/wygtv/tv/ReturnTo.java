@@ -26,7 +26,7 @@ final class ReturnTo {
         String to = a.prefs.getString(PREF, "stay");
         if ("stay".equals(to) || a.library.isEmpty()) return;
         // Mid-setup (adding a tuner or a playlist) stays put.
-        if ("setup".equals(a.mode) || "login".equals(a.mode) || "hdhr".equals(a.mode)) return;
+        if ("setup".equals(a.mode) || "login".equals(a.mode) || "hdhr".equals(a.mode) || "netdrive".equals(a.mode)) return;
         if (a.player != null) a.closePlayer();
         if ("last".equals(to)) {
             if (a.playLast()) return;

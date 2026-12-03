@@ -639,7 +639,9 @@ final class Menus {
             if (!Brand.OTA) keyRow(a, list, "IMDb ratings (OMDb)", Omdb.PREF_KEY, Omdb.builtInKey(), "OMDb", "IMDb, Rotten Tomatoes and Metacritic ratings, plus plots and cast", omdbRow);
         } else {
             row(a, list, "Back up playlists", "save playlists, favorites, your categories, My List, hidden items and all settings to a dated " + Brand.NAME + " backup file", () -> Backup.backup(a));
-            row(a, list, "Restore from a backup", "reload everything from a " + Brand.NAME + " backup file", () -> Backup.restore(a));
+            row(a, list, "Restore from a backup", "reload everything from a " + Brand.NAME + " backup file" + (NetDrive.configured(a.prefs) ? ", on this device or the network drive" : ""), () -> Backup.restore(a));
+            // Row 2: NetDrive.back() returns focus here.
+            row(a, list, "Network drive", NetDrive.summary(a.prefs), () -> NetDrive.form(a));
             // The Galaxy Store build updates through the store, so it has no update rows.
             if (!Brand.STORE) {
                 row(a, list, "Check for updates", Brand.NAME + " " + Updater.installedName(a) + "  •  press OK to look for a newer version and install it over this one", () -> Updater.check(a, true));
@@ -973,7 +975,7 @@ final class Menus {
 
     // ------------------------------------------------------------------ helpers
 
-    private static LinearLayout column(MainActivity a) {
+    static LinearLayout column(MainActivity a) {
         ScrollView sv = new ScrollView(a);
         a.body.addView(sv, new LinearLayout.LayoutParams(0, -1, 1));
         TreeMenu.page(sv);
@@ -984,7 +986,7 @@ final class Menus {
         return list;
     }
 
-    private static void note(MainActivity a, LinearLayout parent, String text) {
+    static void note(MainActivity a, LinearLayout parent, String text) {
         TextView t = a.label(text, 15);
         t.setTextColor(Theme.MUTED);
         t.setPadding(a.dp(8), a.dp(4), a.dp(8), a.dp(8));
