@@ -47,16 +47,17 @@ final class LiveMenu {
         a.browse("live");
     }
 
-    /** First tier: Favorites, Search, added categories, added playlists. The full guide and antenna tuners are on the side rail (▦, 📡). */
+    /** First tier: Search channels, added categories, added playlists. The full guide and antenna tuners are on the side rail (▦, 📡). */
     static void top(MainActivity a) {
         tier = TOP;
         lastHeader = null;
         hideParent();
         picks.clear();
         a.side.removeAllViews();
-        // ← Menu, ★ Favorites, ⌕ Search live in the side rail on the left (NavRail); this column
-        // holds only your own categories and the playlists.
+        // ← Menu and ★ Favorites live in the side rail on the left (NavRail); this column starts with Search channels,
+        // then your own categories and the playlists.
         a.sideFixed = 0;
+        a.button("⌕ Search channels", a.side, () -> a.searchLive());
         // Live TV only (WygOTA): the side menu has no 📡 tuner entries, so each tuner's full channel list is listed
         // here first, as "▦ All channels" (one tuner) or "📡 <tuner name>" (several).
         String allChannels = null;
@@ -107,7 +108,8 @@ final class LiveMenu {
         }
         // Start in the menu (Favorites highlighted) unless coming back from a channel, which re-focuses that channel.
         a.previewOnly = a.resumeStreamId == null;
-        if (a.previewOnly && a.side.getChildCount() > 0) a.side.getChildAt(0).requestFocus();
+        // The first entry after Search channels, so the menu doesn't open on Search.
+        if (a.previewOnly && a.side.getChildCount() > 0) a.side.getChildAt(a.side.getChildCount() > 1 ? 1 : 0).requestFocus();
         // Nothing picked yet: Favorites, or every channel when there are no favorites (e.g. the first run).
         String fallback = allChannels != null && a.favoriteLiveAll().length() == 0 ? allChannels : "fav";
         a.loadItems(resume != null && (VirtualCategories.isVirtual(resume) || Antenna.isAntenna(resume) || resumeHere) ? resume : fallback);
