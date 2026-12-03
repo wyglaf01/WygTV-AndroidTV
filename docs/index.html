@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WygTV · Live TV, Movies & Series for Android TV, Fire TV, Windows, Mac, iPhone and iPad</title>
-<meta name="description" content="WygTV is a free IPTV player for Android TV, Fire TV, Windows, Ubuntu, Mac, iPhone and iPad. Xtream Codes, M3U and HDHomeRun antenna TV, a full TV guide, movies and series with ratings.">
+<title>WygTV · A TV player for Android TV, Fire TV, Windows, Mac and Ubuntu</title>
+<meta name="description" content="WygTV is a free TV player for Android TV, Fire TV, Windows, Mac and Ubuntu. It plays your own M3U playlists, Xtream Codes API logins and HDHomeRun antenna tuners, with a full TV guide. It includes no channels or content.">
 <link rel="icon" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <meta property="og:title" content="WygTV">
-<meta property="og:description" content="Live TV, Movies & Series for Android TV, Fire TV, Windows, Mac, iPhone and iPad.">
+<meta property="og:description" content="Live TV, Movies & Series for Android TV, Fire TV, Windows, Mac and Ubuntu.">
 <meta property="og:image" content="img/banner.jpg">
 </head>
 <body>
@@ -19,12 +19,16 @@
   <div class="wrap">
     <a class="brand" href="./"><img src="img/favicon.png" alt="">WygTV</a>
     <nav class="links">
+      <a href="#how">How it works</a>
+      <a href="#new">New</a>
       <a href="#features">Features</a>
       <a href="#screens">Screens</a>
       <a href="#download">Download</a>
       <a href="builds.html">Builds</a>
       <a href="#firetv">Fire TV</a>
+      <a href="#wygota">WygOTA</a>
       <a href="help.html">Help guide</a>
+      <a href="support.html">Support</a>
     </nav>
   </div>
 </header>
@@ -34,12 +38,13 @@
   <div class="wrap grid">
     <div>
       <div class="tagline">Live · Movies · Series</div>
-      <h1>Your TV, gathered in one royal-blue place.</h1>
-      <p class="lead">WygTV is a free player for Android TV, Fire TV, Android tablets, Windows, Ubuntu, Mac, iPhone and iPad. Bring your Xtream Codes login, an M3U playlist or an HDHomeRun antenna tuner, and get a full TV guide, a live preview menu, and a poster wall of movies and series with IMDb ratings. Built for the remote from the first button press, and just as easy with a tap on a tablet.</p>
+      <h1>Your TV, gathered in one cobalt-blue place.</h1>
+      <p class="lead">WygTV is a free player for Android TV, Fire TV, Android tablets, Windows, Mac and Ubuntu. Bring your own M3U playlist link, an Xtream Codes API login from a provider you subscribe to, or an HDHomeRun antenna tuner, and get a full TV guide, a Live TV screen with a live preview, and a poster wall of movies and series with IMDb ratings. Built for the remote from the first button press, and just as easy with a tap on a tablet.</p>
       <div class="ctas">
         <a class="btn primary" href="#download">⬇ Download WygTV</a>
         <a class="btn" href="help.html">☰ Read the help guide</a>
       </div>
+      <p class="player-only"><b>A player only.</b> WygTV comes with no channels, movies, series or playlists, and it doesn't sell, provide or recommend any. You add your own, and you are responsible for having the right to watch what they provide.</p>
     </div>
     <img class="banner" src="img/banner.jpg" alt="WygTV banner: a bronze gear with a glowing W on a royal blue background">
   </div>
@@ -49,9 +54,91 @@
 
 <section id="story">
   <div class="wrap">
-    <h2>How WygTV started</h2>
-    <div class="maker"><img src="img/wyglaf.png" alt="Wyglaf" width="140" height="158"><div><b>Made by Wyglaf</b><br><span>The person behind WygTV</span></div></div>
-    <p class="sub">WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a full IPTV player, so your Xtream Codes and M3U playlists sit right alongside your antenna channels in one place. It was first built for Android TVs and tablets, and it has since come to Windows, Mac, Ubuntu, iPhone and iPad as well.</p>
+    <h2 id="about-title">How WygTV started</h2>
+    <div class="maker"><img src="img/wyglaf.png" alt="Wyglaf" width="140" height="158"><div><b id="about-maker">Made by Wyglaf</b><br><span id="about-tagline">The person behind WygTV</span></div></div>
+    <p class="sub" id="about-story">WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. I also wanted better control of the TV guide and my channel favorites, and I couldn't find a player that worked that way on my Ubuntu desktop, so I built one and then brought it over to Google TV and Android. From there it grew into a media player for user-provided playlists, which sit right alongside your antenna channels in one place. WygTV is only a player, with a built-in over-the-air antenna tool for network-capable ATSC TV tuners; it doesn't come with any channels or media of its own. For people who only want antenna TV, there is WygOTA: the tuner part of WygTV on its own, in a smaller app focused on network antenna tuners and their TV guide, while WygTV goes further with more information on shows and movies. That information comes from public sites and describes the media in your own playlists. A future goal is to also show where else a show or movie can be watched on official services, and how: free with ads, to rent or buy, or with a subscription, so you can choose how to watch it. Further ahead, WygTV aims to help you find movies and shows to buy from official digital retailers, and to organize the media you own into a personal home library that WygTV can play. Today WygTV runs on Android TV, Google TV, Fire TV, Android tablets, Windows, macOS and Ubuntu.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How WygTV works</h2>
+    <p class="sub">WygTV is the player on your screen. It doesn't hold any channels or media itself: it plays from up to three kinds of sources that you connect, all in one place with one TV guide.</p>
+    <div class="how" role="img" aria-label="Diagram: WygTV on a phone, tablet, computer or TV box connects through your home Wi-Fi to three kinds of sources: an antenna TV tuner on your home network, media files stored on your home network, and internet streams you add with your own playlist link.">
+      <div class="how-device">
+        <div class="row" aria-hidden="true">
+          <svg width="26" height="44" viewBox="0 0 26 44"><rect x="2" y="2" width="22" height="40" rx="4"/><path d="M10 37h6"/></svg>
+          <svg width="40" height="52" viewBox="0 0 40 52"><rect x="2" y="2" width="36" height="48" rx="4"/><path d="M17 45h6"/></svg>
+          <svg width="66" height="44" viewBox="0 0 66 44"><rect x="9" y="2" width="48" height="32" rx="3"/><path d="M2 40h62l-4-6H6z"/></svg>
+          <svg width="70" height="50" viewBox="0 0 70 50"><rect x="2" y="2" width="66" height="38" rx="3"/><path d="M24 48h22M35 40v8"/></svg>
+        </div>
+        <h3>WygTV on your device</h3>
+        <p>Phone, tablet, computer (Windows, Mac or Linux) or TV box (Android TV, Google TV, Fire TV)</p>
+      </div>
+      <div class="how-link"></div>
+      <div class="how-net">
+        <svg viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="15" width="22" height="8" rx="2"/><path d="M7 15V9M19 15V9M6 19h2M10 19h2"/><path d="M9 6a6 6 0 0 1 8 0M6.5 3.5a10 10 0 0 1 13 0"/></svg>
+        Your home network <span>(Wi-Fi router)</span>
+      </div>
+      <div class="how-fan"></div>
+      <div class="how-src">
+        <div class="card">
+          <div class="head">
+            <svg class="ico-svg" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4v18M12 8l8 6 8-6M14 14l6 4 6-4"/><rect x="6" y="26" width="28" height="10" rx="2"/><path d="M11 31h2M16 31h2"/></svg>
+            <div><div class="tag">A · On your home network</div><h3>Antenna TV</h3></div>
+          </div>
+          <p>An antenna brings in free over-the-air channels. A network ATSC tuner, such as an HDHomeRun, connects that antenna to your home network.</p>
+          <p style="margin-top:8px">WygTV finds the tuner by itself and shows its channels with a TV guide under 📡 in the side menu.</p>
+          <div class="eg"><span>Channel 2.1</span><span>Channel 4.1</span><span>Channel 7.1</span><span>…</span></div>
+        </div>
+        <div class="card">
+          <div class="head">
+            <svg class="ico-svg" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="4" width="24" height="32" rx="3"/><path d="M8 15h24M8 26h24M13 9.5h6M13 20.5h6M13 31h6"/><circle cx="27" cy="9.5" r="1"/><circle cx="27" cy="20.5" r="1"/><circle cx="27" cy="31" r="1"/></svg>
+            <div><div class="tag">B · On your home network</div><h3>Your own media</h3></div>
+          </div>
+          <p>Movies, shows and recordings you keep on a computer or a network drive (NAS) at home.</p>
+          <p style="margin-top:8px">List them in a playlist and WygTV plays them, with posters and details for movies and series.</p>
+          <div class="eg"><span>Movie A.mkv</span><span>Movie B.mp4</span><span>Series C</span><span>Home videos</span></div>
+        </div>
+        <div class="card via-net">
+          <div class="head">
+            <svg class="ico-svg" viewBox="0 0 40 40" aria-hidden="true" style="stroke:#a9bbff"><circle cx="20" cy="20" r="15"/><path d="M5 20h30M20 5c-5 4-7 9-7 15s2 11 7 15M20 5c5 4 7 9 7 15s-2 11-7 15"/></svg>
+            <div><div class="tag">C · Over the internet</div><h3>Streams you add</h3></div>
+          </div>
+          <p>Live channels, movies or series from a service you have the right to watch, added with a playlist link that you provide.</p>
+          <p style="margin-top:8px">They sit right alongside your antenna channels, in the same menus and TV guide.</p>
+          <div class="eg"><span>Stream 1</span><span>Stream 2</span><span>Stream 3</span><span>…</span></div>
+        </div>
+      </div>
+    </div>
+    <ol class="steps how-steps">
+      <li><b>Install WygTV</b> on the device you watch on: a phone, tablet, computer or TV box (see <a href="#download">Download</a>).</li>
+      <li><b>Connect your sources.</b> Antenna tuners on your Wi-Fi are found automatically; add playlists for your home media or for streams you're entitled to watch.</li>
+      <li><b>Watch everything in one place.</b> Live TV, the TV guide, Movies and Series show all your sources together, with your favorites and channel groups.</li>
+    </ol>
+    <p class="sub" style="margin-top:10px">WygTV includes no channels or media of its own. Details on adding each source are in the <a href="help.html#setup">help guide</a>.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section id="new">
+  <div class="wrap">
+    <h2>New in WygTV</h2>
+    <p class="sub">The latest update brings a new look and a smoother player. Already installed? Settings → Manage app → Check for updates.</p>
+    <ul class="soon done">
+      <li><b>Floating metal plates.</b> Menus, buttons and rows are square brushed-metal plates with a soft shadow, in six theme colours. Cobalt metal is the new default</li>
+      <li><b>Live TV split in half.</b> Menu on the left, a 16:9 live preview and the guide on the right; channel names take a third of each guide row</li>
+      <li><b>Player options bar.</b> A quick OK (or ▼) opens a row of buttons along the bottom: Pause, Channels, TV guide, Favorite, Subtitles, Audio, Picture and more. Hold OK for channel options</li>
+      <li><b>Subtitles that work.</b> Free online subtitle search with no key, Live TV captions on CC1, CC3 and digital 708, and CC turns on instantly. All subtitle settings have their own 💬 Subtitles page in Settings</li>
+      <li><b>More room on every screen.</b> The side menu hides until you press ◀ at the left edge or Back, and reopens where you left it</li>
+      <li><b>Search Playlists button</b> on movie and series details: WygTV looks in your playlists only when you ask</li>
+      <li><b>TV Guide tile</b> on the classic Home for every kind of playlist, Xtream included</li>
+      <li><b>Select Active Playlists</b> is the new name for turning playlists on or off</li>
+      <li><b>Simpler:</b> the Glass effect and picture-in-picture are gone. The in-app mini player stays</li>
+    </ul>
   </div>
 </section>
 
@@ -62,24 +149,24 @@
     <h2>What WygTV can do</h2>
     <p class="sub">Everything below is in the app today. Details on every screen and setting are in the <a href="help.html">help guide</a>.</p>
     <div class="cards">
-      <div class="card"><div class="ico">☰</div><h3>Every kind of playlist</h3>
-        <ul><li>Xtream Codes logins (Live TV, Movies, Series and the provider's guide)</li><li>M3U / M3U8 links, grouped the way the playlist groups them</li><li>Paste a full <code>get.php</code> link and WygTV fills in the login</li><li>Keep as many playlists as you like and switch any time</li><li>Playlists and TV guides update by themselves: at start-up or every 6, 12 or 24 hours, with the last update time shown</li></ul></div>
+      <div class="card"><div class="ico">☰</div><h3>Your own playlist</h3>
+        <ul><li>Located on your PC or home network</li><li>Play Live TV, Movies and Series, with a TV guide</li><li>M3U / M3U8 links</li><li>Keep as many playlists as you like and switch any time</li><li>Playlists and TV guides update automatically at start-up or every 6, 12 or 24 hours; the last update time is shown and changes are picked up on the next update</li></ul></div>
       <div class="card"><div class="ico">📡</div><h3>Free antenna TV</h3>
-        <ul><li>HDHomeRun tuners found on your network automatically</li><li>Each tuner has its own 📡 entry on the side menu, on Home and in the TV Guide</li><li>Free program guide from the tuner, or your own XMLTV link</li><li>AirTV boxes too: a button opens the free Sling TV app, where AirTV channels play</li></ul></div>
+        <ul><li>HDHomeRun tuners found on your network automatically</li><li>Each tuner has its own 📡 entry on the side menu, on Home and in the TV Guide</li><li>Free program guide from the tuner, or your own XMLTV link</li></ul></div>
       <div class="card"><div class="ico">▣</div><h3>Live TV with a live preview</h3>
-        <ul><li>Menu on the left: Favorites, Search, your channel groups, then your playlists; OK on a playlist opens its categories right under it</li><li>Preview window and a 90-minute guide on the right follow what you highlight</li><li>The menu shrinks to icons while you browse the guide, and ◀ or Back takes you right back to where you were</li><li>OK plays full screen, hold OK for options</li><li>On a tablet: tap a channel name to preview it, tap a show to watch it</li></ul></div>
+        <ul><li>Screen split in half: menu on the left with Favorites, Search, your channel groups, then your playlists; OK on a playlist opens its categories right under it</li><li>A 16:9 live preview and a 90-minute guide on the right follow what you highlight</li><li>The menu shrinks to icons while you browse the guide, and ◀ or Back takes you right back to where you were</li><li>OK plays full screen, hold OK for options</li><li>On a tablet: tap a channel name to preview it, tap a show to watch it</li></ul></div>
       <div class="card"><div class="ico">▦</div><h3>Full TV guide</h3>
-        <ul><li>Classic time grid with channel logos and a live preview</li><li>Show all channels, Favorites, a category, your groups or Antenna TV</li><li>Extra XMLTV guides fill in channels your provider leaves blank, including free guides for 13 countries</li></ul></div>
+        <ul><li>Classic time grid with channel logos and a live preview</li><li>On Home and in the side menu for every playlist type</li><li>Show all channels, Favorites, a category, your groups or Antenna TV</li><li>Extra XMLTV guides fill in channels your provider leaves blank, including free guides for 13 countries</li></ul></div>
       <div class="card"><div class="ico">▶</div><h3>Movies & Series</h3>
         <ul><li>Poster wall with categories down the left</li><li>Details page with plot, cast, IMDb, Rotten Tomatoes and Metacritic ratings</li><li>Series remember where you stopped, episode by episode</li><li>My List, and a Search bar at the top that covers the whole library</li></ul></div>
       <div class="card"><div class="ico">★</div><h3>Make it yours</h3>
-        <ul><li>Favorites from every playlist in one place</li><li>Your own channel groups (e.g. "Sports") mixing channels from any playlist</li><li>Hide categories and channels you never watch</li><li>Recently watched, and start-up on your last channel</li></ul></div>
+        <ul><li>Favorites from every playlist in one place</li><li>Your own channel groups (e.g. "Sports") mixing channels from any playlist</li><li>Hide categories and channels you never watch</li><li>Recently watched, and start-up on your last channel</li><li>Select Active Playlists turns whole playlists on or off</li></ul></div>
       <div class="card"><div class="ico">🎮</div><h3>Made for the remote</h3>
-        <ul><li>CH+ / CH− and Up/Down change channel</li><li>Number keys jump straight to a channel</li><li>Info banner with what's on now and next, Last channel, Guide key</li><li>Menus wrap around top to bottom</li></ul></div>
+        <ul><li>CH+ / CH− and Up/Down change channel</li><li>Number keys jump straight to a channel</li><li>Quick OK opens the options bar along the bottom; hold OK for channel options</li><li>Info banner with what's on now and next, Last channel, Guide key</li><li>Side menu hides until you need it; menus wrap around top to bottom</li></ul></div>
       <div class="card"><div class="ico">⚙</div><h3>A steady player</h3>
-        <ul><li>Reconnects by itself when a stream drops</li><li>Buffer and video decoder settings for shaky streams or boxes</li><li>MPEG-TS or HLS for live channels</li><li>Subtitles and closed captions</li></ul></div>
+        <ul><li>Reconnects by itself when a stream drops</li><li>Buffer and video decoder settings for shaky streams or boxes</li><li>MPEG-TS or HLS for live channels</li><li>Subtitles and closed captions (CC1, CC3 and 708), plus free online subtitle search for movies and episodes</li><li>Fit, Zoom or Stretch the picture, pick the audio track, or keep watching in the mini player</li></ul></div>
       <div class="card"><div class="ico">◐</div><h3>Themes, backup & updates</h3>
-        <ul><li>Royal blue & bronze, Steampunk, Teal, Emerald, Mahogany, Black & gold, plus a see-through Glass effect</li><li>"Live TV only" mode for a simple cable-box feel</li><li>Back up and restore everything to a file</li><li>Checks for new versions and installs them over itself; big lists load in pieces so it stays steady on small TV boxes</li><li>Want new changes first? Try the <a href="builds.html">WygTV Beta</a></li></ul></div>
+        <ul><li>Cobalt metal, Steampunk, Teal, Emerald, Mahogany and Gunmetal themes, with menus as floating brushed-metal plates</li><li>"Live TV only" mode for a simple cable-box feel</li><li>Back up and restore everything to a file</li><li>Checks for new versions and installs them over itself; big lists load in pieces so it stays steady on small TV boxes</li><li>Want new changes first? Try the <a href="builds.html">WygTV Beta</a></li></ul></div>
     </div>
   </div>
 </section>
@@ -89,99 +176,30 @@
 <section id="screens">
   <div class="wrap">
     <h2>A look inside</h2>
-    <p class="sub">Drawings of the main screens in the default royal blue & bronze theme.</p>
-    <div class="mock-grid">
-      <figure style="margin:0">
-        <div class="tv"><div class="screen">
-          <div class="m-home">
-            <div class="m-brand">WygTV</div>
-            <div class="m-row">
-              <div class="m-tile focus"><b>▣</b>Live TV</div>
-              <div class="m-tile"><b>▦</b>TV Guide</div>
-              <div class="m-tile"><b>▶</b>Movies</div>
-              <div class="m-tile"><b>▤</b>Series</div>
-            </div>
-            <div class="m-row">
-              <div class="m-tile sm"><b>↺</b>Recent</div>
-              <div class="m-tile sm"><b>★</b>Favorites</div>
-              <div class="m-tile sm"><b>📡</b>Antenna TV</div>
-            </div>
-          </div>
-        </div></div>
-        <figcaption class="mock-caption">Home: the big four, then Recent, Favorites and your antenna tuners</figcaption>
+    <p class="sub">The new look: every menu, button and row is a square-cut, brushed-metal plate that floats over the background, in the default <b>Cobalt metal</b> theme.</p>
+    <figure class="shot wide">
+      <img src="img/screens/live-tv.jpg" alt="Live TV: category menu on the left half, a 16:9 live preview and guide rows on the right half" loading="lazy" width="1600" height="900">
+      <figcaption>Live TV: menu on the left half; a 16:9 live preview and the guide on the right half follow what you highlight</figcaption>
+    </figure>
+    <div class="shot-grid">
+      <figure class="shot">
+        <img src="img/screens/player-live.jpg" alt="Live player with the options bar along the bottom" loading="lazy" width="1600" height="900">
+        <figcaption>Watching live: a quick OK (or ▼) opens the options bar along the bottom</figcaption>
       </figure>
-      <figure style="margin:0">
-        <div class="tv"><div class="screen plain">
-          <div class="m-live">
-            <div class="m-menu">
-              <div class="m-item">← Home</div>
-              <div class="m-item focus">★ Favorites</div>
-              <div class="m-item">⌕ Search</div>
-              <div class="m-item">◆ Sports</div>
-              <div class="m-item">▼ Living room  ●</div>
-              <div class="m-item" style="margin-left:1em">All categories</div>
-              <div class="m-item" style="margin-left:1em">› News</div>
-              <div class="m-item">▶ Free channels</div>
-            </div>
-            <div class="m-right">
-              <div class="m-preview"><span>▶ Preview · Channel 4.1</span></div>
-              <div class="m-rows">
-                <div class="m-time"><span></span><span>8:00</span><span>8:30</span><span>9:00</span></div>
-                <div class="m-ch focus"><div>4.1 NBC</div><div>Evening News</div><div>Quiz Night</div><div>Late</div></div>
-                <div class="m-ch"><div>7.1 ABC</div><div>Local Weather</div><div>Drama Hour</div><div>…</div></div>
-                <div class="m-ch"><div>Sports 1</div><div>Live: Football</div><div>Post-game</div><div>…</div></div>
-                <div class="m-ch"><div>News 24</div><div>World Report</div><div>Business</div><div>…</div></div>
-              </div>
-            </div>
-          </div>
-        </div></div>
-        <figcaption class="mock-caption">Live TV: menu on the left with a playlist's categories open under it, live preview and guide on the right</figcaption>
-      </figure>
-      <figure style="margin:0">
-        <div class="tv"><div class="screen plain">
-          <div class="m-guide">
-            <div class="m-head">TV GUIDE <span>☰ Showing: All channels</span><span>⌕ Search</span></div>
-            <div class="m-time" style="grid-template-columns:8em 1fr 1fr 1fr 1fr"><span></span><span>8:00</span><span>8:30</span><span>9:00</span><span>9:30</span></div>
-            <div class="m-ch" style="grid-template-columns:8em 2fr 1fr 1fr"><div>☆ 2.1 CBS</div><div>Morning Show</div><div>Cooking</div><div>Talk</div></div>
-            <div class="m-ch focus" style="grid-template-columns:8em 1fr 2fr 1fr"><div>★ 4.1 NBC</div><div>Evening News</div><div>Quiz Night</div><div>Late</div></div>
-            <div class="m-ch" style="grid-template-columns:8em 1fr 1fr 2fr"><div>☆ 5.1 FOX</div><div>Sitcom</div><div>Sitcom</div><div>Movie: The Voyage</div></div>
-            <div class="m-ch" style="grid-template-columns:8em 3fr 1fr"><div>☆ 7.1 ABC</div><div>Local Weather & Traffic</div><div>Drama</div></div>
-            <div class="m-ch" style="grid-template-columns:8em 2fr 2fr"><div>☆ Sports 1</div><div>Live: Football</div><div>Post-game</div></div>
-            <div class="m-ch" style="grid-template-columns:8em 1fr 1fr 1fr 1fr"><div>☆ News 24</div><div>World</div><div>Business</div><div>Weather</div><div>World</div></div>
-          </div>
-        </div></div>
-        <figcaption class="mock-caption">TV Guide: time grid with favorite stars and a channel filter</figcaption>
-      </figure>
-      <figure style="margin:0">
-        <div class="tv"><div class="screen plain">
-          <div class="m-vod">
-            <div class="m-menu">
-              <div class="m-item">← Home</div>
-              <div class="m-item">⌕ Search</div>
-              <div class="m-item">☰ My List</div>
-              <div class="m-item focus">Action</div>
-              <div class="m-item">Comedy</div>
-              <div class="m-item">Family</div>
-              <div class="m-item">Sci-fi</div>
-            </div>
-            <div class="m-posters">
-              <div class="m-info"><b>The Voyage (2024)</b>2 h 4 min · Adventure · IMDb 7.8 · Rotten Tomatoes 91%</div>
-              <div class="m-poster focus" style="background:linear-gradient(160deg,#e6b070,#6b3a14)"></div>
-              <div class="m-poster" style="background:linear-gradient(160deg,#2d52c4,#0a1640)"></div>
-              <div class="m-poster" style="background:linear-gradient(160deg,#8a6a3a,#140b06)"></div>
-              <div class="m-poster" style="background:linear-gradient(160deg,#4c9bff,#1c3f78)"></div>
-              <div class="m-poster" style="background:linear-gradient(160deg,#cd7f32,#23408f)"></div>
-              <div class="m-poster" style="background:linear-gradient(160deg,#1a3480,#060c24)"></div>
-              <div class="m-poster" style="background:linear-gradient(160deg,#f0c080,#a8743a)"></div>
-              <div class="m-poster" style="background:linear-gradient(160deg,#3f5f92,#070d1c)"></div>
-              <div class="m-poster" style="background:linear-gradient(160deg,#d9a060,#3a2414)"></div>
-              <div class="m-poster" style="background:linear-gradient(160deg,#2f5fb0,#142a4e)"></div>
-            </div>
-          </div>
-        </div></div>
-        <figcaption class="mock-caption">Movies & Series: categories, poster wall and ratings at a glance</figcaption>
+      <figure class="shot">
+        <img src="img/screens/player-movie.jpg" alt="Movie player options bar with time played and time left" loading="lazy" width="1600" height="900">
+        <figcaption>Movies and episodes: skip, start over, next episode, subtitles, audio and picture size</figcaption>
       </figure>
     </div>
+    <figure class="shot wide" style="margin-top:28px">
+      <img src="img/screens/settings.jpg" alt="Settings with the group column on the left and Select Active Playlists" loading="lazy" width="1600" height="900">
+      <figcaption>Settings: groups on the left, the page beside them. Select Active Playlists picks which playlists are on</figcaption>
+    </figure>
+    <h3 class="shot-head">Six metal themes</h3>
+    <p class="sub">Gunmetal &amp; gold (default), Cobalt metal, Steampunk (copper &amp; brass), Teal metal, Emerald metal and Mahogany metal. Settings → Appearance → Theme switches right away.</p>
+    <figure class="shot wide">
+      <img src="img/screens/themes.jpg" alt="The Settings screen in all six themes" loading="lazy" width="1600" height="1350">
+    </figure>
   </div>
 </section>
 
@@ -190,14 +208,14 @@
 <section id="download">
   <div class="wrap">
     <h2>Download</h2>
-    <p class="sub">Free. Each link always points at the newest build, so it never goes stale. Once installed, WygTV updates itself (Settings → Manage app → Check for updates). Every file and its address is listed on the <a href="builds.html">Builds page</a>.</p>
+    <p class="sub">Free. Each link always points at the newest build, so it never goes stale. Once installed, WygTV updates itself (Settings → Manage app → Check for updates). The Google Play version is updated by Google Play instead. Every file and its address is listed on the <a href="builds.html">Builds page</a>.</p>
     <div class="downloads">
       <div class="dl">
         <h3>📺 Android TV, Fire TV &amp; tablets</h3>
         <p>For Google TV, Android TV boxes, NVIDIA Shield, Fire TV Stick and Fire TV Cube, and Android tablets.</p>
         <p style="font-size:14px"><span id="android-ver">Newest released version</span> · <a href="builds.html#whatsnew">What's new</a> · <a href="builds.html">Try the beta</a></p>
         <div class="btns"><a class="btn primary" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/latest/download/wygtv.apk">⬇ wygtv.apk</a></div>
-        <p style="margin-top:14px;font-size:14px">Direct link:<br><code style="word-break:break-all">https://github.com/wyglaf01/WygTV-AndroidTV/releases/latest/download/wygtv.apk</code></p>
+        <p style="margin-top:14px;font-size:14px">Downloader code: <kbd>6335875</kbd><br>Direct link:<br><code style="word-break:break-all">https://github.com/wyglaf01/WygTV-AndroidTV/releases/latest/download/wygtv.apk</code></p>
       </div>
       <div class="dl">
         <h3>🖥 Windows</h3>
@@ -209,6 +227,15 @@
         <p style="margin-top:14px;font-size:14px">If Windows says "Windows protected your PC", click <b>More info → Run anyway</b>. (The app isn't code-signed yet.)</p>
       </div>
       <div class="dl">
+        <h3>🍎 Mac</h3>
+        <p>WygTV-Mac: the desktop app for macOS 11 and newer. Pick the one that matches your Mac (Apple menu → About This Mac).</p>
+        <div class="btns">
+          <a class="btn primary" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygdesktop-latest/WygTV-Mac-AppleSilicon.dmg">⬇ Apple Silicon (M1 and newer)</a>
+          <a class="btn" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygdesktop-latest/WygTV-Mac-Intel.dmg">⬇ Intel Mac</a>
+        </div>
+        <p style="margin-top:14px;font-size:14px">Open the .dmg and drag WygTV-Mac to Applications. The app isn't notarized by Apple yet, so the first time, right-click it and choose <b>Open</b>. On newer macOS, if it still won't open, go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p>
+      </div>
+      <div class="dl">
         <h3>🐧 Ubuntu / Linux</h3>
         <p>WygDesktop for Ubuntu 22.04 and newer.</p>
         <div class="btns">
@@ -216,24 +243,6 @@
           <a class="btn" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygdesktop-latest/WygDesktop-linux.AppImage">⬇ AppImage</a>
         </div>
         <p style="margin-top:14px;font-size:14px">Install with <code>sudo apt install ./WygDesktop-linux.deb</code>, or make the AppImage executable and run it.</p>
-      </div>
-      <div class="dl">
-        <h3>🍎 Mac</h3>
-        <p>WygTV-Mac for macOS 11 Big Sur and newer.</p>
-        <div class="btns">
-          <a class="btn primary" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygdesktop-latest/WygTV-Mac-AppleSilicon.dmg">⬇ Apple Silicon (M1 and newer)</a>
-          <a class="btn" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygdesktop-latest/WygTV-Mac-Intel.dmg">⬇ Intel Mac</a>
-        </div>
-        <p style="margin-top:14px;font-size:14px">Open the .dmg and drag WygTV-Mac into Applications. It isn't signed by Apple yet, so the first time macOS blocks it: click <b>Done</b>, then <b>System Settings → Privacy &amp; Security → Open Anyway</b>.</p>
-      </div>
-      <div class="dl">
-        <h3>📱 iPhone &amp; iPad</h3>
-        <p>WygTV-iOS for iOS and iPadOS 15 and newer, installed with AltStore.</p>
-        <div class="btns">
-          <a class="btn primary" href="altstore://source?url=https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygtv-ios-latest/altstore-source.json">＋ Add to AltStore</a>
-          <a class="btn" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygtv-ios-latest/WygTV-iOS.ipa">⬇ .ipa file</a>
-        </div>
-        <p style="margin-top:14px;font-size:14px">It isn't on the App Store. Install <a href="https://altstore.io">AltStore</a> first, then tap <b>Add to AltStore</b> on your iPhone or iPad (or in AltStore: <b>Browse → Sources → +</b> and paste <code>https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygtv-ios-latest/altstore-source.json</code>) and install WygTV-iOS. AltStore re-signs it every 7 days and brings new builds as updates.</p>
       </div>
     </div>
   </div>
@@ -247,9 +256,7 @@
       <ol class="steps">
         <li><b>Install Downloader.</b> On the Fire TV home screen choose <span class="path">Find → Search</span>, type <b>Downloader</b>, and install the orange app.</li>
         <li><b>Allow it to install apps.</b> Go to <span class="path">Settings → My Fire TV → Developer options → Install unknown apps</span> and turn <b>Downloader</b> on.<br><small style="color:var(--dim)">No Developer options? Open <span class="path">Settings → My Fire TV → About</span> and press OK on your device name 7 times.</small></li>
-        <li><b>Enter the address.</b> Open Downloader and in the URL box type
-          <span id="dl-code-wrap" hidden>the code <kbd id="dl-code"></kbd>, or </span>
-          <code style="word-break:break-all">https://github.com/wyglaf01/WygTV-AndroidTV/releases/latest/download/wygtv.apk</code>, then press <b>Go</b>.</li>
+        <li><b>Enter the code.</b> Open Downloader and in the URL box type the Downloader code <kbd id="dl-code">6335875</kbd>, then press <b>Go</b>.<br><small style="color:var(--dim)">Or type the whole address instead: <code style="word-break:break-all">https://github.com/wyglaf01/WygTV-AndroidTV/releases/latest/download/wygtv.apk</code></small></li>
         <li><b>Install.</b> When the download finishes, choose <b>Install</b>, then <b>Done</b>. Downloader offers to delete the file afterwards: say <b>Delete</b> to save space.</li>
         <li><b>Open WygTV</b> from <span class="path">Your Apps &amp; Games</span> (or hold Home → Apps) and follow the <a href="help.html#setup">first-time setup</a>.</li>
       </ol>
@@ -260,19 +267,74 @@
 
 <div class="divider"></div>
 
+<section id="wygota">
+  <div class="wrap">
+    <h2><img src="img/wygota-icon.png" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">WygOTA: antenna TV only</h2>
+    <p class="sub">WygOTA is the antenna tuner part of WygTV on its own: a smaller app for free over-the-air TV from an HDHomeRun network tuner, with the channel list and TV guide built from your tuner. No playlists, movies or series.</p>
+    <p class="sub"><b>What you need:</b> an HDHomeRun or comparable network TV tuner, connected to an antenna and installed and working on your home network. WygOTA has no channels without one.</p>
+    <p class="sub">It isn't in an app store yet, so on Android you install it yourself ("sideload") from the link below. It works on Fire TV Stick and Fire TV Cube, Google TV and Android TV boxes, NVIDIA Shield, and Android tablets and phones.</p>
+    <div class="downloads">
+      <div class="dl">
+        <h3>📡 WygOTA for Android</h3>
+        <p>One app for TVs, TV sticks, tablets and phones.</p>
+        <p style="font-size:14px"><span id="ota-ver">Newest build</span></p>
+        <div class="btns"><a class="btn primary" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota.apk">⬇ wygota.apk</a></div>
+        <p style="margin-top:14px;font-size:14px">Downloader code: <kbd>2360990</kbd><br>Direct link:<br><code style="word-break:break-all">https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota.apk</code></p>
+      </div>
+      <div class="dl">
+        <h3>🐧 WygOTA for Ubuntu</h3>
+        <p>The same antenna app for Ubuntu 22.04 and newer.</p>
+        <div class="btns"><a class="btn primary" href="https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota_amd64.deb">⬇ .deb package</a></div>
+        <p style="margin-top:14px;font-size:14px">Install with <code>sudo apt install ./wygota_amd64.deb</code>.</p>
+      </div>
+    </div>
+
+    <div class="downloads" style="margin-top:22px">
+      <div class="dl" style="border-style:solid">
+        <h3>🔥 Fire TV Stick &amp; Fire TV Cube</h3>
+        <ol class="steps">
+          <li><b>Install Downloader.</b> On the home screen choose <span class="path">Find → Search</span>, type <b>Downloader</b>, and install the orange app by AFTVnews.</li>
+          <li><b>Allow it to install apps.</b> Go to <span class="path">Settings → My Fire TV → Developer options → Install unknown apps</span> and turn <b>Downloader</b> on.<br><small style="color:var(--dim)">No Developer options? Open <span class="path">Settings → My Fire TV → About</span> and press OK on your device name 7 times.</small></li>
+          <li><b>Enter the code.</b> Open Downloader, type <kbd>2360990</kbd> in the URL box and press <b>Go</b>.</li>
+          <li><b>Install.</b> When the download finishes, choose <b>Install</b>, then <b>Open</b>. Downloader offers to delete the file afterwards: say <b>Delete</b> to save space.</li>
+        </ol>
+      </div>
+      <div class="dl" style="border-style:solid">
+        <h3>📺 Google TV &amp; Android TV boxes</h3>
+        <ol class="steps">
+          <li><b>Install Downloader</b> from the Google Play Store on the TV (search for <b>Downloader by AFTVnews</b>).</li>
+          <li><b>Allow it to install apps.</b> Go to <span class="path">Settings → Apps → Security &amp; restrictions → Unknown sources</span> and turn <b>Downloader</b> on. On Google TV, first turn on Developer options: <span class="path">Settings → System → About</span>, then press OK on <b>Android TV OS build</b> 7 times.</li>
+          <li><b>Enter the code.</b> Open Downloader, type <kbd>2360990</kbd> and press <b>Go</b>.</li>
+          <li><b>Install</b>, then open WygOTA from your apps.</li>
+        </ol>
+      </div>
+      <div class="dl" style="border-style:solid">
+        <h3>📱 Android tablets &amp; phones</h3>
+        <ol class="steps">
+          <li><b>Open the link</b> on the tablet or phone: tap the <b>⬇ wygota.apk</b> button above in Chrome (or install Downloader from the Play Store and enter <kbd>2360990</kbd>).</li>
+          <li><b>Open the downloaded file</b> from the notification or the Files app.</li>
+          <li><b>Allow the install.</b> If Android asks, tap <b>Settings</b> and turn on <span class="path">Allow from this source</span> for Chrome (or Downloader), then go back.</li>
+          <li><b>Install</b>, then <b>Open</b>. If Play Protect asks, choose <b>Install anyway</b>.</li>
+        </ol>
+      </div>
+    </div>
+
+    <p class="sub" style="margin-top:18px"><b>Updates:</b> you only sideload once. After that WygOTA updates itself: <span class="path">Settings → Manage app → Check for updates</span>.</p>
+    <p class="sub"><b>Already have an older WygOTA?</b> Copies installed before late November 2026 came from an earlier build and can't update to this one (Android says "App not installed"). Uninstall the old WygOTA first, then install with the steps above. Uninstalling removes the old copy's favorites and settings, so you'll pick your tuner and favorites again.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
 <section id="soon">
   <div class="wrap">
     <h2>Coming soon</h2>
     <p class="sub">Being built and tested now. They'll arrive through the in-app updater.</p>
     <ul class="soon">
-      <li><b>Play next episode</b> straight from the player</li>
+      <li><b>Where to watch</b>: for a show or movie, see which official services offer it in your country and how: <b>free</b> (with ads), <b>rent</b>, <b>buy</b> or <b>subscription</b>. The list comes from TMDb's watch-provider data (powered by JustWatch), so you can choose how to watch</li>
+      <li><b>Your own library</b>: find where to buy movies and shows from official digital retailers, and organize the media you own into a personal home library that WygTV can play</li>
       <li><b>Master Search</b> grouped into Live TV, Movies and Series</li>
-      <li><b>Manage categories</b> and hide/show channels with tick lists in Settings</li>
-      <li><b>Live preview timing</b>: quick, 5/10/15 seconds, or OK only</li>
-      <li><b>Side menu shortcuts</b> to TV Guide, Favorites and each tuner</li>
-      <li><b>Movies/Series grouped by playlist</b> with collapsible headings</li>
-      <li><b>Playlist source</b> shown in the player and TV guide info</li>
-      <li><b>WygOTA</b>: a dedicated antenna TV app</li>
+      <li><b>iPhone and iPad edition</b>, planned to include only features and capabilities permitted by Apple</li>
     </ul>
   </div>
 </section>
@@ -280,16 +342,17 @@
 
 <footer>
   <div class="wrap">
-    <span>WygTV · free for Android TV, Fire TV, Windows, Ubuntu, Mac, iPhone and iPad</span>
-    <span><a href="help.html">Help guide</a> · <a href="builds.html">Builds</a> · <a href="privacy.html">Privacy</a> · <a href="https://github.com/wyglaf01/WygTV-AndroidTV">Source on GitHub</a> · <a href="https://github.com/wyglaf01/WygTV-AndroidTV/releases">All releases</a></span>
-    <span>WygTV plays the content you bring. It doesn't come with any channels or subscriptions.</span>
+    <span>WygTV · free for Android TV, Fire TV, Windows, Mac and Ubuntu</span>
+    <span><a href="help.html">Help guide</a> · <a href="builds.html">Builds</a> · <a href="support.html">Support</a> · <a href="privacy.html">Privacy</a> · <a href="privacy-wygota.html">WygOTA privacy</a> · <a href="https://github.com/wyglaf01/WygTV-AndroidTV">Source on GitHub</a> · <a href="https://github.com/wyglaf01/WygTV-AndroidTV/releases">All releases</a></span>
+    <span>WygTV is a player only. It includes no channels, movies, series or playlists, and doesn't sell, provide or recommend any. Not affiliated with any TV provider.</span>
+    <span class="credit"><a href="https://www.themoviedb.org/" rel="noopener"><img src="img/tmdb.svg" alt="TMDB" width="92" height="12"></a> This product uses the TMDB API but is not endorsed or certified by TMDB. Where to watch information is provided by <a href="https://www.justwatch.com/" rel="noopener">JustWatch</a>.</span>
   </div>
 </footer>
 
 <script>
-  // Downloader short code for Fire TV. Make one at https://aftv.news (paste the wygtv.apk link),
-  // then put the number here, e.g. "1234567". Leave empty to show only the full link.
-  var DOWNLOADER_CODE = "";
+  // Downloader short code for Fire TV / Android TV (made at https://aftv.news, points to the wygtv.apk link).
+  // The code is also written into the install steps above; change both if it ever changes.
+  var DOWNLOADER_CODE = "6335875";
   // Show the released Android version number (newest non-beta WygTV release).
   fetch("https://api.github.com/repos/wyglaf01/WygTV-AndroidTV/releases/latest")
     .then(function (r) { return r.ok ? r.json() : null; })
@@ -297,12 +360,27 @@
       var v = rel && (rel.name || "").match(/\d+\.\d+\.\d+/);
       if (v) document.getElementById("android-ver").textContent = "Version " + v[0] + ", released " + new Date(rel.published_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
     }).catch(function () {});
-  if (DOWNLOADER_CODE) {
-    document.getElementById("dl-code").textContent = DOWNLOADER_CODE;
-    document.getElementById("dl-code-wrap").hidden = false;
-  }
+  if (DOWNLOADER_CODE) document.getElementById("dl-code").textContent = DOWNLOADER_CODE;
+  // Show the newest WygOTA build number and date.
+  fetch("https://api.github.com/repos/wyglaf01/WygTV-AndroidTV/releases/tags/wygota-latest")
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel) return;
+      var v = (rel.name || "").match(/\d+(\.\d+)+/);
+      var apk = (rel.assets || []).filter(function (a) { return a.name === "wygota.apk"; })[0];
+      var when = new Date((apk && apk.updated_at) || rel.published_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+      document.getElementById("ota-ver").textContent = (v ? "Version " + v[0] + ", " : "") + "built " + when;
+    }).catch(function () {});
 </script>
 <!-- Buy Me a Coffee button (bottom right) -->
+<script>
+  // How WygTV started: docs/about.json is the one place to edit it (the apps' About reads it too).
+  fetch("about.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (a) {
+    [["about-title", a.title], ["about-maker", a.maker], ["about-tagline", a.tagline], ["about-story", a.story]].forEach(function (x) {
+      var el = document.getElementById(x[0]); if (el && x[1]) el.textContent = x[1];
+    });
+  }).catch(function () {});
+</script>
 <script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="wyglaf" data-description="Support me on Buy me a coffee!" data-message="" data-color="#5F7FFF" data-position="Right" data-x_margin="18" data-y_margin="18"></script>
 </body>
 </html>

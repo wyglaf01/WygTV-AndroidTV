@@ -21,7 +21,7 @@ final class GuideOptions {
     static void show(MainActivity a, JSONObject ch, Changed changed) { show(a, ch, null, changed); }
 
     // What each item does.
-    private static final int RESTART = 0, FAV = 1, ADD = 3, NEW = 4, REMOVE = 5, CLOSE = 6;
+    private static final int RESTART = 0, FAV = 1, ADD = 3, NEW = 4, REMOVE = 5, CLOSE = 6, EDIT = 7;
 
     /** group: a channel group (◆) the list is showing, which adds "Remove from" it; null otherwise. */
     static android.app.AlertDialog show(MainActivity a, JSONObject ch, String group, Changed changed) {
@@ -54,6 +54,7 @@ final class GuideOptions {
         items.add("◆  Add to channel group…"); acts.add(ADD);
         items.add("＋  New channel group…"); acts.add(NEW);
         if (group != null) { items.add("✕  Remove from \"" + VirtualCategories.name(a, group) + "\""); acts.add(REMOVE); }
+        if (group != null) { items.add("☰  Add / remove channels in \"" + VirtualCategories.name(a, group) + "\""); acts.add(EDIT); }
         items.add("Close"); acts.add(CLOSE);
         final String[] labels = items.toArray(new String[0]);
         android.app.AlertDialog dlg = new Dialogs.Builder(a).setTitle(title)
@@ -69,15 +70,24 @@ final class GuideOptions {
                         VirtualCategories.addDialog(a, ch);
                     } else if (w == NEW) {
                         VirtualCategories.addToNew(a, ch);
+                    } else if (w == EDIT && group != null) {
+                        // Shows the group again with its new channels, in whichever guide this was.
+                        VirtualCategories.editChannels(a, group, () -> reshow(a, group));
                     } else if (w == REMOVE && group != null) {
                         VirtualCategories.removeFrom(a, group, pid.isEmpty() ? a.library.activeId() : pid, sid);
-                        a.loadItems(group);
+                        reshow(a, group);
                     }
                 }).show();
         return dlg;
     }
 
-    /** True when this channel is hidden in its own playlist. Guides show such a row dimmed until the list reloads. */
+    /** Shows a channel group again after its channels changed: the full TV guide or the Live TV list, whichever is open. */
+    private static void reshow(MainActivity a, String group) {
+        if ("guide".equals(a.mode)) a.showGuide(group, null, false);
+        else if ("live".equals(a.mode)) a.loadItems(group);
+    }
+
+        /** True when this channel is hidden in its own playlist. Guides show such a row dimmed until the list reloads. */
     static boolean isHidden(MainActivity a, JSONObject ch) {
         if (ch == null) return false;
         String pid = ch.optString("playlist");

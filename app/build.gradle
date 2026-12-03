@@ -6,20 +6,30 @@ def wygota = System.getenv('WYGOTA') == '1'
 // in-app updater, its install permission and receivers (src/galaxy/AndroidManifest.xml), because store
 // apps must update only through the store. Build it with `GALAXY_STORE=1 gradle :app:assembleRelease`.
 def galaxy = System.getenv('GALAXY_STORE') == '1'
-android { namespace 'com.wygtv.tv'; compileSdk 35
-    defaultConfig { applicationId wygota ? 'com.wygtv.ota' : System.getenv('WYGTV_BETA') == '1' ? 'com.wygtv.tv.beta' : 'com.wygtv.tv'; minSdk 23; targetSdk 28; versionCode((System.getenv('WYGTV_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName "1.0.${System.getenv('WYGTV_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
+// GOOGLE_PLAY=1 builds WygTV for Google Play: like the Galaxy Store build (no in-app updater), plus the
+// newer target SDK Play requires and the Play manifest (src/play/AndroidManifest.xml). Build the upload
+// bundle with `GOOGLE_PLAY=1 gradle :app:bundleRelease` (.github/workflows/google-play.yml does this).
+// The GitHub / sideloaded builds keep targetSdk 28 until the newer target is tested on real TVs.
+def play = System.getenv('GOOGLE_PLAY') == '1'
+def store = galaxy || play
+android { namespace 'com.wygtv.tv'; compileSdk(play ? 36 : 35)
+    defaultConfig { applicationId wygota ? 'com.wygtv.ota' : System.getenv('WYGTV_BETA') == '1' ? 'com.wygtv.tv.beta' : 'com.wygtv.tv'; minSdk 23; targetSdk(play ? 36 : 28); versionCode((System.getenv('WYGTV_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName "1.0.${System.getenv('WYGTV_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
         // Beta builds (WYGTV_BETA=1) are labelled "WygTV Beta" and use the burnt-orange icons in src/beta/res.
         // They are a separate app (com.wygtv.tv.beta), so the beta and the release can be installed side by side.
-        manifestPlaceholders = [appLabel: wygota ? 'WygOTA' : System.getenv('WYGTV_BETA') == '1' ? 'WygTV Beta' : 'WygTV']
+        // WygOTA has no posters or big playlists: it keeps the normal memory limit, so a 1-2 GB TV box isn't squeezed.
+        manifestPlaceholders = [appLabel: wygota ? 'WygOTA' : System.getenv('WYGTV_BETA') == '1' ? 'WygTV Beta' : 'WygTV', largeHeap: wygota ? 'false' : 'true']
         buildConfigField 'boolean', 'OTA', wygota ? 'true' : 'false'
-        buildConfigField 'boolean', 'STORE', galaxy ? 'true' : 'false'
+        buildConfigField 'boolean', 'STORE', store ? 'true' : 'false'
+        buildConfigField 'boolean', 'PLAY', play ? 'true' : 'false'
         // Optional TMDb key for movie/series details, from the GitHub secret TMDB_API_KEY (Settings can override it).
         buildConfigField 'String', 'TMDB_API_KEY', "\"${(System.getenv('TMDB_API_KEY') ?: '').replaceAll('[^A-Za-z0-9._-]', '')}\""
         // Eddie's OMDb key is the default (a GitHub secret OMDB_API_KEY replaces it; Settings overrides both).
         buildConfigField 'String', 'OMDB_API_KEY', "\"${(System.getenv('OMDB_API_KEY') ?: '5b5c4d64').replaceAll('[^A-Za-z0-9._-]', '')}\"" }
     buildFeatures { buildConfig true }
     if (galaxy) { sourceSets { release { manifest.srcFile 'src/galaxy/AndroidManifest.xml' } } }
-    if (wygota) { sourceSets { debug { res.srcDirs = ['src/wygota/res'] } } }
+    if (play) { sourceSets { release { manifest.srcFile 'src/play/AndroidManifest.xml' } } }
+    // WygOTA's icons and banner also go into release builds (the Google Play bundle is a release build).
+    if (wygota) { sourceSets { debug { res.srcDirs = ['src/wygota/res'] }; release { res.srcDirs = ['src/wygota/res'] } } }
     else if (System.getenv('WYGTV_BETA') == '1') { sourceSets { debug { res.srcDirs = ['src/beta/res'] } } }
     // Preserve the existing sideloaded TV runtime behavior; Play target migration needs device testing.
     lint { warning 'ExpiredTargetSdkVersion' }
@@ -35,6 +45,19 @@ android { namespace 'com.wygtv.tv'; compileSdk 35
             }
         }
         buildTypes { debug { signingConfig signingConfigs.wygtv }; release { signingConfig signingConfigs.wygtv } }
+    }
+    // WygOTA's own Google Play upload key (secrets WYGOTA_UPLOAD_KEYSTORE_B64 / WYGOTA_UPLOAD_KEY_PASSWORD, used by
+    // .github/workflows/wygota-play.yml). It signs WygOTA's Play bundle only; the GitHub WygOTA keeps WygTV's key.
+    def wygotaKey = System.getenv('WYGOTA_KEYSTORE')
+    if (wygota && play && wygotaKey && file(wygotaKey).exists()) {
+        signingConfigs {
+            wygotaUpload {
+                storeFile file(wygotaKey); storeType 'pkcs12'
+                storePassword System.getenv('WYGOTA_KEY_PASSWORD')
+                keyAlias 'wygota'; keyPassword System.getenv('WYGOTA_KEY_PASSWORD')
+            }
+        }
+        buildTypes { release { signingConfig signingConfigs.wygotaUpload } }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

@@ -20,24 +20,50 @@ final class PopularSources {
     private PopularSources() { }
 
     static JSONArray movies(int max) {
-        JSONArray got = rottenTomatoes("movies_at_home", max);
+        JSONArray got = rottenTomatoes("movies_at_home", "popular", max);
         if (got.length() == 0) got = apple(max);
         return got;
     }
 
     static JSONArray series(int max) {
-        JSONArray got = rottenTomatoes("tv_series_browse", max);
+        JSONArray got = rottenTomatoes("tv_series_browse", "popular", max);
         if (got.length() == 0) got = tvmaze(max);
         return got;
     }
 
+    /** Trending now: Apple's top movies chart (what people are renting and buying), else movies in cinemas. */
+    static JSONArray trendingMovies(int max) {
+        JSONArray got = apple(max);
+        if (got.length() == 0) got = rottenTomatoes("movies_in_theaters", "popular", max);
+        return got;
+    }
+
+    /** Trending now: the most watched shows with new episodes this week (TVmaze), else Rotten Tomatoes' popular TV. */
+    static JSONArray trendingSeries(int max) {
+        JSONArray got = tvmaze(max);
+        if (got.length() == 0) got = rottenTomatoes("tv_series_browse", "popular", max);
+        return got;
+    }
+
+    /** New releases: the newest movies out at home (streaming, rent or buy), else the newest in cinemas. */
+    static JSONArray newMovies(int max) {
+        JSONArray got = rottenTomatoes("movies_at_home", "newest", max);
+        if (got.length() == 0) got = rottenTomatoes("movies_in_theaters", "newest", max);
+        return got;
+    }
+
+    /** New series and new seasons, newest first. */
+    static JSONArray newSeries(int max) {
+        return rottenTomatoes("tv_series_browse", "newest", max);
+    }
+
     // ------------------------------------------------------------------ Rotten Tomatoes (public browse lists)
 
-    /** Rotten Tomatoes' browse list sorted by popularity: "movies_at_home" or "tv_series_browse". */
-    private static JSONArray rottenTomatoes(String list, int max) {
+    /** A Rotten Tomatoes browse list ("movies_at_home", "movies_in_theaters", "tv_series_browse") sorted by "popular" or "newest". */
+    private static JSONArray rottenTomatoes(String list, String sort, int max) {
         JSONArray out = new JSONArray();
         try {
-            JSONObject page = new JSONObject(Library.download("https://www.rottentomatoes.com/cnapi/browse/" + list + "/sort:popular", 20000));
+            JSONObject page = new JSONObject(Library.download("https://www.rottentomatoes.com/cnapi/browse/" + list + "/sort:" + sort, 20000));
             JSONObject grid = page.optJSONObject("grid");
             JSONArray items = grid == null ? null : grid.optJSONArray("list");
             for (int i = 0; items != null && i < items.length() && out.length() < max; i++) {

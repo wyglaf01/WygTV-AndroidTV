@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WygTV Builds · every download and its address</title>
-<meta name="description" content="Newest WygTV builds for Android TV, Fire TV, Windows, Ubuntu, Mac, iPhone and iPad, with the direct address of every file.">
+<meta name="description" content="Newest WygTV builds for Android TV, Fire TV, Windows, Mac and Ubuntu, with the direct address of every file.">
 <link rel="icon" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="style.css">
 <style>
   .builds { display: grid; gap: 18px; }
-  .build { border: 1px solid var(--bronze); border-radius: var(--radius); padding: 22px; background: rgba(26, 52, 128, .35); }
+  .build { border: 1px solid var(--bronze); border-radius: var(--radius); padding: 22px; background: var(--plate); box-shadow: var(--lift); }
   .build.test { border-style: dashed; background: rgba(26, 52, 128, .2); }
   .build-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 6px; }
   .build-head h3 { margin: 0; font: 700 22px var(--serif); color: var(--gold); }
@@ -51,7 +51,9 @@
       <a href="./#download">Download</a>
       <a class="on" href="builds.html">Builds</a>
       <a href="./#firetv">Fire TV</a>
+      <a href="./#wygota">WygOTA</a>
       <a href="help.html">Help guide</a>
+      <a href="support.html">Support</a>
     </nav>
   </div>
 </header>
@@ -74,6 +76,21 @@
     <h2>What's new in WygTV for Android</h2>
     <p class="sub">Released versions, newest first. Each one was tested as a beta before it was released.</p>
     <div class="build">
+      <div class="build-head"><h3>New look and player bar</h3></div>
+      <p class="meta">Late November 2026 releases · the newest is always at the Android download link</p>
+      <ul class="notes">
+        <li><b>Floating metal plates:</b> every menu, button and row is a square brushed-metal plate with a soft shadow. Six theme colours; <b>Cobalt metal</b> is the default. The Glass effect setting is gone.</li>
+        <li><b>Live TV split in half:</b> menu on the left, a 16:9 live preview and the guide on the right. Channel names take a third of each guide row, the timeline two thirds.</li>
+        <li><b>Player options bar:</b> a quick OK (or ▼) opens buttons along the bottom: Pause, Channels, TV guide, Favorite, Resume, Subtitles, Audio, Picture (Fit / Zoom / Stretch), More, Mini player, Exit. Movies add skip, Start over, Next episode and My List. Hold OK for channel options.</li>
+        <li><b>Subtitles fixed:</b> free online search with no key (OpenSubtitles library), Live TV captions on CC1, CC3 and digital 708 in TS, HLS and antenna channels, and CC turns on instantly. New <b>💬 Subtitles</b> page in Settings.</li>
+        <li><b>Side menu hides</b> on every screen until you press ◀ at the left edge or Back, and opens on the entry you last left.</li>
+        <li><b>Details pages</b> from the main screen posters have a <b>⌕ Search Playlists</b> button instead of searching by themselves.</li>
+        <li><b>TV Guide tile</b> on the classic Home for every playlist type.</li>
+        <li><b>Select Active Playlists</b> replaces "Turn playlists on or off".</li>
+        <li><b>Removed:</b> picture-in-picture (the in-app mini player stays).</li>
+      </ul>
+    </div>
+    <div class="build">
       <div class="build-head"><h3>WygTV 1.0.310</h3></div>
       <p class="meta">Released November 23, 2026</p>
       <ul class="notes">
@@ -89,13 +106,12 @@
       <div class="build-head"><h3>WygTV 1.0.297</h3></div>
       <p class="meta">Released November 23, 2026</p>
       <ul class="notes">
-        <li><b>Live TV:</b> pressing OK or tapping a playlist (such as Trex) opens its categories right under it; press again to close them.</li>
+        <li><b>Live TV:</b> pressing OK or tapping a playlist opens its categories right under it; press again to close them.</li>
         <li><b>Live TV, Movies and Series menus</b> shrink to a strip of icons when you move into the channels or the guide, giving the guide more room.</li>
         <li><b>Tablets:</b> tap a channel name to preview it straight away; tap a show to open the channel full screen. Long-press for channel options.</li>
         <li><b>Channel options:</b> "Restart" is now called <b>Resume</b>, and the Hidden switch is gone (hide channels in Settings › Hide and show channels).</li>
         <li><b>Movies and Series search:</b> the search bar sits in the title row, so the posters get the full height.</li>
         <li><b>Playlists and TV guides update automatically</b> when added and on a schedule (every start-up, 6, 12 or 24 hours), with the last update time shown in Settings › Manage playlists.</li>
-        <li><b>AirTV antenna TV:</b> a new entry that opens the Sling TV app, where AirTV channels play.</li>
         <li><b>Menus:</b> two-line rows show a bigger title and a smaller description.</li>
       </ul>
     </div>
@@ -107,7 +123,7 @@
 <section>
   <div class="wrap">
     <h2>Addresses on GitHub</h2>
-    <p class="sub">Where everything lives. Copy any address into a browser, a message, or the Downloader app.</p>
+    <p class="sub">Where everything lives. Copy any address into a browser, a message, or the Downloader app. On Fire TV and Android TV you can just type the Downloader code <kbd>6335875</kbd> instead of the Android app link.</p>
     <div class="build">
       <table class="files"><thead><tr><th>What</th><th>Address</th><th></th></tr></thead>
         <tbody id="addresses"></tbody>
@@ -119,9 +135,10 @@
 
 <footer>
   <div class="wrap">
-    <span>WygTV · free for Android TV, Fire TV, Windows, Ubuntu, Mac, iPhone and iPad</span>
-    <span><a href="./">Home</a> · <a href="help.html">Help guide</a> · <a href="https://github.com/wyglaf01/WygTV-AndroidTV">Source on GitHub</a></span>
-    <span>WygTV plays the content you bring. It doesn't come with any channels or subscriptions.</span>
+    <span>WygTV · free for Android TV, Fire TV, Windows, Mac and Ubuntu</span>
+    <span><a href="./">Home</a> · <a href="help.html">Help guide</a> · <a href="support.html">Support</a> · <a href="privacy.html">Privacy</a> · <a href="privacy-wygota.html">WygOTA privacy</a> · <a href="https://github.com/wyglaf01/WygTV-AndroidTV">Source on GitHub</a></span>
+    <span>WygTV is a player only. It includes no channels, movies, series or playlists, and doesn't sell, provide or recommend any. Not affiliated with any TV provider.</span>
+    <span class="credit"><a href="https://www.themoviedb.org/" rel="noopener"><img src="img/tmdb.svg" alt="TMDB" width="92" height="12"></a> This product uses the TMDB API but is not endorsed or certified by TMDB. Where to watch information is provided by <a href="https://www.justwatch.com/" rel="noopener">JustWatch</a>.</span>
   </div>
 </footer>
 
@@ -140,24 +157,21 @@
     { tag: "wygtv-beta", title: "🧪 WygTV Beta for Android", workflow: "build.yml", test: true,
       text: "Every change is built here first for testing, then moved to the release above once it's OK. It's a separate app: it installs next to the release (both can be on the same TV or tablet), shows as \"WygTV Beta\" with an orange icon, and updates itself to the newest beta. It keeps its own playlists and settings; to copy yours, use Settings → Back up in WygTV and Restore in the beta.",
       files: [["Android beta (.apk)", DL + "wygtv-beta/wygtv-beta.apk", "wygtv-beta.apk"]] },
-    { tag: "wygdesktop-latest", title: "🖥 WygDesktop for Windows & Ubuntu", workflow: "desktop.yml",
-      text: "The same app for PCs, with mouse and keyboard. Installed copies update themselves from Settings → About & updates → Check for updates.",
+    { tag: "wygota-latest", title: "📡 WygOTA, antenna TV only, for Android & Ubuntu", workflow: "build.yml",
+      text: "The antenna tuner part of WygTV on its own. Needs an HDHomeRun or comparable network TV tuner, installed and working on your home network. On Fire TV, enter Downloader code 2360990 (it opens the Android link below); see the sideload steps on the home page. Installed copies update themselves from Settings → Manage app → Check for updates. An older WygOTA installed before late November 2026 must be uninstalled first.",
+      files: [
+        ["Android app (.apk)", DL + "wygota-latest/wygota.apk", "wygota.apk"],
+        ["Ubuntu .deb", DL + "wygota-latest/wygota_amd64.deb", "wygota_amd64.deb"]] },
+    { tag: "wygdesktop-latest", title: "🖥 WygDesktop for Windows & Ubuntu, and WygTV-Mac", workflow: "desktop.yml",
+      text: "The same app for PCs and Macs, with mouse and keyboard. The Mac app isn't notarized by Apple yet: the first time, right-click it and choose Open (or System Settings → Privacy & Security → Open Anyway). Installed copies update themselves from Settings → About & updates → Check for updates.",
       files: [
         ["Windows installer", DL + "wygdesktop-latest/WygDesktop-Setup.exe", "WygDesktop-Setup.exe"],
         ["Windows, no install", DL + "wygdesktop-latest/WygDesktop-Portable.exe", "WygDesktop-Portable.exe"],
         ["Ubuntu .deb", DL + "wygdesktop-latest/WygDesktop-linux.deb", "WygDesktop-linux.deb"],
-        ["Ubuntu AppImage", DL + "wygdesktop-latest/WygDesktop-linux.AppImage", "WygDesktop-linux.AppImage"]] },
-    { id: "mac", tag: "wygdesktop-latest", title: "🍎 WygTV-Mac for macOS", workflow: "desktop.yml",
-      text: "For Macs with macOS 11 Big Sur or newer. Pick Apple Silicon for M1, M2, M3, M4 and newer Macs, Intel for older ones ( → About This Mac shows which). It isn't signed by Apple yet: the first time, open it, click Done, then go to System Settings → Privacy & Security and click Open Anyway.",
-      files: [
-        ["Apple Silicon (M1 and newer)", DL + "wygdesktop-latest/WygTV-Mac-AppleSilicon.dmg", "WygTV-Mac-AppleSilicon.dmg"],
-        ["Intel Mac", DL + "wygdesktop-latest/WygTV-Mac-Intel.dmg", "WygTV-Mac-Intel.dmg"]] },
-    { tag: "wygtv-ios-latest", title: "📱 WygTV-iOS for iPhone & iPad", workflow: "ios.yml",
-      text: "For iPhone and iPad with iOS 15 or newer. It isn't on the App Store: install it with AltStore, which signs it with your own Apple ID. Add the AltStore source below in AltStore (Browse → Sources → +) and new builds show up as updates.",
-      files: [
-        ["AltStore source", DL + "wygtv-ios-latest/altstore-source.json", "altstore-source.json"],
-        ["iPhone & iPad app (.ipa)", DL + "wygtv-ios-latest/WygTV-iOS.ipa", "WygTV-iOS.ipa"]] },
-    { tag: "wygdesktop-test", title: "🧪 WygDesktop and WygTV-Mac test build", test: true,
+        ["Ubuntu AppImage", DL + "wygdesktop-latest/WygDesktop-linux.AppImage", "WygDesktop-linux.AppImage"],
+        ["Mac, Apple Silicon", DL + "wygdesktop-latest/WygTV-Mac-AppleSilicon.dmg", "WygTV-Mac-AppleSilicon.dmg"],
+        ["Mac, Intel", DL + "wygdesktop-latest/WygTV-Mac-Intel.dmg", "WygTV-Mac-Intel.dmg"]] },
+    { tag: "wygdesktop-test", title: "🧪 WygDesktop test build", test: true,
       text: "Built from a change that hasn't been merged yet, for trying it out before it goes to everyone. May be older or newer than the build above.",
       files: [
         ["Windows installer", DL + "wygdesktop-test/WygDesktop-Setup.exe", "WygDesktop-Setup.exe"],
@@ -165,10 +179,7 @@
         ["Ubuntu .deb", DL + "wygdesktop-test/WygDesktop-linux.deb", "WygDesktop-linux.deb"],
         ["Ubuntu AppImage", DL + "wygdesktop-test/WygDesktop-linux.AppImage", "WygDesktop-linux.AppImage"],
         ["Mac, Apple Silicon", DL + "wygdesktop-test/WygTV-Mac-AppleSilicon.dmg", "WygTV-Mac-AppleSilicon.dmg"],
-        ["Mac, Intel", DL + "wygdesktop-test/WygTV-Mac-Intel.dmg", "WygTV-Mac-Intel.dmg"]] },
-    { tag: "wygtv-ios-test", title: "🧪 WygTV-iOS test build", test: true,
-      text: "Built from a change that hasn't been merged yet. Open the .ipa in AltStore to try it.",
-      files: [["iPhone & iPad app (.ipa)", DL + "wygtv-ios-test/WygTV-iOS.ipa", "WygTV-iOS.ipa"]] }
+        ["Mac, Intel", DL + "wygdesktop-test/WygTV-Mac-Intel.dmg", "WygTV-Mac-Intel.dmg"]] }
   ];
 
   var ADDRESSES = [
@@ -181,7 +192,7 @@
     ["Build history (GitHub Actions)", GH + "/actions"],
     ["Android version file", GH + "/releases/latest/download/version.json"],
     ["Desktop version file", DL + "wygdesktop-latest/desktop-version.json"],
-    ["iOS version file", DL + "wygtv-ios-latest/ios-version.json"]
+    ["WygOTA version file", DL + "wygota-latest/version.json"]
   ];
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }

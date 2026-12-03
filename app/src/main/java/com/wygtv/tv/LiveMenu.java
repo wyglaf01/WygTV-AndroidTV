@@ -47,11 +47,6 @@ final class LiveMenu {
         a.browse("live");
     }
 
-    /** ← Menu: opens the main menu on the left (Home only opens when picked there). Live TV only mode goes to the guide. */
-    private static void backOut(MainActivity a) {
-        if (a.liveOnly() || !NavRail.open(a)) a.home();
-    }
-
     /** First tier: Favorites, Search, added categories, added playlists. The full guide and antenna tuners are on the side rail (▦, 📡). */
     static void top(MainActivity a) {
         tier = TOP;
@@ -59,26 +54,35 @@ final class LiveMenu {
         hideParent();
         picks.clear();
         a.side.removeAllViews();
-        a.button(a.liveOnly() ? "← TV Guide" : "← Menu", a.side, () -> backOut(a));
-        pick(a, "★ Favorites", "fav");
-        a.sideFixed = 1;
-        a.button("⌕ Search", a.side, a::searchLive);
-        if (AirTv.isOn(a.prefs)) a.button("📡 " + AirTv.nameOf(a.prefs), a.side, () -> AirTv.open(a)); // opens Sling (AirTV has no open channel list)
-        if (TabloApp.isOn(a.prefs)) a.button("📡 " + TabloApp.nameOf(a.prefs), a.side, () -> TabloApp.open(a)); // opens the Tablo app (4th Gen)
+        // ← Menu, ★ Favorites, ⌕ Search live in the side rail on the left (NavRail); this column
+        // holds only your own categories and the playlists.
+        a.sideFixed = 0;
+        // Live TV only (WygOTA): the side menu has no 📡 tuner entries, so each tuner's full channel list is listed
+        // here first, as "▦ All channels" (one tuner) or "📡 <tuner name>" (several).
+        String allChannels = null;
+        if (a.liveOnly()) {
+            java.util.List<JSONObject> tuners = Antenna.tuners(a);
+            for (JSONObject t : tuners) {
+                String tid = Antenna.PREFIX + t.optString("id");
+                pick(a, tuners.size() == 1 ? "▦ All channels" : Antenna.label(a, t), tid);
+                if (allChannels == null) allChannels = tid;
+            }
+        }
         JSONArray mine = VirtualCategories.all(a);
         for (int i = 0; i < mine.length(); i++) {
             JSONObject c = mine.optJSONObject(i);
             if (c == null) continue;
             String vid = c.optString("id");
             String vname = c.optString("name");
+            // Hold OK: add / remove channels, rename or delete the group.
             pick(a, "◆ " + vname, vid).setOnLongClickListener(w -> {
-                new Dialogs.Builder(a).setTitle(vname).setItems(new String[]{"Rename", "Delete", "Cancel"}, (d, which) -> {
-                    if (which == 0) VirtualCategories.rename(a, vid, () -> { a.resumeCategory = vid; top(a); });
-                    else if (which == 1) VirtualCategories.delete(a, vid, () -> { a.resumeCategory = ""; top(a); });
-                }).show();
+                new Dialogs.Builder(a).setTitle(vname).setItems(VirtualCategories.GROUP_ACTIONS, (d, which) ->
+                        VirtualCategories.groupAction(a, vid, which, () -> groupChanged(a, vid), () -> openAt(a, "fav", false))).show();
                 return true;
             });
         }
+        // Make a new channel group: name it, tick its channels, and it shows here (and in the side menu).
+        a.button("＋ New channel group", a.side, () -> VirtualCategories.createAndPick(a, id -> groupChanged(a, id)));
         String resume = a.resumeCategory;
         a.resumeCategory = null;
         String active = a.library.activeId();
@@ -103,8 +107,10 @@ final class LiveMenu {
         }
         // Start in the menu (Favorites highlighted) unless coming back from a channel, which re-focuses that channel.
         a.previewOnly = a.resumeStreamId == null;
-        if (a.previewOnly && a.side.getChildCount() > 1) a.side.getChildAt(1).requestFocus();
-        a.loadItems(resume != null && (VirtualCategories.isVirtual(resume) || Antenna.isAntenna(resume) || resumeHere) ? resume : "fav");
+        if (a.previewOnly && a.side.getChildCount() > 0) a.side.getChildAt(0).requestFocus();
+        // Nothing picked yet: Favorites, or every channel when there are no favorites (e.g. the first run).
+        String fallback = allChannels != null && a.favoriteLiveAll().length() == 0 ? allChannels : "fav";
+        a.loadItems(resume != null && (VirtualCategories.isVirtual(resume) || Antenna.isAntenna(resume) || resumeHere) ? resume : fallback);
         android.widget.TextView want = focusOnOpen == null ? null : picks.get(focusOnOpen);
         focusOnOpen = null;
         if (want != null && a.resumeStreamId == null) want.requestFocus();
@@ -290,7 +296,7 @@ final class LiveMenu {
         boolean inMenu = inside(f, menuScroll) || (parentScroll != null && parentScroll.isShown() && inside(f, parentScroll));
         if (!inMenu && a.root != null && inside(f, a.root)) {
             android.view.View o = originIn(menuScroll);
-            if (o == null && a.side.getChildCount() > 1) o = a.side.getChildAt(1);
+            if (o == null && a.side.getChildCount() > 0) o = a.side.getChildAt(0);
             if (o != null) { o.requestFocus(); return true; }
         }
         if ("live".equals(a.mode) && tier.equals(TOP) && UNDER.contains(f) && f.isAttachedToWindow()) {
@@ -331,7 +337,7 @@ final class LiveMenu {
         tier = CATEGORIES;
         if (p.optString("id").equals(a.library.activeId()) && a.categories.length() > 0) {
             a.showCategories();
-            if (a.side.getChildCount() > 1) a.side.getChildAt(1).requestFocus();
+            if (a.side.getChildCount() > 0) a.side.getChildAt(0).requestFocus();
             return;
         }
         a.switchPlaylist(p);
@@ -380,11 +386,6 @@ final class LiveMenu {
         parentCol.removeAllViews();
         parentCurrent = null;
         lastCategory = null;
-        compact(a, "←", a.liveOnly() ? "TV Guide" : "Menu", false, () -> backOut(a));
-        compact(a, "★", "Favorites", false, () -> backTo(a, "fav"));
-        compact(a, "⌕", "Search", false, a::searchLive);
-        if (AirTv.isOn(a.prefs)) compact(a, "📡", AirTv.nameOf(a.prefs), false, () -> AirTv.open(a));
-        if (TabloApp.isOn(a.prefs)) compact(a, "📡", TabloApp.nameOf(a.prefs), false, () -> TabloApp.open(a));
         JSONArray mine = VirtualCategories.all(a);
         for (int i = 0; i < mine.length(); i++) {
             JSONObject c = mine.optJSONObject(i);
@@ -437,6 +438,21 @@ final class LiveMenu {
         return v;
     }
 
+    /** ★ Favorites in the side rail: the guide shows your favorite channels (opening Live TV first if needed). */
+    static void showFavorites(MainActivity a) {
+        if ("live".equals(a.mode) && a.side != null && a.side.isAttachedToWindow()) backTo(a, "fav");
+        else openAt(a, "fav", false);
+    }
+
+    /** One of your channel groups (side menu, or after making or changing it): the first tier with that group showing and highlighted. */
+    static void showGroup(MainActivity a, String id) {
+        if ("live".equals(a.mode) && a.side != null && a.side.isAttachedToWindow()) backTo(a, id);
+        else openAt(a, id, true);
+    }
+
+    /** After a group was made, renamed or changed: Live TV is built again (so the side menu lists it too) showing that group. */
+    static void groupChanged(MainActivity a, String id) { openAt(a, id, true); }
+
     /** OK on Favorites, an Antenna tuner or one of your categories in the compact column: back to the first tier on it. */
     private static void backTo(MainActivity a, String id) {
         a.resumeCategory = id;
@@ -447,7 +463,7 @@ final class LiveMenu {
     /** Right from the compact column (or OK on the open playlist): back into the categories. */
     private static void toCategories(MainActivity a) {
         if (lastCategory != null && lastCategory.getParent() == a.side && lastCategory.isShown()) lastCategory.requestFocus();
-        else if (a.side.getChildCount() > 1) a.side.getChildAt(1).requestFocus();
+        else if (a.side.getChildCount() > 0) a.side.getChildAt(0).requestFocus();
     }
 
     /**
@@ -495,6 +511,7 @@ final class LiveMenu {
     static void watchFocus(MainActivity a, android.view.View categoryScroll) {
         menuScroll = categoryScroll;
         collapsed = false;
+        MiniGuide.setWide(false);
         String screen = a.mode; // Live TV, Movies or Series
         android.view.View content = a.root;
         android.view.ViewTreeObserver.OnGlobalFocusChangeListener track = (oldFocus, newFocus) -> {
@@ -544,6 +561,7 @@ final class LiveMenu {
         lp.weight = on ? 0 : 1;
         menuScroll.setLayoutParams(lp);
         iconize(a, a.side, on);
+        MiniGuide.setWide(on); // Live TV guide: narrower channel column, more timeline while the menu is icons
     }
 
     /** The same for the compact first-tier column (Live TV, while a playlist's categories are open). */

@@ -167,7 +167,7 @@ final class TvGuide {
 
         int screenW = a.getResources().getDisplayMetrics().widthPixels;
         chanW = a.dp(200);
-        timelineW = Math.max(a.dp(320), screenW - a.dp(48) - a.dp(NavRail.COLLAPSED_DP) - chanW - a.dp(8));
+        timelineW = Math.max(a.dp(320), screenW - a.dp(48) - chanW - a.dp(8));
 
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -249,7 +249,7 @@ final class TvGuide {
         FrameLayout frame = new FrameLayout(a);
         GradientDrawable border = new GradientDrawable();
         border.setColor(0xff000000);
-        border.setCornerRadius(a.dp(10));
+        border.setCornerRadius(0);
         border.setStroke(a.dp(3), Theme.STROKE_FOCUS);
         frame.setBackground(border);
         frame.setPadding(a.dp(3), a.dp(3), a.dp(3), a.dp(3));
@@ -344,6 +344,9 @@ final class TvGuide {
         name.setBackground(rowBg(false));
         // Touch: tapping the channel name previews it; tapping a show opens it full screen. Hold for options.
         name.setClickable(true);
+        // Touch only: with the D-pad the highlight never lands on the name, so Left from a row's first show at "now"
+        // opens the side menu straight away (like Back) instead of seeming to do nothing.
+        name.setFocusable(false);
         name.setOnClickListener(v -> previewRow(i));
         name.setOnLongClickListener(v -> { options(i); return true; });
         ChannelIcons.attach(name, ch.optString("stream_icon"), ch.optString("name", "Channel"), 24);
@@ -430,6 +433,9 @@ final class TvGuide {
         });
         v.setOnLongClickListener(view -> { options(row); return true; });
         if (topRow(row)) v.setNextFocusUpId(sourceId);
+        // Scrolled later than "now": Left on the first show steps back in time (the key listener below), so keep the
+        // highlight here rather than letting NavRail treat it as the screen's left edge and open the side menu.
+        if (first && winStart > EpgGrid.windowStart(now())) { v.setId(View.generateViewId()); v.setNextFocusLeftId(v.getId()); }
         v.setOnKeyListener((view, key, e) -> {
             if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (key == KeyEvent.KEYCODE_DPAD_RIGHT && last) {
@@ -437,7 +443,7 @@ final class TvGuide {
                 return true;
             }
             if (key == KeyEvent.KEYCODE_DPAD_LEFT && first) {
-                // At "now" there is nothing earlier to show, so Left falls through to the side menu.
+                // At "now" there is nothing earlier to show: Left is the screen's left edge and opens the side menu (NavRail.blocksArrow).
                 if (winStart <= EpgGrid.windowStart(now())) return false;
                 shiftWindow(row, -2 * EpgGrid.SLOT, c.start - 1);
                 return true;
@@ -447,11 +453,11 @@ final class TvGuide {
         return v;
     }
 
-    private GradientDrawable cellBg(boolean focused, boolean airing) {
+    private android.graphics.drawable.Drawable cellBg(boolean focused, boolean airing) {
         if (focused) return a.homeTileBackground(true);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 airing ? new int[]{Theme.pane(Theme.alpha(Theme.AIRING,0xeb)), Theme.pane(Theme.alpha(Theme.mix(Theme.AIRING,Theme.BG,0.5f),0xeb))} : Theme.surface(false));
-        g.setCornerRadius(a.dp(8));
+        g.setCornerRadius(0);
         g.setStroke(a.dp(1), airing ? Theme.mix(Theme.STROKE,Theme.ACCENT,0.4f) : Theme.edge(false));
         return g;
     }
@@ -459,7 +465,7 @@ final class TvGuide {
     private GradientDrawable rowBg(boolean focused) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(Theme.pane(focused ? Theme.alpha(Theme.FOCUS,0xbf) : Theme.alpha(Theme.mix(Theme.BG,Theme.PANEL,0.4f),0xe0)));
-        g.setCornerRadius(a.dp(8));
+        g.setCornerRadius(0);
         g.setStroke(a.dp(1), focused ? Theme.STROKE_FOCUS : Theme.edge(false));
         return g;
     }
@@ -633,7 +639,8 @@ final class TvGuide {
     private void options(int row) {
         JSONObject ch = channels.optJSONObject(row);
         final int s = session;
-        GuideOptions.show(a, ch, (hidden, fav) -> {
+        // Showing one of your channel groups: its pop-up also has Remove from / Add / remove channels.
+        GuideOptions.show(a, ch, VirtualCategories.isVirtual(a.category) ? a.category : null, (hidden, fav) -> {
             if (s != session) return;
             // Taken off Favorites while showing Favorites: the row leaves. A hidden row stays, dimmed, so it can be switched back.
             if (!fav && "fav".equals(a.category)) {
@@ -761,8 +768,7 @@ final class TvGuide {
                 }
             });
         }
-        preview.setMediaItem(MediaItem.fromUri(url));
-        preview.prepare();
+        Players.switchTo(preview, MediaItem.fromUri(url)); // a fresh decoder for each channel (see Players.switchTo)
         preview.play();
         syncPreviewLabel();
     }

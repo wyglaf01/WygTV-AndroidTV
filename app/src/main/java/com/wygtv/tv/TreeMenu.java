@@ -44,6 +44,15 @@ final class TreeMenu {
         lastMain = null;
     }
 
+    /** No column on this page: forgets the last one, so Left / Right and Back act as on any other page. */
+    static void clear() {
+        scroll = null;
+        column = null;
+        current = null;
+        main = null;
+        lastMain = null;
+    }
+
     /** A small heading in the column (the name of the level the entries below belong to). */
     static void heading(MainActivity a, String text) {
         TextView h = a.label(text, 13);

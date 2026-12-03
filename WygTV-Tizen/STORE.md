@@ -24,7 +24,7 @@ Seller Office → **Partnership request** (TV). Suggested answers:
 - **Type:** Video player (free)
 - **Description of the service:**
   > WygTV is a free player for live TV, movies and series. It plays the user's own IPTV subscriptions (M3U and
-  > Xtream Codes playlists) and free over-the-air channels from HDHomeRun and Tablo network tuners on the home
+  > Xtream Codes playlists) and free over-the-air channels from HDHomeRun network tuners on the home
   > network, with a TV guide, favorites and resume. WygTV comes with no channels and sells no content; users add
   > the services and tuners they already have. It has no accounts, ads or tracking. It is already available for
   > Android TV, Fire TV, Windows, Mac, Ubuntu, iPhone and iPad.
@@ -40,17 +40,17 @@ Seller Office → **Partnership request** (TV). Suggested answers:
   > Your IPTV playlists and antenna TV in one player, with a TV guide.
 - **Description:**
   > WygTV plays live TV, movies and series from your own IPTV service, and free antenna channels from an HDHomeRun
-  > or Tablo tuner on your home network, all in one place.
+  > tuner on your home network, all in one place.
   >
   > • Live TV with a preview, favorites, recent channels and a full TV guide
-  > • Antenna TV from HDHomeRun and Tablo tuners, with their free TV guide, including sub-channels like 4.1
+  > • Antenna TV from HDHomeRun tuners, with their free TV guide, including sub-channels like 4.1
   > • Movies and series from Xtream Codes services, with posters, ratings and resume
   > • M3U and Xtream Codes playlists, and XMLTV guides (gzip too)
   > • Made for the remote: channel up/down, number keys, colour shortcuts, sound tracks and subtitles
   > • Themes, backups, and no accounts, ads or tracking
   >
   > WygTV doesn't include any channels or subscriptions: it plays the services and tuners you already have.
-- **Keywords:** IPTV, M3U, Xtream, live TV, TV guide, EPG, HDHomeRun, Tablo, antenna, OTA, player
+- **Keywords:** IPTV, M3U, Xtream, live TV, TV guide, EPG, HDHomeRun, antenna, OTA, player
 - **Privacy policy:** https://wyglaf01.github.io/WygTV-AndroidTV/privacy.html
 - **Support:** https://github.com/wyglaf01/WygTV-AndroidTV/issues
 - **Age rating:** no content of its own. Answer the questionnaire as "no violence, language, etc. in the app";
@@ -78,7 +78,7 @@ Seller Office asks how to test the app. WygTV needs something to play, so give t
 > 5. Back goes back; Back on Home asks to exit. Colour keys: red Live TV, green TV Guide, yellow Search,
 >    blue Settings.
 >
-> Antenna TV needs an HDHomeRun or Tablo tuner on the network; without one, those screens only offer to add one.
+> Antenna TV needs an HDHomeRun tuner on the network; without one, those screens only offer to add one.
 
 ## Self-check against Samsung's usual review points
 

@@ -327,6 +327,7 @@ final class Tmdb {
         if (here == null && all != null) here = all.optJSONObject("US");
         if (here != null) {
             out.put("link", here.optString("link"));
+            out.put("providers", providers(here));
             String[][] kinds = {{"flatrate", "stream"}, {"free", "free"}, {"ads", "free"}, {"rent", "rent"}, {"buy", "buy"}};
             for (String[] k : kinds) {
                 JSONArray list = here.optJSONArray(k[0]);
@@ -340,6 +341,79 @@ final class Tmdb {
                 if (b.length() > 0) out.put(k[1], b.toString());
             }
         }
+        return out;
+    }
+
+    /** The kinds of access TMDb (JustWatch) lists, in the order shown, with the words used for each. */
+    static final String[][] KINDS = {{"flatrate", "subscription"}, {"free", "free"}, {"ads", "free with ads"}, {"rent", "rent"}, {"buy", "buy"}};
+
+    /**
+     * One country's watch-provider answer as a list of services, each once, in TMDb's order with subscription first:
+     * [{"id", "name", "logo", "kinds": "subscription, rent"}].
+     */
+    static JSONArray providers(JSONObject here) {
+        java.util.LinkedHashMap<String, JSONObject> by = new java.util.LinkedHashMap<>();
+        for (String[] k : KINDS) {
+            JSONArray list = here == null ? null : here.optJSONArray(k[0]);
+            for (int i = 0; list != null && i < list.length(); i++) {
+                JSONObject p = list.optJSONObject(i);
+                String name = p == null ? "" : p.optString("provider_name");
+                if (name.isEmpty()) continue;
+                JSONObject o = by.get(name);
+                try {
+                    if (o == null) {
+                        o = new JSONObject().put("id", p.optInt("provider_id")).put("name", name)
+                                .put("logo", image(p.optString("logo_path"), "w92")).put("kinds", k[1]);
+                        by.put(name, o);
+                    } else if (!o.optString("kinds").contains(k[1])) o.put("kinds", o.optString("kinds") + ", " + k[1]);
+                } catch (org.json.JSONException ignored) { }
+            }
+        }
+        JSONArray out = new JSONArray();
+        for (JSONObject o : by.values()) out.put(o);
+        return out;
+    }
+
+    /** This device's country code for TMDb (US when unknown). */
+    static String country() {
+        String c = Locale.getDefault().getCountry();
+        return c == null || c.length() != 2 ? "US" : c.toUpperCase(Locale.ROOT);
+    }
+
+    /**
+     * A TMDb list for the main screen as poster items ({"_title", "_year", "_rating", "_overview", "_poster",
+     * "_backdrop", "_source", "_tmdb"}): e.g. "trending/movie/week", "movie/popular", "tv/on_the_air". Empty when
+     * there is no key. Call off the UI thread.
+     */
+    static JSONArray list(Context c, String path, boolean tv, int max, String source) {
+        JSONArray out = new JSONArray();
+        String key = key(c);
+        if (key.isEmpty()) return out;
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        try {
+            for (int page = 1; page <= 3 && out.length() < max; page++) {
+                JSONArray r = get(key, path + (path.contains("?") ? "&" : "?") + "page=" + page + "&region=" + country()).optJSONArray("results");
+                if (r == null || r.length() == 0) break;
+                for (int i = 0; i < r.length() && out.length() < max; i++) {
+                    JSONObject t = r.optJSONObject(i);
+                    if (t == null || !seen.add(t.optInt("id"))) continue;
+                    String poster = image(t.optString("poster_path"), "w342");
+                    if (poster.isEmpty()) continue;
+                    JSONObject o = new JSONObject();
+                    o.put("_title", t.optString(tv ? "name" : "title"));
+                    o.put("_original", t.optString(tv ? "original_name" : "original_title"));
+                    o.put("_year", yearOf(t.optString(tv ? "first_air_date" : "release_date")));
+                    double v = t.optDouble("vote_average", 0);
+                    o.put("_rating", v > 0 && t.optInt("vote_count") > 0 ? String.format(Locale.US, "★ %.1f", v) : "");
+                    o.put("_overview", t.optString("overview"));
+                    o.put("_poster", poster);
+                    o.put("_backdrop", image(t.optString("backdrop_path"), "w1280"));
+                    o.put("_source", source);
+                    o.put("_tmdb", String.valueOf(t.optInt("id")));
+                    out.put(o);
+                }
+            }
+        } catch (Throwable ignored) { }
         return out;
     }
 

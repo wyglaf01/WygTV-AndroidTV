@@ -33,3 +33,6 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Local Windows builds (tools/build-beta-windows.ps1)
+dist/

@@ -37,10 +37,22 @@ final class LivePreview {
     /** Builds the preview window into the given column (top half) and returns it. */
     static View build(MainActivity a) {
         release();
-        FrameLayout frame = new FrameLayout(a);
+        // The preview is always a standard 16:9 TV picture, so the video fills it with no black bars. It takes the
+        // full height of the top area and sits on the right; the program info fills the space to its left.
+        FrameLayout frame = new FrameLayout(a) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int padH = getPaddingLeft() + getPaddingRight(), padV = getPaddingTop() + getPaddingBottom();
+                // At most 60% of the width, so the program info always has room on the left (the menu may be open).
+                int h = MeasureSpec.getSize(heightSpec), maxW = MeasureSpec.getSize(widthSpec) * 60 / 100;
+                int w = (h - padV) * 16 / 9 + padH;
+                if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED && w > maxW) { w = maxW; h = (w - padH) * 9 / 16 + padV; }
+                super.onMeasure(MeasureSpec.makeMeasureSpec(Math.max(0, w), MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(Math.max(0, h), MeasureSpec.EXACTLY));
+            }
+        };
         GradientDrawable border = new GradientDrawable();
         border.setColor(0xff000000);
-        border.setCornerRadius(a.dp(10));
+        border.setCornerRadius(0);
         border.setStroke(a.dp(3), Theme.STROKE_FOCUS);
         frame.setBackground(border);
         frame.setPadding(a.dp(3), a.dp(3), a.dp(3), a.dp(3));
@@ -58,8 +70,9 @@ final class LivePreview {
         label.setTextColor(Theme.MUTED);
         label.setGravity(Gravity.CENTER);
         frame.addView(label, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1);
-        lp.setMargins(a.dp(5), a.dp(5), a.dp(5), a.dp(8));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -1);
+        lp.gravity = Gravity.TOP;
+        lp.setMargins(a.dp(12), a.dp(5), a.dp(5), a.dp(8));
         frame.setLayoutParams(lp);
         return frame;
     }
@@ -130,8 +143,7 @@ final class LivePreview {
                 @Override public void onRenderedFirstFrame() { if (label != null) label.setVisibility(View.GONE); }
             });
         }
-        player.setMediaItem(MediaItem.fromUri(url));
-        player.prepare();
+        Players.switchTo(player, MediaItem.fromUri(url)); // a fresh decoder for each channel (see Players.switchTo)
         player.play();
     }
 

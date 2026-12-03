@@ -4,10 +4,10 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ThemeTest {
-    @Test public void everyThemeHasAPaletteAndUnknownFallsBackToRoyal() {
+    @Test public void everyThemeHasAPaletteAndUnknownFallsBackToGunmetal() {
         for (String k : Theme.KEYS) { Theme.apply(k); assertEquals(k, Theme.key); assertNotEquals(0, Theme.PANEL); }
         Theme.apply("nonsense");
-        assertEquals("royal", Theme.key);
+        assertEquals("gold", Theme.key);
         assertEquals(Theme.DEFAULT, Theme.KEYS[0]);
         assertFalse(Theme.steampunk());
         assertEquals(Theme.KEYS.length, Theme.LABELS.length);
@@ -15,7 +15,8 @@ public class ThemeTest {
     @Test public void blueIsGoneAndMovesToRoyal() {
         for (String k : Theme.KEYS) assertNotEquals("blue", k);
         assertEquals("royal", Theme.migrate("blue"));
-        assertEquals("royal", Theme.migrate(null));
+        assertEquals("gold", Theme.migrate(null));
+        assertEquals("royal", Theme.migrate("royal"));
         assertEquals("cyan", Theme.migrate("cyan"));
     }
     @Test public void everyThemeHasBronzeOrGoldTrim() {

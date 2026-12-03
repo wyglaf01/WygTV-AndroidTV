@@ -62,7 +62,7 @@ final class Library {
 
     // ------------------------------------------------------------------ on / off
 
-    /** Pref: ids of saved playlists that are switched off (Settings > Manage playlists > Turn playlists on or off). */
+    /** Pref: ids of saved playlists that are switched off (Settings > Manage playlists > Select Active Playlists). */
     static final String OFF = "playlists_off";
 
     java.util.Set<String> offIds() { return prefs.getStringSet(OFF, java.util.Collections.<String>emptySet()); }
@@ -195,16 +195,10 @@ final class Library {
     /** An HDHomeRun antenna tuner: saved as an M3U playlist whose link is the tuner's lineup.json. */
     boolean activeIsHdhr() { return activeIsM3u() && isTunerUrl(prefs.getString("m3u_url", "")); }
 
-    /**
-     * An antenna tuner: an HDHomeRun, or a legacy Tablo (saved as an M3U playlist whose link is the Tablo's
-     * http://IP:8885/guide/channels). Both show in Live TV as their own 📡 category.
-     */
+    /** An antenna tuner: an HDHomeRun, saved as an M3U playlist whose link is its lineup.json. It shows in Live TV as its own 📡 category. */
     static boolean isHdhr(JSONObject p) { return p != null && M3U.equals(p.optString("type")) && isTunerUrl(p.optString("url")); }
 
-    /** A legacy Tablo tuner (see {@link Tablo}). */
-    static boolean isTablo(JSONObject p) { return p != null && M3U.equals(p.optString("type")) && Tablo.isChannelsUrl(p.optString("url")); }
-
-    static boolean isTunerUrl(String url) { return Hdhr.isLineupUrl(url) || Tablo.isChannelsUrl(url); }
+    static boolean isTunerUrl(String url) { return Hdhr.isLineupUrl(url); }
 
     // ------------------------------------------------------------------ M3U
 
@@ -387,7 +381,7 @@ final class Library {
     /** The player pop-up's source line: the playlist's name and what kind of source it is. */
     static String sourceLabel(JSONObject p) {
         if (p == null) return "";
-        if (isHdhr(p)) return "📡 " + Antenna.nameOf(p) + "  ·  " + (isTablo(p) ? "Tablo" : "HDHomeRun") + " antenna";
+        if (isHdhr(p)) return "📡 " + Antenna.nameOf(p) + "  ·  " + "HDHomeRun antenna";
         return nameOf(p) + "  ·  " + (M3U.equals(p.optString("type")) ? "M3U playlist" : "Xtream Codes");
     }
 
@@ -526,22 +520,21 @@ final class Library {
     private final Object hdhrGuideLock = new Object();
 
     /**
-     * A tuner channel's upcoming programmes from SiliconDust's guide (the one the HDHomeRun app shows), or a
-     * Tablo's own guide,
+     * A tuner channel's upcoming programmes from SiliconDust's guide (the one the HDHomeRun app shows),
      * matched by channel number. {@code other} is a saved tuner that isn't active, or null. Call off the UI thread.
      */
     JSONArray hdhrEpg(String lineupUrl, String streamId, int limit, JSONObject other) {
         M3u.Channel c;
         try { c = (other == null ? m3uBlocking() : m3uOf(other)).byId.get(streamId); } catch (Exception e) { return new JSONArray(); }
         if (c == null) return new JSONArray();
-        Map<String, List<Xmltv.Program>> g = hdhrGuide(Hdhr.baseOfLineup(lineupUrl), Tablo.isChannelsUrl(lineupUrl));
+        Map<String, List<Xmltv.Program>> g = hdhrGuide(Hdhr.baseOfLineup(lineupUrl));
         List<Xmltv.Program> progs = g == null ? null : g.get(c.number.isEmpty() ? c.tvgId : c.number);
         if (progs == null || progs.isEmpty()) return new JSONArray();
         return listings(Xmltv.upcoming(progs, System.currentTimeMillis(), Math.max(1, limit)));
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, List<Xmltv.Program>> hdhrGuide(String base, boolean tablo) {
+    private Map<String, List<Xmltv.Program>> hdhrGuide(String base) {
         if (base.isEmpty()) return null;
         synchronized (hdhrGuideLock) {
             long now = System.currentTimeMillis();
@@ -552,8 +545,8 @@ final class Library {
                 if (have[1] == null && age < 5 * 60_000L) return null;
             }
             Map<String, List<Xmltv.Program>> got;
-            // A Tablo keeps its own guide; an HDHomeRun's comes from SiliconDust.
-            try { got = tablo ? Tablo.loadGuide(base, 12) : Hdhr.loadGuide(base, 12); } catch (Exception e) { got = null; }
+            // An HDHomeRun's guide comes from SiliconDust.
+            try { got = Hdhr.loadGuide(base, 12); } catch (Exception e) { got = null; }
             if (got == null && have != null && have[1] != null) got = (Map<String, List<Xmltv.Program>>) have[1];
             hdhrGuides.put(base, new Object[]{now, got});
             return got;
@@ -860,6 +853,83 @@ final class Library {
 
 
     /**
+     * For each main-screen poster ({"_title", "_original", "_year", "_tmdb"}), whether a switched-on playlist has the
+     * title, matched like {@link #findVod}. Only reads the movie or series lists already saved on this device (from
+     * Movies, Series, search or an earlier details page): nothing is downloaded, so a playlist never opened there
+     * isn't checked. Call off the UI thread.
+     */
+    boolean[] inPlaylists(String type, JSONArray posters) {
+        int n = posters == null ? 0 : posters.length();
+        boolean[] out = new boolean[n];
+        if (n == 0) return out;
+        java.util.Map<String, java.util.List<Integer>> byTmdb = new java.util.HashMap<>(), byName = new java.util.HashMap<>();
+        String[] years = new String[n];
+        java.util.Arrays.fill(years, "");
+        for (int i = 0; i < n; i++) {
+            JSONObject o = posters.optJSONObject(i);
+            if (o == null) continue;
+            years[i] = o.optString("_year");
+            String t = o.optString("_tmdb");
+            if (!t.isEmpty()) listIn(byTmdb, t).add(i);
+            for (String nm : new String[]{o.optString("_title"), o.optString("_original")}) {
+                String k = XtreamProtocol.searchKey(nm);
+                if (k.isEmpty()) continue;
+                java.util.List<Integer> l = listIn(byName, k);
+                if (!l.contains(i)) l.add(i);
+            }
+        }
+        JSONArray pls = inUse();
+        for (int p = 0; p < pls.length(); p++) {
+            JSONObject pl = pls.optJSONObject(p);
+            if (pl == null || M3U.equals(pl.optString("type"))) continue;
+            File f = new File(a.getCacheDir(), "vod_" + type + "_" + pl.optString("id").replaceAll("[^A-Za-z0-9_-]", "_") + ".json");
+            if (!f.exists()) continue;
+            java.util.Set<String> hiddenCats = prefs.getStringSet(prefixOf(pl) + "hidden_categories_" + type, java.util.Collections.<String>emptySet());
+            try (InputStream in = new java.io.BufferedInputStream(new FileInputStream(f), 65536);
+                 android.util.JsonReader r = new android.util.JsonReader(new java.io.InputStreamReader(in, StandardCharsets.UTF_8))) {
+                r.setLenient(true);
+                if (r.peek() != android.util.JsonToken.BEGIN_ARRAY) continue;
+                r.beginArray();
+                while (r.hasNext()) {
+                    if (Thread.currentThread().isInterrupted()) return out;
+                    if (r.peek() != android.util.JsonToken.BEGIN_OBJECT) { r.skipValue(); continue; }
+                    String name = "", title = "", tmdb = "", year = "", cat = "";
+                    r.beginObject();
+                    while (r.hasNext()) {
+                        String k = r.nextName();
+                        if (r.peek() == android.util.JsonToken.NULL) { r.skipValue(); continue; }
+                        if (r.peek() != android.util.JsonToken.STRING && r.peek() != android.util.JsonToken.NUMBER) { r.skipValue(); continue; }
+                        switch (k) {
+                            case "name": name = r.nextString(); break;
+                            case "title": title = r.nextString(); break;
+                            case "tmdb": case "tmdb_id": tmdb = r.nextString().trim(); break;
+                            case "year": year = r.nextString(); break;
+                            case "category_id": cat = r.nextString(); break;
+                            default: r.skipValue();
+                        }
+                    }
+                    r.endObject();
+                    if (hiddenCats.contains(cat)) continue;
+                    java.util.List<Integer> hit = tmdb.isEmpty() ? null : byTmdb.get(tmdb);
+                    if (hit != null) for (int i : hit) out[i] = true;
+                    String[] t = Tmdb.cleanTitle(name.isEmpty() ? title : name);
+                    java.util.List<Integer> same = byName.get(XtreamProtocol.searchKey(t[0]));
+                    if (same == null) continue;
+                    String y = t[1].isEmpty() ? year : t[1];
+                    for (int i : same) if (years[i].isEmpty() || y.isEmpty() || y.equals(years[i])) out[i] = true;
+                }
+            } catch (OutOfMemoryError e) { System.gc(); } catch (Throwable ignored) { }
+        }
+        return out;
+    }
+
+    private static java.util.List<Integer> listIn(java.util.Map<String, java.util.List<Integer>> m, String k) {
+        java.util.List<Integer> l = m.get(k);
+        if (l == null) { l = new java.util.ArrayList<>(); m.put(k, l); }
+        return l;
+    }
+
+    /**
      * An Xtream playlist's whole movie ("vod") or series list saved to a file (downloaded straight to disk, never held in
      * memory) the first time, and again once it's {@link #LIVE_CACHE_MS} old. Call off the UI thread.
      */
@@ -910,6 +980,48 @@ final class Library {
         }
         for (int i = 0; i < contains.length() && starts.length() < max; i++) starts.put(contains.opt(i));
         return starts;
+    }
+
+    /**
+     * Every movie or series of one playlist for Movies / Series → All, read item by item from the playlist's saved list
+     * (the same file Search uses) so the whole download is never parsed in memory at once. Hidden categories are left out,
+     * and so are titles already in {@code seen} (the same film in an earlier playlist). Each is tagged with "playlist".
+     * Stops at {@code max}. Call off the UI thread.
+     */
+    JSONArray allVodIn(JSONObject p, String type, int max, java.util.Set<String> seen) throws Exception {
+        JSONArray out = new JSONArray();
+        if (M3U.equals(p.optString("type")) || max <= 0) return out;
+        String id = p.optString("id");
+        java.util.Set<String> hiddenCats = prefs.getStringSet(prefixOf(p) + "hidden_categories_" + type, java.util.Collections.<String>emptySet());
+        File f = vodListFile(p, type);
+        try (InputStream in = new java.io.BufferedInputStream(new FileInputStream(f), 65536);
+             android.util.JsonReader r = new android.util.JsonReader(new java.io.InputStreamReader(in, StandardCharsets.UTF_8))) {
+            r.setLenient(true);
+            if (r.peek() != android.util.JsonToken.BEGIN_ARRAY) { f.delete(); return out; }
+            r.beginArray();
+            while (r.hasNext() && out.length() < max) {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+                if (r.peek() != android.util.JsonToken.BEGIN_OBJECT) { r.skipValue(); continue; }
+                JSONObject o = new JSONObject();
+                r.beginObject();
+                while (r.hasNext()) {
+                    String name = r.nextName();
+                    if (!VOD_FIELDS.contains(name)) { r.skipValue(); continue; }
+                    Object v = readJson(r);
+                    if (v != null) o.put(name, v);
+                }
+                r.endObject();
+                if (hiddenCats.contains(o.optString("category_id"))) continue;
+                String tmdb = o.optString("tmdb", o.optString("tmdb_id")).trim();
+                String[] t = Tmdb.cleanTitle(o.optString("name", o.optString("title")));
+                String nameKey = XtreamProtocol.searchKey(t[0]);
+                String key = !tmdb.isEmpty() && !tmdb.equals("0") ? "tmdb:" + tmdb : nameKey.isEmpty() ? null : nameKey + "|" + (t[1].isEmpty() ? o.optString("year") : t[1]);
+                if (key != null && !seen.add(key)) continue;
+                o.put("playlist", id);
+                out.put(o);
+            }
+        }
+        return out;
     }
 
     /** How long a saved channel list is used for search before it's downloaded again. */

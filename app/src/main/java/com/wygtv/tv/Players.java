@@ -14,15 +14,12 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
-import android.net.Uri;
 
-import java.io.IOException;
 
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.HttpDataSource;
-import androidx.media3.datasource.ResolvingDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlaybackException;
@@ -54,8 +51,12 @@ final class Players {
     /** Settings: which video decoders to try first. */
     static final String PREF_DECODER = "video_decoder";
     static final String[] DECODER_KEYS = {"auto", "hardware", "software"};
-    static final String[] DECODER_LABELS = {"Automatic (device default)", "Hardware first", "Software first (recommended)"};
-    static final String DECODER_DEFAULT = "software";
+    // WygOTA plays only antenna TV (MPEG-2): the box's own decoder handles it and keeps the processor cool. Software
+    // decoding a 1080i channel works a TV box's processor flat out, and boxes have restarted while doing it.
+    static final String[] DECODER_LABELS = Brand.OTA
+            ? new String[] {"Automatic (device default, recommended)", "Hardware first", "Software first"}
+            : new String[] {"Automatic (device default)", "Hardware first", "Software first (recommended)"};
+    static final String DECODER_DEFAULT = Brand.OTA ? "auto" : "software";
 
     /** Seconds loaded before playback starts for a buffer choice; 0 keeps Media3's own 2.5 s start. */
     static int bufferSeconds(String key) {
@@ -79,18 +80,18 @@ final class Players {
     }
 
     /** The guide preview: quick start, no extra buffer. */
-    static ExoPlayer create(Context c) { return create(c, 0); }
+    static ExoPlayer create(Context c) { return create(c, 0, "Guide preview"); }
 
     /** The full-screen player, with the buffer and decoder chosen in Settings. */
     static ExoPlayer create(Context c, SharedPreferences prefs) {
-        return create(c, bufferSeconds(prefs.getString(PREF_BUFFER, BUFFER_DEFAULT)), prefs.getString(PREF_DECODER, DECODER_DEFAULT));
+        return create(c, bufferSeconds(prefs.getString(PREF_BUFFER, BUFFER_DEFAULT)), prefs.getString(PREF_DECODER, DECODER_DEFAULT), "Full screen");
     }
 
-    private static ExoPlayer create(Context c, int bufferSeconds) {
-        return create(c, bufferSeconds, c.getSharedPreferences("wygtv", Context.MODE_PRIVATE).getString(PREF_DECODER, DECODER_DEFAULT));
+    private static ExoPlayer create(Context c, int bufferSeconds, String role) {
+        return create(c, bufferSeconds, c.getSharedPreferences("wygtv", Context.MODE_PRIVATE).getString(PREF_DECODER, DECODER_DEFAULT), role);
     }
 
-    private static ExoPlayer create(Context c, int bufferSeconds, String decoder) {
+    private static ExoPlayer create(Context c, int bufferSeconds, String decoder, String role) {
         DefaultRenderersFactory renderers = new DefaultRenderersFactory(c)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
                 .setEnableDecoderFallback(true)
@@ -105,32 +106,20 @@ final class Players {
                 .setBufferDurationsMs(b[0], b[1], b[2], b[3])
                 .setPrioritizeTimeOverSizeThresholds(true)
                 .build();
-        return new ExoPlayer.Builder(c, renderers)
-                .setMediaSourceFactory(new DefaultMediaSourceFactory(tabloResolving(new DefaultDataSource.Factory(c, http)), liveExtractors()))
+        ExoPlayer p = new ExoPlayer.Builder(c, renderers)
+                .setMediaSourceFactory(mediaSources(new DefaultDataSource.Factory(c, http)))
                 .setLoadControl(load)
+                // Keeps Wi-Fi and the processor awake while something plays, so a long session doesn't drop when
+                // the box saves power (the screen staying on doesn't stop Wi-Fi power saving on every box).
+                .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build();
+        Restarts.watch(c, p, role);
+        return p;
     }
 
-    /**
-     * A legacy Tablo channel's playlist link is a stand-in (…/guide/channels/ID/watch.m3u8): as the player opens it, ask
-     * the Tablo to tune the channel and read its real HLS link instead. Every other link passes through unchanged.
-     */
-    static DataSource.Factory tabloResolving(DataSource.Factory upstream) {
-        return new ResolvingDataSource.Factory(upstream, spec -> {
-            String u = spec.uri.toString();
-            if (!Tablo.isWatchUrl(u)) return spec;
-            try { return spec.withUri(Uri.parse(Tablo.resolveWatch(u))); }
-            catch (IOException e) { throw e; }
-            catch (Exception e) { throw new IOException(new TabloTuneException(e)); }
-        });
-    }
-
-    /** Tuning a Tablo channel failed; its message is shown to the person. */
-    static final class TabloTuneException extends Exception {
-        TabloTuneException(Exception cause) {
-            super(cause instanceof Tablo.LockedException ? Tablo.LOCKED
-                    : "The Tablo couldn't tune this channel (" + cause.getMessage() + "). All of its tuners may be in use, or it may be off.", cause);
-        }
+    /** How streams are opened: the usual factory, with closed captions looked for in every live and HLS stream ({@link Captions}). */
+    static androidx.media3.exoplayer.source.MediaSource.Factory mediaSources(DataSource.Factory data) {
+        return new Captions.SourceFactory(new DefaultMediaSourceFactory(data, liveExtractors()), data);
     }
 
     /**
@@ -141,7 +130,9 @@ final class Players {
     static androidx.media3.extractor.DefaultExtractorsFactory liveExtractors() {
         return new androidx.media3.extractor.DefaultExtractorsFactory().setTsExtractorFlags(
                 androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
-                        | androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES);
+                        | androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
+                // Look for CC1, CC3 and digital (CEA-708) captions, not only CC1, when the stream doesn't list its own.
+                .setTsSubtitleFormats(Captions.FORMATS);
     }
 
     /** Errors from a decoder or the audio output: the ones FFmpeg can get around when it's the audio part that failed. */
@@ -172,6 +163,20 @@ final class Players {
         ts.setParameters(ts.buildUponParameters().setRendererDisabled(e.rendererIndex, true));
         return true;
     }
+
+    /**
+     * Switches a player to another stream with a brand-new video decoder. stop() releases the decoders, so the next
+     * prepare() starts fresh ones instead of flushing the running decoder and feeding it the new channel mid-stream.
+     * Some TV boxes' own decoders (Amlogic, e.g. the onn 4K Pro) restart the whole box when they're flushed or
+     * interrupted while decoding interlaced 1080i MPEG-2 antenna TV; a fresh decoder for every change avoids that.
+     */
+    static void switchTo(ExoPlayer p, androidx.media3.common.MediaItem item, long positionMs) {
+        p.stop();
+        if (positionMs == C.TIME_UNSET) p.setMediaItem(item); else p.setMediaItem(item, positionMs);
+        p.prepare();
+    }
+
+    static void switchTo(ExoPlayer p, androidx.media3.common.MediaItem item) { switchTo(p, item, C.TIME_UNSET); }
 
     /** Puts hardware or software video decoders first; audio and "auto" keep the device's own order. */
     static MediaCodecSelector codecs(String decoder) {
@@ -210,7 +215,6 @@ final class Players {
     }
 
     static String tunerMessage(PlaybackException error) {
-        for (Throwable x = error; x != null; x = x.getCause()) if (x instanceof TabloTuneException) return x.getMessage();
         Throwable t = error;
         while (t != null && !(t instanceof HttpDataSource.InvalidResponseCodeException)) t = t.getCause();
         if (t != null) {

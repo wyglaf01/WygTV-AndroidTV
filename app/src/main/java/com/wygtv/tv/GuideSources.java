@@ -47,6 +47,8 @@ final class GuideSources {
             if (c != null && VirtualCategories.channels(a, c.optString("id")).length() > 0) { ids.add(c.optString("id")); names.add("◆  " + c.optString("name")); }
         }
         for (int i = 0; i < ids.size(); i++) { String id = ids.get(i); labels.add(names.get(i)); actions.add(() -> a.openGuideSource(id, null)); }
+        labels.add("＋  New channel group");
+        actions.add(() -> VirtualCategories.createAndPick(a, id -> { if (VirtualCategories.channels(a, id).length() > 0) a.openGuideSource(id, null); }));
 
         JSONArray pls = a.library.inUse();
         boolean sawActive = false;
@@ -79,10 +81,12 @@ final class GuideSources {
             }
         }
         if (!sawActive) {
-            // No saved playlists (a single login): its categories go straight in the list.
+            // No saved playlists (a single login): its categories go straight in the list. An antenna tuner's
+            // "categories" are just its channel numbers (Channel 1 · XHREY…), so a tuner only gets All channels.
             labels.add("▦  All channels");
             actions.add(() -> a.openGuideSource("all", null));
-            for (int k = 0; activeCats != null && k < activeCats.length(); k++) {
+            boolean tuner = Library.isHdhr(a.library.find(active));
+            for (int k = 0; !tuner && activeCats != null && k < activeCats.length(); k++) {
                 JSONObject c = activeCats.optJSONObject(k);
                 if (c == null || a.prefs.getStringSet(a.hiddenKey("live"), new HashSet<>()).contains(c.optString("category_id"))) continue;
                 String id = c.optString("category_id");

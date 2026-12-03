@@ -20,10 +20,16 @@ public class BrandTest {
         }
     }
 
-    /** The Galaxy Store build is always the plain WygTV app (never WygOTA or the beta). */
-    @Test public void galaxyStoreBuildIsWygTv() {
+    /** A store build is the plain WygTV app or, on Google Play, WygOTA too (never the beta). */
+    @Test public void storeBuildIsWygTvOrWygOta() {
         if (!Brand.STORE) return;
-        assertEquals("WygTV", Brand.NAME);
-        assertEquals("com.wygtv.tv", BuildConfig.APPLICATION_ID);
+        if (Brand.OTA) {
+            assertTrue("only Google Play carries WygOTA", BuildConfig.PLAY);
+            assertEquals("WygOTA", Brand.NAME);
+            assertEquals("com.wygtv.ota", BuildConfig.APPLICATION_ID);
+        } else {
+            assertEquals("WygTV", Brand.NAME);
+            assertEquals("com.wygtv.tv", BuildConfig.APPLICATION_ID);
+        }
     }
 }
