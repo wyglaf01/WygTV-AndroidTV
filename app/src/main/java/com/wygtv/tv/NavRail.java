@@ -139,7 +139,7 @@ final class NavRail {
             // Live TV only (Settings → App mode): the guide is the main screen, plus Live TV and Settings.
             entries.put("guide", () -> add("▦", "TV Guide", "guide", current, () -> a.openGuide(null)));
             entries.put("live", () -> { add("▣", "Live TV", "live", current, () -> a.browse("live")); favorites(current); groups(current); });
-            entries.put("msearch", () -> add("⌕", "Search channels", "search", current, () -> a.searchLive()));
+            // Search channels is the first entry of the Live TV menu, not in the side menu.
             entries.put("settings", () -> add("⚙", "Settings", "settings", current, () -> a.settings()));
         } else {
             entries.put("home", () -> add("⌂", "Home", "home", current, () -> a.home()));
@@ -156,9 +156,9 @@ final class NavRail {
                     add("📡", Antenna.nameOf(t), id, current, () -> a.showGuide(id, null, true)); // full TV guide of its channels
                 }
             });
-            // On Live TV the search looks through channels (it used to be a button in the Live TV menu).
-            if ("live".equals(current)) entries.put("msearch", () -> add("⌕", "Search channels", "msearch", current, () -> a.searchLive()));
-            else entries.put("msearch", () -> add("⌕", "Search", "msearch", current, () -> MasterSearch.show(a)));
+            // On Live TV, Search channels is the first entry of the Live TV menu, so the side menu doesn't repeat it.
+            // Everywhere else the side menu's Search looks through channels, movies and series.
+            if (!"live".equals(current)) entries.put("msearch", () -> add("⌕", "Search", "msearch", current, () -> MasterSearch.show(a)));
             entries.put("playlists", () -> add("☰", "Playlists", "playlists", current, () -> { Menus.playlistsFromSettings = false; a.playlists(); }));
             entries.put("settings", () -> add("⚙", "Settings", "settings", current, () -> a.settings()));
         }
