@@ -77,7 +77,7 @@ final class PosterGrid {
         TextView plot = line(a, info, 15, Theme.MUTED, 4);
         title.setText(items.length() == 0 ? "Nothing here yet" : series ? "Series" : "Movies");
         facts.setText((items.length() == 0 ? "" : items.length() + (series ? " series" : " movies") + "  •  scroll with the arrows, press OK on a poster for details")
-                + (hiddenWatched > 0 ? (items.length() == 0 ? "" : "  •  ") + hiddenWatched + " watched series hidden (Settings > Appearance)" : ""));
+                + (hiddenWatched > 0 ? (items.length() == 0 ? "" : "  •  ") + hiddenWatched + " watched series hidden (Settings > Manage player)" : ""));
 
         ScrollView sv = new ScrollView(a);
         sv.setSmoothScrollingEnabled(true);
