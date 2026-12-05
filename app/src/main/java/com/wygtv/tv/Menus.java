@@ -502,18 +502,15 @@ final class Menus {
             final int groupsRow = list.getChildCount();
             row(a, list, "Channel groups", VirtualCategories.all(a).length() + " in Live TV and the side menu  •  press OK to make a New Channel Group, or pick its channels, rename or delete one", () ->
                     VirtualCategories.manage(a, () -> settings(a, groupsRow)));
-            final int guideRow = list.getChildCount();
+            // TV guide source is set per playlist on the Playlists screen (OK on a playlist), not here.
             String custom = a.saved("epg_url");
-            String guideState = a.library.guideStatus();
-            String source = !custom.isEmpty() ? hostOf(custom) + " (your link)" : a.library.activeIsHdhr() ? "HDHomeRun guide (from the tuner)" : m3u ? (a.library.guideUrl().isEmpty() ? "none in this playlist" : hostOf(a.library.guideUrl()) + " (from the playlist)") : "the provider's guide";
-            // WygOTA: the guide always comes from the tuner, so there is nothing to pick.
-            if (!Brand.OTA) row(a, list, "TV guide source", source + (guideState.isEmpty() ? "" : "  •  " + guideState), () -> guideSource(a, active, () -> settings(a, guideRow)));
             final int reloadRow = list.getChildCount();
             if ((!custom.isEmpty() || m3u) && active != null) row(a, list, "Reload TV guide", "download this playlist and its guide again now", () ->
                     AutoRefresh.updateOne(a, active, () -> settings(a, reloadRow)));
+            // Extra TV guides live on the Playlists screen (TV guides (EPG)); WygOTA has no Playlists screen, so it keeps the row here.
             final int extraRow = list.getChildCount();
             int extraCount = a.library.extras.urls().size();
-            row(a, list, "Extra TV guides (XMLTV)", extraCount == 0
+            if (Brand.OTA) row(a, list, "Extra TV guides (XMLTV)", extraCount == 0
                     ? "none  •  press OK to add guide links that fill in channels with no program info"
                     : extraCount + (extraCount == 1 ? " link" : " links") + "  •  " + (a.library.extras.first() ? "used first, the playlist's guide fills the rest" : "fill in channels the playlist's guide leaves empty"),
                     () -> extraGuides(a, () -> settings(a, extraRow)));

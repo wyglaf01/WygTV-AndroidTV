@@ -239,6 +239,9 @@
     <p>Open <b>☰ Playlists</b> from Home or the side menu (also Settings → Manage playlists → Manage playlists). Each row shows the name, type, server, and for Xtream the username and expiry date. Every playlist that is on (☑) is ready to watch at once in Live TV, Movies, Series, the TV guide, Favorites and Search, so there is no single playlist to pick. ☐ marks one that is off.</p>
     <p>Press OK on a playlist for: <b>Turn off</b> / <b>Turn on</b>, <b>Edit</b>, <b>Refresh now</b> (re-downloads an M3U, or re-checks an Xtream account and its expiry, then downloads its TV guide again), and <b>Delete</b>. Each playlist shows when it was last updated, or ⚠ and the problem if its last update failed. <b>⟳ Update playlists and guides now</b> updates everything at once. At the bottom: <b>+ Add an Xtream Codes login</b> and <b>+ Add an M3U playlist link</b>. HDHomeRun tuners are managed in Settings.</p>
 
+    <p><b>TV guide source</b> (OK on a playlist): Shows where the guide comes from. OK lets you type your own XMLTV link (<code>.xml</code> or <code>.xml.gz</code>) for this playlist, or <b>Use default</b> to go back to the provider's / playlist's own.</p>
+    <p><b>▦ TV guides (EPG)</b> (Extra TV guides, XMLTV): Extra guide links used for <b>every</b> playlist, to fill in channels with no program info. <b>+ Add a guide link</b>, or <b>+ Add a free guide by country</b> (USA, Canada, UK, Ireland, Australia, Mexico, Spain, Germany, France, Italy, Portugal, Brazil, India). Choose the <b>Order</b>: playlist's guide first, or extra guides first. Pick a link to Reload, Move up or Remove. Channels are matched by guide id, then by name.</p>
+
     <!-- ============================================================ SETTINGS -->
     <h2 id="settings">11. Settings</h2>
     <figure class="shot"><img src="img/screens/settings.jpg" alt="Settings: the group column on the left, the page beside it" loading="lazy" width="1600" height="900"><figcaption>Settings: the group column on the left, the page beside it</figcaption></figure>
@@ -252,9 +255,8 @@
       <tr><td>HDHomeRun antenna TV</td><td>Add a tuner, or pick one to <b>Edit name or address</b>, <b>Refresh channels</b> (after a channel scan) or <b>Remove</b>. <b>+ Add another tuner</b> for more than one.</td></tr>
       <tr><td>Hidden categories and channels</td><td>Shows how many are hidden; OK shows them all again.</td></tr>
       <tr><td>Channel groups</td><td>Make a <b>New Channel Group</b>, or rename or delete one.</td></tr>
-      <tr><td>TV guide source</td><td>Shows where the guide comes from. OK lets you type your own XMLTV link (<code>.xml</code> or <code>.xml.gz</code>) for this playlist, or <b>Use default</b> to go back to the provider's / playlist's own.</td></tr>
       <tr><td>Reload TV guide</td><td>Appears for M3U playlists or your own link: downloads the playlist and its guide again now.</td></tr>
-      <tr><td>Extra TV guides (XMLTV)</td><td>Extra guide links used for <b>every</b> playlist, to fill in channels with no program info. <b>+ Add a guide link</b>, or <b>+ Add a free guide by country</b> (USA, Canada, UK, Ireland, Australia, Mexico, Spain, Germany, France, Italy, Portugal, Brazil, India). Choose the <b>Order</b>: playlist's guide first, or extra guides first. Pick a link to Reload, Move up or Remove. Channels are matched by guide id, then by name.</td></tr>
+      <tr><td>TV guides</td><td>A playlist's <b>TV guide source</b> (OK on the playlist) and <b>Extra TV guides (XMLTV)</b> (the <b>▦ TV guides (EPG)</b> button) are on the <a href="#playlists">Playlists</a> screen.</td></tr>
       <tr><td>Recently watched</td><td>Shows how many items; OK clears the list.</td></tr>
     </table>
     <p><b>Keeping playlists and guides up to date</b> (also in Manage playlists):</p>
@@ -317,7 +319,7 @@
       <tr><td>"Login rejected or account inactive"</td><td>Check the server address (including <code>http://</code> and the port), username and password. Check with your provider that the account is active.</td></tr>
       <tr><td>A channel stutters, freezes or won't start</td><td>Settings → Manage player: switch <b>Live stream format</b> to HLS, raise the <b>Buffer</b>, or change the <b>Video decoder</b>.</td></tr>
       <tr><td>Green blocks or a black picture with sound</td><td>Change <b>Video decoder</b> (Software first ↔ Hardware first).</td></tr>
-      <tr><td>The guide is empty for some channels</td><td>Add an <b>Extra TV guide</b> (a free one by country is easiest) or set your own <b>TV guide source</b>. Big guides can take a minute to load the first time.</td></tr>
+      <tr><td>The guide is empty for some channels</td><td>Add an <b>Extra TV guide</b> (a free one by country is easiest) or set your own <b>TV guide source</b>, both on the <a href="#playlists">Playlists</a> screen. Big guides can take a minute to load the first time.</td></tr>
       <tr><td>HDHomeRun not found</td><td>Make sure the tuner is on and on the same network. Use <b>Find tuners</b>, or type its IP address; some devices can't look up <code>hdhomerun.local</code>.</td></tr>
       <tr><td>"All tuners busy" / antenna channel won't play</td><td>Each HDHomeRun has a few tuners; close other apps or TVs using it.</td></tr>
       <tr><td>A category or channel disappeared</td><td>It may be hidden: Settings → Manage playlists → Hidden categories and channels.</td></tr>
