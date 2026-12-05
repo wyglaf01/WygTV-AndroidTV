@@ -177,9 +177,10 @@ final class PosterGrid {
             sub = b.toString();
         } else if (!sub.startsWith("✓")) sub = "▶ " + sub;
         // Search results from several playlists say which playlist each one is in.
-        if (!item.optString("playlist").isEmpty() && a.library.inUse().length() > 1) {
+        // My List always names the playlist; it goes first so a long year/rating line can't cut it off.
+        if (!item.optString("playlist").isEmpty() && (a.library.inUse().length() > 1 || "mylist".equals(a.category))) {
             String from = Library.nameOf(a.library.find(item.optString("playlist")));
-            sub = sub.isEmpty() ? from : sub + "  ·  " + from;
+            sub = sub.isEmpty() ? from : from + "  ·  " + sub;
         }
         TextView under = a.label(sub.isEmpty() ? " " : sub, 12);
         under.setTextColor(Theme.MUTED);
@@ -226,7 +227,12 @@ final class PosterGrid {
             title.setText(m.optString("title", item.optString("name")));
             String f = Details.facts(m, series), g = m.optString("genres");
             if (series) { String w = Watch.summary(Watch.load(a, id)); if (!w.isEmpty()) f = f + (f.isEmpty() ? "" : "   •   ") + "▶ " + w; }
-            facts.setText(g.isEmpty() ? f : f.isEmpty() ? g : f + "   •   " + g);
+            String line = g.isEmpty() ? f : f.isEmpty() ? g : f + "   •   " + g;
+            if (!item.optString("playlist").isEmpty()) {
+                String from = "From " + Library.nameOf(a.library.find(item.optString("playlist")));
+                line = line.isEmpty() ? from : from + "   •   " + line;
+            }
+            facts.setText(line);
             String p = m.optString("plot");
             plot.setText(p.isEmpty() ? (m.has("source") || m.has("fetched") ? "No description." : "") : p);
         };
