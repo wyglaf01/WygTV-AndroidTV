@@ -69,9 +69,9 @@ final class NavRail {
     /** Wraps {@code content} in a frame with the rail on its left and returns the frame to show. */
     static FrameLayout wrap(MainActivity a, View content, String current) {
         FrameLayout frame = new FrameLayout(a);
-        // No icon strip down the side: the menu only shows while it has focus (Left at a screen's left edge, or Back).
-        // Live TV keeps the icon strip showing: ← Menu, Favorites and Search live in it there (LiveMenu).
-        boolean hide = !"live".equals(current);
+        // No icon strip down the side on any screen (Live TV too): the menu only shows while it has focus
+        // (Left at a screen's left edge, or Back), so the screen gets the full width.
+        boolean hide = true;
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1);
         lp.leftMargin = hide ? 0 : a.dp(COLLAPSED_DP);
         frame.addView(content, lp);
@@ -138,13 +138,13 @@ final class NavRail {
         if (a.liveOnly()) {
             // Live TV only (Settings → App mode): the guide is the main screen, plus Live TV and Settings.
             entries.put("guide", () -> add("▦", "TV Guide", "guide", current, () -> a.openGuide(null)));
-            entries.put("live", () -> { add("▣", "Live TV", "live", current, () -> a.browse("live")); favorites(current); groups(current); });
+            entries.put("live", () -> add("▣", "Live TV", "live", current, () -> a.browse("live")));
             // Search channels is the first entry of the Live TV menu, not in the side menu.
             entries.put("settings", () -> add("⚙", "Settings", "settings", current, () -> a.settings()));
         } else {
             entries.put("home", () -> add("⌂", "Home", "home", current, () -> a.home()));
             entries.put("guide", () -> add("▦", "TV Guide", "guide", current, () -> a.openGuide(null)));
-            entries.put("live", () -> { add("▣", "Live TV", "live", current, () -> a.browse("live")); favorites(current); groups(current); });
+            entries.put("live", () -> add("▣", "Live TV", "live", current, () -> a.browse("live")));
             if (vod) {
                 entries.put("vod", () -> add("▶", "Movies", "vod", current, () -> a.browseVod("vod")));
                 entries.put("series", () -> add("▤", "Series", "series", current, () -> a.browseVod("series")));
@@ -180,28 +180,7 @@ final class NavRail {
         lockEnds();
     }
 
-    /** On Live TV, ★ Favorites sits right under Live TV in the rail (it used to be the first entry of the Live TV menu). */
-    private void favorites(String current) {
-        if ("live".equals(current)) add("★", "Favorites", "fav", current, () -> LiveMenu.showFavorites(a));
-    }
-
-    /** At most this many channel groups in the side menu, so it still fits; the rest are in Live TV and the guide's Showing. */
-    static final int MAX_GROUPS = 6;
-
-    /**
-     * Your channel groups (◆) right under Live TV and Favorites, on every screen. OK on one shows it: in the Live TV
-     * menu when you are in Live TV, otherwise in the full TV guide.
-     */
-    private void groups(String current) {
-        org.json.JSONArray mine = VirtualCategories.all(a);
-        for (int i = 0, shown = 0; i < mine.length() && shown < MAX_GROUPS; i++) {
-            org.json.JSONObject c = mine.optJSONObject(i);
-            if (c == null) continue;
-            String id = c.optString("id");
-            add("◆", c.optString("name"), id, current, () -> VirtualCategories.open(a, id));
-            shown++;
-        }
-    }
+    // ★ Favorites and your ◆ channel groups are not in the side menu: they are inside Live TV (LiveMenu.top).
 
     /** With many entries (several tuners), shrink the rows so every one fits on screen and none hides below the edge. */
     private void fitHeight() {
