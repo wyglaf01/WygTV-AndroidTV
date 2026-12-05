@@ -417,10 +417,23 @@ final class Menus {
 
     // ------------------------------------------------------------------ settings
 
-    /** Settings is five groups; each opens its own page. "" = the top page. */
+    /**
+     * Settings is three groups on the top page; each opens its own page. Subtitles is a page inside Manage player and
+     * Appearance a page inside Manage app. "" = the top page.
+     */
     static final String GROUP_PLAYLISTS = "playlists", GROUP_PLAYER = "player", GROUP_SUBTITLES = "subtitles", GROUP_APPEARANCE = "appearance", GROUP_BACKUP = "backup";
-    static final String[] GROUPS = {GROUP_PLAYLISTS, GROUP_PLAYER, GROUP_SUBTITLES, GROUP_APPEARANCE, GROUP_BACKUP};
+    static final String[] GROUPS = {GROUP_PLAYLISTS, GROUP_PLAYER, GROUP_BACKUP};
     static String settingsGroup = "";
+
+    /** The group page a sub-page (Subtitles, Appearance) sits in, or "" for a top-level group. */
+    static String parentGroup(String group) {
+        if (GROUP_SUBTITLES.equals(group)) return GROUP_PLAYER;
+        if (GROUP_APPEARANCE.equals(group)) return GROUP_BACKUP;
+        return "";
+    }
+
+    /** Row of the sub-page entry (Subtitles / Appearance) on its parent page, so Back lands on it. */
+    private static int subEntryRow;
 
     /** Opens Settings from Home or the side menu: the top page listing the groups; OK on one opens its page. */
     static void settings(MainActivity a) { settingsTop(a); }
@@ -434,6 +447,12 @@ final class Menus {
      */
     static boolean settingsBack(MainActivity a) {
         if (settingsGroup.isEmpty()) return false;
+        String parent = parentGroup(settingsGroup);
+        if (!parent.isEmpty()) {
+            settingsGroup = parent;
+            settings(a, subEntryRow);
+            return true;
+        }
         int row = java.util.Arrays.asList(GROUPS).indexOf(settingsGroup);
         settingsGroup = "";
         settings(a, Math.max(0, row));
@@ -447,7 +466,9 @@ final class Menus {
     static void settings(MainActivity a, int focusIndex) {
         a.mode = "settings";
         String g = settingsGroup;
-        a.shell(g.isEmpty() ? "SETTINGS" : "SETTINGS  •  " + groupTitle(g).toUpperCase(java.util.Locale.ROOT));
+        String parent = parentGroup(g);
+        a.shell(g.isEmpty() ? "SETTINGS" : "SETTINGS  •  " + (parent.isEmpty() ? "" : groupTitle(parent).toUpperCase(java.util.Locale.ROOT) + "  •  ")
+                + groupTitle(g).toUpperCase(java.util.Locale.ROOT));
         // A group's page fills the screen (no column of the other groups); Back returns to the top Settings page.
         TreeMenu.clear();
         LinearLayout list = column(a);
@@ -456,10 +477,8 @@ final class Menus {
         boolean liveOnly = a.liveOnly();
         if (g.isEmpty()) {
             row(a, list, groupIcon(GROUP_PLAYLISTS) + "  " + groupTitle(GROUP_PLAYLISTS), "playlists, HDHomeRun, manage categories, hide and show channels, channel groups, TV guides (EPG)", () -> settingsGroup(a, GROUP_PLAYLISTS));
-            row(a, list, groupIcon(GROUP_PLAYER) + "  " + groupTitle(GROUP_PLAYER), "WygTV player or version 2, live stream format, buffer, video decoder, watched series, play next", () -> settingsGroup(a, GROUP_PLAYER));
-            row(a, list, groupIcon(GROUP_SUBTITLES) + "  " + groupTitle(GROUP_SUBTITLES), "subtitles and closed captions on or off, language, text size", () -> settingsGroup(a, GROUP_SUBTITLES));
-            row(a, list, groupIcon(GROUP_APPEARANCE) + "  " + groupTitle(GROUP_APPEARANCE), "theme, app mode, main screen, start-up screen, side menu order, Exit button, guide rows, channel order, live preview, movie and series info, IMDb ratings", () -> settingsGroup(a, GROUP_APPEARANCE));
-            row(a, list, groupIcon(GROUP_BACKUP) + "  " + groupTitle(GROUP_BACKUP), (Brand.STORE ? "back up, restore  •  " : "back up, restore, check for updates  •  ") + Brand.NAME + " " + Updater.installedName(a), () -> settingsGroup(a, GROUP_BACKUP));
+            row(a, list, groupIcon(GROUP_PLAYER) + "  " + groupTitle(GROUP_PLAYER), "WygTV player or version 2, live stream format, buffer, video decoder, watched series, play next, subtitles and closed captions", () -> settingsGroup(a, GROUP_PLAYER));
+            row(a, list, groupIcon(GROUP_BACKUP) + "  " + groupTitle(GROUP_BACKUP), "appearance (theme, app mode, start-up screen, side menu, guide rows), " + (Brand.STORE ? "back up, restore  •  " : "back up, restore, check for updates  •  ") + Brand.NAME + " " + Updater.installedName(a), () -> settingsGroup(a, GROUP_BACKUP));
         } else if (g.equals(GROUP_PLAYLISTS)) {
             if (!Brand.OTA) row(a, list, "Manage playlists", Manage.playlistSummary(a) + "  •  press OK to add, edit, refresh, delete or turn playlists on and off", () -> { playlistsFromSettings = true; playlists(a); });
             final int onOffRow = list.getChildCount();
@@ -551,6 +570,8 @@ final class Menus {
                     settings(a, skipRow);
                 });
             }
+            subEntryRow = list.getChildCount();
+            row(a, list, groupIcon(GROUP_SUBTITLES) + "  " + groupTitle(GROUP_SUBTITLES), "subtitles and closed captions on or off, language, text size  •  press OK to open", () -> settingsGroup(a, GROUP_SUBTITLES));
         } else if (g.equals(GROUP_SUBTITLES)) {
             final int subsOnRow = list.getChildCount();
             final String[] startLabels = liveOnly ? new String[]{"Off", "On"} : new String[]{"Off", "Live TV only", "Movies and Series only", "Live TV, Movies and Series"};
@@ -638,9 +659,11 @@ final class Menus {
             final int omdbRow = list.getChildCount();
             if (!Brand.OTA) keyRow(a, list, "IMDb ratings (OMDb)", Omdb.PREF_KEY, Omdb.builtInKey(), "OMDb", "IMDb, Rotten Tomatoes and Metacritic ratings, plus plots and cast", omdbRow);
         } else {
+            subEntryRow = list.getChildCount();
+            row(a, list, groupIcon(GROUP_APPEARANCE) + "  " + groupTitle(GROUP_APPEARANCE), "theme, app mode, main screen, start-up screen, side menu order, Exit button, guide rows, channel order, live preview, movie and series info, IMDb ratings  •  press OK to open", () -> settingsGroup(a, GROUP_APPEARANCE));
             row(a, list, "Back up playlists", "save playlists, favorites, your categories, My List, hidden items and all settings to a dated " + Brand.NAME + " backup file", () -> Backup.backup(a));
             row(a, list, "Restore from a backup", "reload everything from a " + Brand.NAME + " backup file" + (NetDrive.configured(a.prefs) ? ", on this device or the network drive" : ""), () -> Backup.restore(a));
-            // Row 2: NetDrive.back() returns focus here.
+            // Row 3: NetDrive.back() returns focus here.
             row(a, list, "Network drive", NetDrive.summary(a.prefs), () -> NetDrive.form(a));
             // The Galaxy Store build updates through the store, so it has no update rows.
             if (!Brand.STORE) {

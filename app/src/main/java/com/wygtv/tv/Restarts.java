@@ -93,7 +93,7 @@ final class Restarts {
         } else if (preview) {
             d.setPositiveButton("Preview only when I press OK", (x, w) -> {
                 a.prefs.edit().putString(PreviewDelay.PREF, PreviewDelay.OK_ONLY).apply();
-                android.widget.Toast.makeText(a, "Live preview switches: Only when I press OK (Settings > Appearance)", android.widget.Toast.LENGTH_LONG).show();
+                android.widget.Toast.makeText(a, "Live preview switches: Only when I press OK (Settings > Manage app > Appearance)", android.widget.Toast.LENGTH_LONG).show();
             }).setNegativeButton("Keep as is", null);
         } else d.setPositiveButton("OK", null);
         d.show();
