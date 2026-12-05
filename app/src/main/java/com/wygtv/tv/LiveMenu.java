@@ -54,8 +54,8 @@ final class LiveMenu {
         hideParent();
         picks.clear();
         a.side.removeAllViews();
-        // ← Menu and ★ Favorites live in the side rail on the left (NavRail); this column starts with Search channels,
-        // then your own categories and the playlists.
+        // This column starts with Search channels and ★ Favorites, then your own channel groups and the playlists
+        // (Favorites and the groups are only here, not in the side menu).
         a.sideFixed = 0;
         a.button("⌕ Search channels", a.side, () -> a.searchLive());
         // Live TV only (WygOTA): the side menu has no 📡 tuner entries, so each tuner's full channel list is listed
@@ -69,6 +69,7 @@ final class LiveMenu {
                 if (allChannels == null) allChannels = tid;
             }
         }
+        pick(a, "★ Favorites", "fav");
         JSONArray mine = VirtualCategories.all(a);
         for (int i = 0; i < mine.length(); i++) {
             JSONObject c = mine.optJSONObject(i);
@@ -403,6 +404,7 @@ final class LiveMenu {
         parentCol.removeAllViews();
         parentCurrent = null;
         lastCategory = null;
+        compact(a, "★", "Favorites", false, () -> backTo(a, "fav"));
         JSONArray mine = VirtualCategories.all(a);
         for (int i = 0; i < mine.length(); i++) {
             JSONObject c = mine.optJSONObject(i);
