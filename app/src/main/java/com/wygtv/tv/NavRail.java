@@ -69,9 +69,9 @@ final class NavRail {
     /** Wraps {@code content} in a frame with the rail on its left and returns the frame to show. */
     static FrameLayout wrap(MainActivity a, View content, String current) {
         FrameLayout frame = new FrameLayout(a);
-        // No icon strip down the side: the menu only shows while it has focus (Left at a screen's left edge, or Back).
-        // Live TV keeps the icon strip showing: ← Menu, Favorites and Search live in it there (LiveMenu).
-        boolean hide = !"live".equals(current);
+        // No icon strip down the side on any screen (Live TV too): the menu only shows while it has focus
+        // (Left at a screen's left edge, or Back), so the screen gets the full width.
+        boolean hide = true;
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1);
         lp.leftMargin = hide ? 0 : a.dp(COLLAPSED_DP);
         frame.addView(content, lp);

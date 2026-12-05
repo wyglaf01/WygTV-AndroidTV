@@ -286,20 +286,33 @@ final class LiveMenu {
         return v != null && v.isAttachedToWindow() && v.isFocusable() && inside(v, menu) ? v : null;
     }
 
+    /** The column's screen is showing (the column itself may be hidden while focus is elsewhere). */
+    private static boolean onScreen(android.view.View v) {
+        if (!v.isAttachedToWindow()) return false;
+        android.view.ViewParent p = v.getParent();
+        return p instanceof android.view.View && ((android.view.View) p).isShown();
+    }
+
+    /** Focus a menu entry in a column that was just shown again (retried once it has been laid out). */
+    private static void focus(android.view.View v) {
+        if (!v.requestFocus()) v.post(() -> { if (v.isAttachedToWindow() && !v.hasFocus()) v.requestFocus(); });
+    }
+
     /**
      * Back on Live TV, Movies and Series. From the channels, guide or posters it returns to the menu entry you came
      * from; on a category under an open playlist it closes the categories and goes back to the playlist.
      * Returns true when the key was used.
      */
     static boolean backToMenu(MainActivity a) {
-        if (menuScroll == null || !menuScroll.isShown()) return false;
+        if (menuScroll == null || !onScreen(menuScroll)) return false;
         android.view.View f = a.getCurrentFocus();
         if (f == null) return false;
-        boolean inMenu = inside(f, menuScroll) || (parentScroll != null && parentScroll.isShown() && inside(f, parentScroll));
+        boolean inMenu = inside(f, menuScroll) || (parentOn && parentScroll != null && inside(f, parentScroll));
         if (!inMenu && a.root != null && inside(f, a.root)) {
+            setCollapsed(a, false); // the menu is hidden while you're in the guide: bring it back first
             android.view.View o = originIn(menuScroll);
             if (o == null && a.side.getChildCount() > 0) o = a.side.getChildAt(0);
-            if (o != null) { o.requestFocus(); return true; }
+            if (o != null) { focus(o); return true; }
         }
         if ("live".equals(a.mode) && tier.equals(TOP) && UNDER.contains(f) && f.isAttachedToWindow()) {
             collapse(a);
@@ -369,10 +382,12 @@ final class LiveMenu {
         parentCurrent = null;
         lastCategory = null;
         parentCollapsed = false;
+        parentOn = false;
         return parentScroll;
     }
 
     private static void hideParent() {
+        parentOn = false;
         if (parentScroll != null) parentScroll.setVisibility(android.view.View.GONE);
         if (parentCol != null) parentCol.removeAllViews();
         parentCurrent = null;
@@ -406,11 +421,10 @@ final class LiveMenu {
             });
             if (on) parentCurrent = v;
         }
-        parentScroll.setVisibility(android.view.View.VISIBLE);
-        // Focus goes on into the categories, so this column starts as a strip of icons (it opens when you move into it).
-        boolean wasCollapsed = parentCollapsed;
+        parentOn = true;
+        // Focus goes on into the categories, so this column starts hidden (it shows again when you move Left into it).
+        parentCollapsed = false;
         setParentCollapsed(a, true);
-        if (wasCollapsed) iconize(a, parentCol, true);
         if (parentCurrent != null) {
             android.widget.TextView cur = parentCurrent;
             parentScroll.post(() -> parentScroll.requestChildRectangleOnScreen(parentCol,
@@ -464,8 +478,9 @@ final class LiveMenu {
 
     /** Right from the compact column (or OK on the open playlist): back into the categories. */
     private static void toCategories(MainActivity a) {
-        if (lastCategory != null && lastCategory.getParent() == a.side && lastCategory.isShown()) lastCategory.requestFocus();
-        else if (a.side.getChildCount() > 0) a.side.getChildAt(0).requestFocus();
+        setCollapsed(a, false);
+        if (lastCategory != null && lastCategory.getParent() == a.side && lastCategory.isAttachedToWindow()) focus(lastCategory);
+        else if (a.side.getChildCount() > 0) focus(a.side.getChildAt(0));
     }
 
     /**
@@ -475,15 +490,16 @@ final class LiveMenu {
     static boolean sideways(MainActivity a, android.view.KeyEvent e) {
         int key = e.getKeyCode();
         if (key != android.view.KeyEvent.KEYCODE_DPAD_LEFT && key != android.view.KeyEvent.KEYCODE_DPAD_RIGHT) return false;
-        if (!"live".equals(a.mode) || !tier.equals(CATEGORIES) || parentScroll == null || !parentScroll.isShown()) return false;
+        if (!"live".equals(a.mode) || !tier.equals(CATEGORIES) || parentScroll == null || !parentOn) return false;
         android.view.View f = a.getCurrentFocus();
         if (f == null) return false;
         boolean left = key == android.view.KeyEvent.KEYCODE_DPAD_LEFT;
         if (left && f.getParent() == a.side) {
             if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
                 lastCategory = f;
-                if (parentCurrent != null) parentCurrent.requestFocus();
-                else if (parentCol.getChildCount() > 0) parentCol.getChildAt(0).requestFocus();
+                setParentCollapsed(a, false); // hidden while you were in the categories: show it again first
+                if (parentCurrent != null) focus(parentCurrent);
+                else if (parentCol.getChildCount() > 0) focus(parentCol.getChildAt(0));
             }
             return true;
         }
@@ -494,21 +510,21 @@ final class LiveMenu {
         return false;
     }
 
-    // ---------------------------------------------------------------- menus shrink to icons, like the main menu
+    // ---------------------------------------------------------------- menus hide while you're past them, like the main menu
 
     /** Width of the compact first-tier column while it has the focus. */
     static final int NARROW_DP = 150;
-    /** Width of a menu column that doesn't have the focus: icons only, like the main menu on the far left. */
-    static final int ICON_DP = 72;
     private static android.view.View menuScroll;
-    /** Whether the category menu / the compact first-tier column are showing icons only right now. */
+    /** Whether the category menu / the compact first-tier column are hidden right now (focus is past them). */
     private static boolean collapsed, parentCollapsed;
+    /** The compact first-tier column is in use (a playlist's categories are open), whether or not it is hidden. */
+    private static boolean parentOn;
 
     /**
      * Called by browse() (Live TV, Movies and Series) with the menu column. Each menu column works like the main
-     * menu: while it has the focus it shows full labels; once focus moves on (into the next menu, the guide or the
-     * preview) it shrinks to a strip of icons, and moving back into it opens it again. Focus on the main menu
-     * itself leaves them as they are, since that menu opens over the screen.
+     * menu: while it has the focus it shows; once focus moves on (into the next menu, the guide, the preview or the
+     * posters) it disappears so the rest gets the full width, and Left at the edge or Back brings it back
+     * (backToMenu, sideways). Focus on the main menu itself leaves them as they are, since that menu opens over the screen.
      */
     static void watchFocus(MainActivity a, android.view.View categoryScroll) {
         menuScroll = categoryScroll;
@@ -519,7 +535,7 @@ final class LiveMenu {
         android.view.ViewTreeObserver.OnGlobalFocusChangeListener track = (oldFocus, newFocus) -> {
             if (newFocus == null || menuScroll != categoryScroll || !screen.equals(a.mode)) return;
             if (content != null && !inside(newFocus, content)) return; // the main menu, a dialog…
-            boolean inParent = parentScroll != null && parentScroll.isShown() && inside(newFocus, parentScroll);
+            boolean inParent = parentOn && parentScroll != null && inside(newFocus, parentScroll);
             boolean inMenu = inside(newFocus, categoryScroll);
             if (oldFocus != null && oldFocus != newFocus) {
                 boolean wasInMenu = inside(oldFocus, categoryScroll);
@@ -554,88 +570,23 @@ final class LiveMenu {
         return v == group;
     }
 
-    /** Shrinks the category menu to a strip of icons, or opens it back to its full width and labels. */
+    /** Hides the category menu (the guide / posters take its space), or shows it again. */
     private static void setCollapsed(MainActivity a, boolean on) {
         if (collapsed == on || menuScroll == null) return;
         collapsed = on;
-        android.widget.LinearLayout.LayoutParams lp = (android.widget.LinearLayout.LayoutParams) menuScroll.getLayoutParams();
-        lp.width = on ? a.dp(ICON_DP) : 0;
-        lp.weight = on ? 0 : 1;
-        menuScroll.setLayoutParams(lp);
-        iconize(a, a.side, on);
-        MiniGuide.setWide(on); // Live TV guide: narrower channel column, more timeline while the menu is icons
+        menuScroll.setVisibility(on ? android.view.View.GONE : android.view.View.VISIBLE);
+        MiniGuide.setWide(on); // Live TV guide: narrower channel column, more timeline while the menu is hidden
     }
 
     /** The same for the compact first-tier column (Live TV, while a playlist's categories are open). */
     private static void setParentCollapsed(MainActivity a, boolean on) {
-        if (parentCollapsed == on || parentScroll == null) return;
+        if (parentScroll == null) return;
         parentCollapsed = on;
-        android.view.ViewGroup.LayoutParams lp = parentScroll.getLayoutParams();
-        if (lp != null) {
-            lp.width = a.dp(on ? ICON_DP : NARROW_DP);
-            parentScroll.setLayoutParams(lp);
-        }
-        if (parentCol != null) iconize(a, parentCol, on);
+        parentScroll.setVisibility(parentOn && !on ? android.view.View.VISIBLE : android.view.View.GONE);
     }
 
-    /** How a menu entry looked before it was shrunk to its icon, so it can be put back exactly. */
-    private static final class Full {
-        final CharSequence text; final float size; final int l, t, r, b, gravity, maxLines;
-        final android.text.TextUtils.TruncateAt ellipsize;
-        Full(android.widget.TextView v) {
-            text = v.getText(); size = v.getTextSize(); gravity = v.getGravity(); maxLines = v.getMaxLines(); ellipsize = v.getEllipsize();
-            l = v.getPaddingLeft(); t = v.getPaddingTop(); r = v.getPaddingRight(); b = v.getPaddingBottom();
-        }
-        void restore(android.widget.TextView v) {
-            v.setText(text);
-            v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
-            v.setGravity(gravity);
-            v.setMaxLines(maxLines);
-            v.setEllipsize(ellipsize);
-            v.setPadding(l, t, r, b);
-        }
-    }
-    private static final java.util.WeakHashMap<android.widget.TextView, Full> FULL = new java.util.WeakHashMap<>();
-
-    /** Every entry of a menu column as just its icon (on), or with its full label back (off). */
-    private static void iconize(MainActivity a, android.view.ViewGroup col, boolean on) {
-        java.util.List<android.widget.TextView> entries = new java.util.ArrayList<>();
-        for (int i = 0; i < col.getChildCount(); i++)
-            if (col.getChildAt(i) instanceof android.widget.TextView) entries.add((android.widget.TextView) col.getChildAt(i));
-        if (!on) {
-            for (android.widget.TextView v : entries) { Full f = FULL.remove(v); if (f != null) f.restore(v); }
-            return;
-        }
-        // Icons used by more than one entry (◆ for each of your categories, › for each provider category)
-        // get the name's first letter too, so the strip still tells them apart.
-        java.util.Map<String, Integer> uses = new java.util.HashMap<>();
-        java.util.List<String> fulls = new java.util.ArrayList<>();
-        for (android.widget.TextView v : entries) {
-            Full f = FULL.get(v);
-            String text = String.valueOf(f != null ? f.text : v.getText());
-            fulls.add(text);
-            String icon = MenuIcons.iconOf(text);
-            if (!icon.isEmpty()) { Integer n = uses.get(icon); uses.put(icon, n == null ? 1 : n + 1); }
-        }
-        for (int i = 0; i < entries.size(); i++) {
-            android.widget.TextView v = entries.get(i);
-            if (!FULL.containsKey(v)) FULL.put(v, new Full(v));
-            String icon = MenuIcons.iconOf(fulls.get(i));
-            Integer n = uses.get(icon);
-            v.setText(MenuIcons.iconLabel(fulls.get(i), n != null && n > 1));
-            v.setTextSize(19);
-            v.setGravity(android.view.Gravity.CENTER);
-            v.setMaxLines(1);
-            v.setEllipsize(null);
-            v.setPadding(0, a.dp(10), 0, a.dp(10));
-        }
-    }
-
-    /** Entries added while a menu is shrunk (the menu was rebuilt) get the icon look too. */
-    static void restyle(MainActivity a) {
-        if (collapsed && a.side != null) iconize(a, a.side, true);
-        if (parentCollapsed && parentCol != null) iconize(a, parentCol, true);
-    }
+    /** Called after a menu is rebuilt. Hidden menus stay hidden, so there is nothing to restyle now. */
+    static void restyle(MainActivity a) { }
 
     /** Back in Live TV: from the categories tier go up to the first tier. False when already at the top. */
     static boolean back(MainActivity a) {
