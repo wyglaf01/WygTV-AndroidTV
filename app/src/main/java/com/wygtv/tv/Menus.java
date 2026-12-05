@@ -492,13 +492,6 @@ final class Menus {
             final int catsRow = list.getChildCount();
             row(a, list, "Manage channels", Manage.categorySummary(a) + "  •  press OK to tick the categories to show, playlist by playlist",
                     () -> Manage.categories(a, () -> settings(a, catsRow)));
-            final int hiddenRow = list.getChildCount();
-            int hidden = a.hiddenCount();
-            row(a, list, "Show everything again", hidden == 0 ? "nothing hidden" : hidden + " hidden  •  press OK to show every hidden category and channel", () -> {
-                if (a.hiddenCount() == 0) { Toast.makeText(a, "Nothing is hidden.", Toast.LENGTH_SHORT).show(); return; }
-                new Dialogs.Builder(a).setTitle("Show everything again?").setMessage("Every hidden category and channel in this playlist comes back.")
-                        .setPositiveButton("Show all", (d, w) -> { a.unhideAll(); settings(a, hiddenRow); }).setNegativeButton("Cancel", null).show();
-            });
             final int groupsRow = list.getChildCount();
             row(a, list, "Channel groups", VirtualCategories.all(a).length() + " in Live TV and the side menu  •  press OK to make a New Channel Group, or pick its channels, rename or delete one", () ->
                     VirtualCategories.manage(a, () -> settings(a, groupsRow)));
