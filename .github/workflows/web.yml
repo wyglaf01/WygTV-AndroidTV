@@ -1,4 +1,4 @@
-# WygTV Web (docs/app on the website): rebuilds it from WygDesktop's screens and tests it in Chromium.
+# WygTV Web (docs/app on the website): rebuilds it from WygDesktop's screens and tests it in Google Chrome.
 # On `app`, a rebuilt docs/app is committed back, so the web version follows every desktop change.
 name: WygTV Web
 
@@ -37,9 +37,13 @@ jobs:
           ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine -t 20 -c:v mpeg2video -c:a ac3 -f mpegts $M/mpeg2.ts
           ffmpeg -loglevel error -i $M/h264.ts -c copy -hls_time 4 -hls_list_size 0 -f hls $M/hls/index.m3u8
           ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=25 -f lavfi -i sine -t 30 -c:v libx264 -preset ultrafast -c:a aac -movflags +faststart $M/movie.mp4
-          cd WygWeb && npm install --no-save --no-package-lock playwright@1.49.1 && npx playwright install --with-deps chromium
-      - name: Self-test in Chromium
-        run: node WygWeb/test/smoke.mjs $RUNNER_TEMP/media $RUNNER_TEMP/shots
+          cd WygWeb && npm install --no-save --no-package-lock playwright@1.49.1 && npx playwright install-deps chromium
+      - name: Self-test in Google Chrome
+        env:
+          WYG_BROWSER_CHANNEL: chrome
+        run: |
+          google-chrome --version
+          node WygWeb/test/smoke.mjs $RUNNER_TEMP/media $RUNNER_TEMP/shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

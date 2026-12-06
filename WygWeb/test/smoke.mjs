@@ -41,7 +41,8 @@ const mock = spawn(process.execPath, [path.join(repo, 'WygDesktop', 'test', 'moc
 await sleep(800);
 
 const out = { ok: false };
-const browser = await chromium.launch();
+// Plain Chromium has no H.264/AAC decoders; CI uses Google Chrome (WYG_BROWSER_CHANNEL=chrome), as real visitors do.
+const browser = await chromium.launch(process.env.WYG_BROWSER_CHANNEL ? { channel: process.env.WYG_BROWSER_CHANNEL } : {});
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   const errors = [];
