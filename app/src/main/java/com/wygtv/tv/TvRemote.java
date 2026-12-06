@@ -170,7 +170,7 @@ final class TvRemote {
         bannerNext.setSingleLine(true);
         banner.addView(bannerNext);
         TextView hints = text(isLive()
-                ? "▲ / CH± change channel    ▼ options    0-9 channel number    OK resume / favorites / groups    INFO channel info    GUIDE TV guide    MENU options / subtitles    BACK exit"
+                ? "▲▼ / CH± change channel    OK options    hold OK favorites / groups    0-9 channel number    INFO channel info    GUIDE TV guide    MENU options / subtitles    BACK exit"
                 : "series".equals(type) && Episodes.next(a) != null ? "◀▶ seek    ▼ options    ▶❚❚ play / pause    MENU next episode / options / subtitles    BACK exit"
                 : "◀▶ seek    ▼ options    ▶❚❚ play / pause    MENU options / subtitles    BACK exit", 14, Theme.MUTED, false);
         hints.setPadding(0, a.dp(8), 0, 0);
@@ -291,8 +291,9 @@ final class TvRemote {
                 if (down) zap(1);
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                // Down opens the options bar along the bottom (live too) instead of changing channel; CH- still goes down a channel.
+                // Live: Down goes down a channel, like CH-. Movies and episodes: Down opens the options bar (OK does too).
                 if (controls) return false;
+                if (isLive()) { if (down) zap(-1); return true; }
                 if (down && e.getRepeatCount() == 0) openBar();
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER:
@@ -628,7 +629,7 @@ final class TvRemote {
         else { hideBanner.run(); view.showController(); }
     }
 
-    /** D-pad Down: the options bar along the bottom of the picture (in place of the playback controls). */
+    /** Quick OK (and D-pad Down for movies and episodes): the options bar along the bottom of the picture (in place of the playback controls). */
     private void openBar() {
         hideBanner.run();
         view.hideController();
@@ -656,6 +657,9 @@ final class TvRemote {
             o.add(new PlayerBar.Option(LT, fav ? R.drawable.pb_star : R.drawable.pb_star_border, "Favorite", fav ? "On" : "Off",
                     () -> toast(a.toggleFavorite("live", id, title, ext) ? "Added to Favorites" : "Removed from Favorites")));
             o.add(new PlayerBar.Option(LT, R.drawable.pb_more, "Options", "Groups", bar.closing(this::channelOptions)));
+            // Info comes first (focused when the bar opens): the channel banner with logo, Source, Now and Next.
+            o.add(new PlayerBar.Option(MID, R.drawable.pb_info, "Info", null, bar.closing(this::showBanner)).primary());
+            play.primary = false;
             o.add(play);
         } else {
             o.add(new PlayerBar.Option(LT, R.drawable.pb_replay, "Start over", null, () -> { if (a.player != null) a.player.seekTo(0); }));
