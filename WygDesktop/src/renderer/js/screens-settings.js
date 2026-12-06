@@ -283,7 +283,7 @@
           // TMDb's terms: show their logo and this notice wherever TMDb data is used.
           h('p', { class: 'about-credit' }, h('img', { src: 'assets/tmdb.svg', alt: 'TMDB' }), 'This product uses the TMDB API but is not endorsed or certified by TMDB.'),
           h('div', { class: 'set-buttons' },
-            W.isTV || W.isWeb ? null : btn({ class: 'button primary', onclick: () => W.checkUpdates(true) }, '⟳ Check for updates'),
+            W.isTV ? null : btn({ class: 'button primary', onclick: () => W.checkUpdates(true) }, '⟳ Check for updates'),
             W.isIOS || W.isWeb ? null : btn({ class: 'button', onclick: () => W.api.win.quit() }, '⏻ Quit'),
             // Samsung TVs: the TV, its software and WygTV's recent errors, for reporting problems.
             W.isTV && W.api.diag ? btn({ class: 'button', onclick: () => W.menu('Diagnostics', [{ label: 'OK' }], { text: W.api.diag.report(), wide: true }) }, '🛠 Diagnostics') : null),
