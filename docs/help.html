@@ -34,6 +34,7 @@
     <a class="l2" href="#install-firetv">Fire TV (Downloader)</a>
     <a class="l2" href="#install-androidtv">Android / Google TV</a>
     <a class="l2" href="#install-desktop">Windows, Mac &amp; Ubuntu</a>
+    <a class="l2" href="#install-web">Web browser</a>
     <a href="#setup">2. First-time setup</a>
     <a class="l2" href="#setup-xtream">Xtream Codes</a>
     <a class="l2" href="#setup-m3u">M3U link</a>
@@ -87,6 +88,17 @@
     <p><b>Ubuntu 22.04 and newer:</b> download the <code>.deb</code> and run <code>sudo apt install ./WygDesktop-linux.deb</code>, or download the AppImage, run <code>chmod +x WygDesktop-linux.AppImage</code> and open it.</p>
     <p><b>Mac (macOS 11 and newer):</b> download <code>WygTV-Mac-AppleSilicon.dmg</code> for M1 and newer Macs, or <code>WygTV-Mac-Intel.dmg</code> for Intel Macs (Apple menu → About This Mac shows which you have). Open it and drag WygTV-Mac to Applications. The app isn't notarized by Apple yet, so the first time, right-click it and choose <b>Open</b>; on newer macOS, go to <b>System Settings → Privacy &amp; Security</b> and click <b>Open Anyway</b>. If macOS says the app is damaged, run <code>xattr -cr /Applications/WygTV-Mac.app</code> in Terminal.</p>
     <p>WygDesktop has the same playlists, Live TV, TV Guide, Movies and Series. Keys: arrows move, <kbd>Enter</kbd> plays, hold <kbd>Enter</kbd> / right-click / <kbd>M</kbd> for options, <kbd>Esc</kbd> or <kbd>Backspace</kbd> goes back, <kbd>S</kbd> searches, <kbd>F11</kbd> full screen. In the player, <kbd>↑</kbd><kbd>↓</kbd> or <kbd>PgUp</kbd><kbd>PgDn</kbd> change channel, number keys jump to a channel, <kbd>Space</kbd> pauses, <kbd>I</kbd> shows info.</p>
+
+    <h3 id="install-web">Web browser (WygTV Web)</h3>
+    <p>Open <a href="app/">wyglaf01.github.io/WygTV-AndroidTV/app</a> in Chrome, Edge, Firefox or Safari on a computer or tablet. Nothing to install, and it's always the newest version. Your playlists, favorites and settings are kept in that browser only; use <b>Settings → Backup → Save a backup</b> to move them to another browser or into the app. Want a look first? <a href="app/?demo">Open it with the free demo</a>.</p>
+    <p>A web page can do less than the app:</p>
+    <ul>
+      <li><b>Some formats won't play.</b> Browsers can't play MPEG-2 video or Dolby (AC-3) sound, which many antenna and some cable channels use. Those need the app.</li>
+      <li><b>No antenna tuners.</b> Web pages can't reach an HDHomeRun on your home network.</li>
+      <li><b>Some services block web pages.</b> If adding a playlist says the server "doesn't allow web pages to read it", or its address starts with <code>http://</code>, the browser refuses it. Use an <code>https://</code> address if your service has one, or set a <b>web relay</b> (below), or use the app.</li>
+      <li><b>"Open in VLC"</b> copies the stream link instead; paste it in VLC under <b>Media → Open Network Stream</b>.</li>
+    </ul>
+    <p id="web-relay"><b>Web relay (advanced, optional).</b> A relay is a tiny free program on Cloudflare that passes playlists and video on to WygTV Web with the permission browsers need. Set one up once: make a free Cloudflare account, choose <b>Workers &amp; Pages → Create → Start with Hello World</b>, replace its code with <a href="https://github.com/wyglaf01/WygTV-AndroidTV/blob/app/WygWeb/relay/worker.js">this relay code</a>, and deploy. Copy its address (like <code>https://wygtv-relay.yourname.workers.dev</code>) into WygTV Web under <b>Settings → Player → Web relay</b>. Everything you watch then goes through your relay, so Cloudflare's free limits apply.</p>
 
     <!-- ============================================================ SETUP -->
     <h2 id="setup">2. First-time setup</h2>

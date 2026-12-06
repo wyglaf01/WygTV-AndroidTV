@@ -150,7 +150,9 @@ W.isMac = !!(W.api && W.api.platform === 'darwin');
 W.isIOS = !!(W.api && W.api.platform === 'ios');
 // WygTV for Samsung Smart TVs (WygTV-Tizen) runs this same screen code too, driven by the TV remote.
 W.isTV = !!(W.api && W.api.platform === 'tizen');
+// WygTV in a web browser (docs/app on the website, built by WygWeb/): no FFmpeg, no external players, no files on disk.
+W.isWeb = !!(W.api && W.api.platform === 'web');
 /** A touch screen is present (Windows / Linux touch PCs, iPhone, iPad): tap, touch and hold, swipe back all work. */
 W.touchScreen = W.isIOS || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
-W.extLabel = W.isIOS ? 'VLC' : 'VLC / mpv';
+W.extLabel = W.isIOS || W.isWeb ? 'VLC' : 'VLC / mpv';
 document.title = W.brand;

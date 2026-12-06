@@ -62,6 +62,7 @@
         }
       } catch { }
     } else if (type === 'hdhr') {
+      if (W.isWeb && W.api.noTuner) { W.alert('Antenna TV', W.api.noTuner); return; }
       if (existing) {
         const r = await W.form('Antenna TV', [{ key: 'name', label: 'Name', value: pl.name }, { key: 'base', label: 'Tuner address', value: pl.base }]);
         if (!r) return;
@@ -198,18 +199,20 @@
         return [
           btn({ class: 'set-row', onclick: () => { W.settings.autoPip = W.settings.autoPip === false; W.saveSettings(); W.refresh(); } },
             h('div', { class: 'set-label' }, 'Picture-in-picture'), h('div', { class: 'set-sub' }, (W.settings.autoPip === false ? 'Off' : 'On') + ': ' + (W.isIOS ? 'leaving the app while something plays keeps it playing in a small window' : 'minimizing the window while something plays keeps it playing in a small window') + '. The player’s ▣ Mini player and ⧉ buttons work either way')),
-          W.isIOS ? null : btn({ class: 'set-row', onclick: () => { W.settings.alwaysConvert = !W.settings.alwaysConvert; W.saveSettings(); W.refresh(); } },
+          W.isIOS || W.isWeb ? null : btn({ class: 'set-row', onclick: () => { W.settings.alwaysConvert = !W.settings.alwaysConvert; W.saveSettings(); W.refresh(); } },
             h('div', { class: 'set-label' }, 'Convert every live channel with FFmpeg'), h('div', { class: 'set-sub' }, W.settings.alwaysConvert ? 'On: steadier sound on some services, uses more CPU' : 'Off: only when a channel won’t play directly (recommended)')),
           btn({ class: 'set-row', onclick: async () => {
             const opts = [['auto', 'Automatic'], ['hls', 'HLS (.m3u8)'], ['ts', 'MPEG-TS (.ts)']];
             const i = await W.menu('Xtream live stream format', opts.map(([k, l]) => ({ label: l, checked: (W.settings.liveFormat || 'auto') === k })));
             if (i >= 0) { W.settings.liveFormat = opts[i][0]; W.saveSettings(); savePlaylists().then(() => W.refresh()); }
           } }, h('div', { class: 'set-label' }, 'Xtream live stream format'), h('div', { class: 'set-sub' }, { auto: 'Automatic', hls: 'HLS (.m3u8)', ts: 'MPEG-TS (.ts)' }[W.settings.liveFormat || 'auto'])),
-          btn({ class: 'set-row', onclick: async () => {
+          // Web browser: where a relay is set, so playlists and streams that block web pages still work (WygWeb).
+          W.isWeb && W.api.relay ? W.api.relay.row() : null,
+          W.isWeb ? null : btn({ class: 'set-row', onclick: async () => {
             const p = await W.api.ext.pick();
             if (p) { W.settings.extPlayer = p; W.saveSettings(); W.refresh(); }
           } }, h('div', { class: 'set-label' }, W.isIOS ? 'External player' : 'External player (VLC or mpv)'), h('div', { class: 'set-sub' }, W.settings.extPlayer || (W.isIOS ? 'VLC' : W.isMac ? 'Not set: VLC (in Applications) is used when installed' : 'Not set: VLC is found automatically when installed'))),
-          btn({ class: 'set-row', onclick: async () => {
+          W.isWeb ? null : btn({ class: 'set-row', onclick: async () => {
             const r = await W.form('User agent', [{ key: 'ua', label: 'Sent to your provider (leave empty for the default)', value: W.settings.userAgent, placeholder: W.brand + '/1.0' }]);
             if (r) { W.settings.userAgent = r.ua.trim(); W.saveSettings(); W.api.net.setUserAgent(W.settings.userAgent || W.brand + '/1.0'); W.refresh(); }
           } }, h('div', { class: 'set-label' }, 'User agent'), h('div', { class: 'set-sub' }, W.settings.userAgent || W.brand + '/1.0 (default)')),
@@ -242,7 +245,7 @@
         return [
           h('div', { class: 'set-text' }, 'Save playlists, guides, favorites, My List, watch progress and settings to a file, or bring them back.'),
           h('div', { class: 'set-buttons' },
-            btn({ class: 'button', onclick: async () => { const p = await W.api.file.save(W.isIOS ? 'wygtv-ios-backup.json' : W.isTV ? 'wygtv-tv-backup.json' : 'wygdesktop-backup.json', W.backupText()); if (p) W.toast('Saved to ' + p); } }, '⤒ Save a backup'),
+            btn({ class: 'button', onclick: async () => { const p = await W.api.file.save(W.isIOS ? 'wygtv-ios-backup.json' : W.isTV ? 'wygtv-tv-backup.json' : W.isWeb ? 'wygtv-web-backup.json' : 'wygdesktop-backup.json', W.backupText()); if (p) W.toast('Saved to ' + p); } }, '⤒ Save a backup'),
             btn({ class: 'button', onclick: () => W.restoreBackup() }, '⤓ Restore a backup')),
           h('div', { class: 'set-group' }, 'Hidden categories'),
           btn({ class: 'set-row', onclick: () => { W.hidden = {}; W.save('hidden', W.hidden); W.toast('All categories are showing again'); W.refresh(); } },
@@ -268,9 +271,9 @@
           W.save('about', { maker: j.maker || A.maker, tagline: j.tagline || A.tagline, summary: j.summary || A.summary, story: j.story });
           story.textContent = j.story; if (j.summary) summary.textContent = j.summary; if (j.maker) makerName.textContent = j.maker; if (j.tagline) tagline.textContent = j.tagline;
         }).catch(() => {});
-        W.api.app.info().then((i) => { ver.textContent = 'Version ' + i.version + ' · ' + (i.platform === 'win32' ? 'Windows' : i.platform === 'linux' ? 'Linux' : i.platform === 'darwin' ? 'macOS' : i.platform === 'ios' || i.platform === 'tizen' ? i.device : i.platform); });
+        W.api.app.info().then((i) => { ver.textContent = 'Version ' + i.version + ' · ' + (i.platform === 'win32' ? 'Windows' : i.platform === 'linux' ? 'Linux' : i.platform === 'darwin' ? 'macOS' : i.platform === 'ios' || i.platform === 'tizen' || i.platform === 'web' ? i.device : i.platform); });
         return [
-          h('div', { class: 'about' }, h('img', { src: 'assets/icon.png', alt: '' }), h('div', null, h('div', { class: 'brand' }, W.brand), ver, h('div', { class: 'set-sub' }, W.isIOS ? 'WygTV for iPhone and iPad.' : W.isTV ? 'WygTV for Samsung Smart TVs.' : 'The desktop copy of WygTV.'))),
+          h('div', { class: 'about' }, h('img', { src: 'assets/icon.png', alt: '' }), h('div', null, h('div', { class: 'brand' }, W.brand), ver, h('div', { class: 'set-sub' }, W.isIOS ? 'WygTV for iPhone and iPad.' : W.isTV ? 'WygTV for Samsung Smart TVs.' : W.isWeb ? 'WygTV in your web browser.' : 'The desktop copy of WygTV.'))),
           maker,
           summary,
           h('div', { class: 'set-buttons' },
@@ -280,8 +283,8 @@
           // TMDb's terms: show their logo and this notice wherever TMDb data is used.
           h('p', { class: 'about-credit' }, h('img', { src: 'assets/tmdb.svg', alt: 'TMDB' }), 'This product uses the TMDB API but is not endorsed or certified by TMDB.'),
           h('div', { class: 'set-buttons' },
-            W.isTV ? null : btn({ class: 'button primary', onclick: () => W.checkUpdates(true) }, '⟳ Check for updates'),
-            W.isIOS ? null : btn({ class: 'button', onclick: () => W.api.win.quit() }, '⏻ Quit'),
+            W.isTV || W.isWeb ? null : btn({ class: 'button primary', onclick: () => W.checkUpdates(true) }, '⟳ Check for updates'),
+            W.isIOS || W.isWeb ? null : btn({ class: 'button', onclick: () => W.api.win.quit() }, '⏻ Quit'),
             // Samsung TVs: the TV, its software and WygTV's recent errors, for reporting problems.
             W.isTV && W.api.diag ? btn({ class: 'button', onclick: () => W.menu('Diagnostics', [{ label: 'OK' }], { text: W.api.diag.report(), wide: true }) }, '🛠 Diagnostics') : null),
         ];
