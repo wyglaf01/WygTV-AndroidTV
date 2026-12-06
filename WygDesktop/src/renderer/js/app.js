@@ -24,5 +24,5 @@
     await D.loadAllVod('vod'); await D.loadAllVod('series');
     D.emit('loaded');
   }, 2000);
-  setTimeout(() => W.checkUpdates(false), 15000);
+  if (!W.isWeb) setTimeout(() => W.checkUpdates(false), 15000);
 })();

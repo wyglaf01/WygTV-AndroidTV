@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches: [app, main, "codex/**"]
-    paths-ignore: ["WygDesktop/**", ".github/workflows/desktop.yml"]
+    paths-ignore: ["WygDesktop/**", ".github/workflows/desktop.yml", "WygWeb/**", "docs/app/**", ".github/workflows/web.yml"]
   pull_request:
     branches: [app, main]
-    paths-ignore: ["WygDesktop/**", ".github/workflows/desktop.yml"]
+    paths-ignore: ["WygDesktop/**", ".github/workflows/desktop.yml", "WygWeb/**", "docs/app/**", ".github/workflows/web.yml"]
 
 # One build at a time per branch, so merges close together publish the beta in order and the
 # newest merge always ends up as the beta. A newer merge replaces any build still waiting; the

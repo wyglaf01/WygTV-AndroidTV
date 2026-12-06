@@ -107,6 +107,8 @@
 
   function startEngine(url, kindHint) {
     destroyEngine();
+    // In a web browser, streams the page can't reach directly go through the relay set in Settings (WygWeb).
+    if (W.api.mediaUrl) url = W.api.mediaUrl(url);
     const isHls = kindHint === 'hls' || (!kindHint && /\.m3u8(\?|$)|\/hls\//i.test(url));
     const isTs = kindHint === 'ts' || (!kindHint && (/\.ts(\?|$)/i.test(url) || (isLiveItem() && !/\.(mp4|mkv|webm|mov|m4v)(\?|$)/i.test(url))));
     if (video.wygAvPlay) {
@@ -192,6 +194,7 @@
         if (isLiveItem() && attempt < 6 && opts.wasPlaying) { reconnect(where); return; }
         destroyEngine(); spinner.hidden = true;
         showError(W.isTV ? 'This stream will not play on this TV (' + String(detail || where).slice(0, 60) + ').'
+          : W.isWeb ? W.api.playError(item.url, String(detail || where).slice(0, 60))
           : 'This stream will not play in ' + W.brand + ' (' + String(detail || where).slice(0, 60) + '). VLC for iPhone and iPad plays more kinds of video.');
         return;
       }
@@ -251,7 +254,7 @@
     if (it.kind === 'live') { W.addRecent(it.key); W.api.net.setUserAgent(W.settings.userAgent || ''); }
     renderOsd();
     if (it.kind === 'live') {
-      if (W.api.noFFmpeg && it.convert && !W.api.playsAntenna) { spinner.hidden = true; showError('Antenna channels need converting, which ' + W.brand + ' can’t do. Open them in VLC instead.'); }
+      if (W.api.noFFmpeg && it.convert && !W.api.playsAntenna) { spinner.hidden = true; showError(W.isWeb ? 'Antenna channels can’t play in a web browser. Watch them in the WygTV app, or open them in VLC.' : 'Antenna channels need converting, which ' + W.brand + ' can’t do. Open them in VLC instead.'); }
       else if (!W.api.noFFmpeg && (it.convert || W.settings.alwaysConvert)) { attempt = 1; convert(it.convert || 'copy'); }
       else startEngine(it.url);
     } else {
