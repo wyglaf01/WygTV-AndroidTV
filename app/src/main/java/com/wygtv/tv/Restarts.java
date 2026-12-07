@@ -23,7 +23,7 @@ import java.util.List;
 @OptIn(markerClass = UnstableApi.class)
 final class Restarts {
     private static final String FG = "diag_on_screen", BOOT = "diag_boot", WHAT = "diag_playing", VIDEO = "diag_video_decoder",
-            AUDIO = "diag_audio_decoder", SEEN_EXIT = "diag_seen_exit";
+            AUDIO = "diag_audio_decoder", SEEN_EXIT = "diag_seen_exit", SINCE = "diag_playing_since";
 
     private Restarts() { }
 
@@ -46,7 +46,7 @@ final class Restarts {
     static void watch(Context c, ExoPlayer p, String role) {
         p.addAnalyticsListener(new AnalyticsListener() {
             @Override public void onVideoDecoderInitialized(EventTime t, String name, long at, long took) {
-                prefs(c).edit().putString(VIDEO, name).putString(WHAT, role + " " + playing(p)).commit();
+                prefs(c).edit().putString(VIDEO, name).putString(WHAT, role + " " + playing(p)).putLong(SINCE, System.currentTimeMillis()).commit();
             }
             @Override public void onAudioDecoderInitialized(EventTime t, String name, long at, long took) {
                 prefs(c).edit().putString(AUDIO, name).apply();
@@ -69,6 +69,7 @@ final class Restarts {
         boolean wasOnScreen = p.getBoolean(FG, false);
         int before = p.getInt(BOOT, -1), now = bootCount(a);
         String why = null;
+        lastExitAt = 0; lastExitDetail = null;
         if (wasOnScreen && before >= 0 && now > before) why = "Your TV box restarted while " + Brand.NAME + " was on screen.";
         else if (wasOnScreen) why = systemExit(a);
         if (why == null) return;
@@ -78,6 +79,9 @@ final class Restarts {
         if (!what.isEmpty()) m.append("Playing: ").append(what.trim()).append('\n');
         if (!video.isEmpty()) m.append("Video decoder: ").append(video).append(software ? " (software)" : "").append('\n');
         if (!audio.isEmpty()) m.append("Audio decoder: ").append(audio).append('\n');
+        if (lastExitAt > 0 && p.getLong(SINCE, 0) > 0 && lastExitAt >= p.getLong(SINCE, 0))
+            m.append("Played for ").append(Math.round((lastExitAt - p.getLong(SINCE, 0)) / 60000.0)).append(" min before it closed\n");
+        if (lastExitDetail != null) m.append(lastExitDetail).append('\n');
         m.append("Version ").append(versionName(a)).append(" • Android ").append(Build.VERSION.RELEASE).append(" • ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL);
         if (software) m.append("\n\nThe picture was being decoded by the processor (Settings > Video decoder: Software first), which works the box hardest. Switching to the box's own decoder may stop this.");
         final boolean preview = !software && what.startsWith("Guide preview") && !PreviewDelay.okOnly(a.prefs);
@@ -99,6 +103,22 @@ final class Restarts {
         d.show();
     }
 
+    /** Set by {@link #systemExit}: when Android closed the app, and the technical details (reason, signal, memory) for the photo. */
+    private static long lastExitAt;
+    private static String lastExitDetail;
+
+    private static String reasonName(int r) {
+        switch (r) {
+            case ApplicationExitInfo.REASON_SIGNALED: return "signaled";
+            case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: return "start-up failure";
+            case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return "too much resource use";
+            case ApplicationExitInfo.REASON_LOW_MEMORY: return "low memory";
+            case ApplicationExitInfo.REASON_CRASH_NATIVE: return "native crash";
+            case ApplicationExitInfo.REASON_ANR: return "not responding";
+            default: return "code " + r;
+        }
+    }
+
     /** Why Android closed the app last time (Android 11+), when it was something other than the person leaving it. */
     private static String systemExit(MainActivity a) {
         if (Build.VERSION.SDK_INT < 30) return null;
@@ -110,6 +130,17 @@ final class Restarts {
             SharedPreferences p = prefs(a);
             if (e.getTimestamp() <= p.getLong(SEEN_EXIT, 0)) return null;
             p.edit().putLong(SEEN_EXIT, e.getTimestamp()).apply();
+            lastExitAt = e.getTimestamp();
+            // e.g. "Reason: signaled (2), signal 9 • memory 412 MB (RSS 655 MB) • on screen". Signal 9 is a kill by the
+            // system; 6 or 11 point at a crash inside Android's own media code.
+            StringBuilder d = new StringBuilder("Reason: ").append(reasonName(e.getReason())).append(" (").append(e.getReason()).append(')');
+            if (e.getReason() == ApplicationExitInfo.REASON_SIGNALED || e.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE)
+                d.append(", signal ").append(e.getStatus());
+            if (e.getPss() > 0 || e.getRss() > 0) d.append(" • memory ").append(e.getPss() >> 10).append(" MB (RSS ").append(e.getRss() >> 10).append(" MB)");
+            d.append(e.getImportance() <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND ? " • on screen" : " • importance " + e.getImportance());
+            String desc = e.getDescription();
+            if (desc != null && !desc.trim().isEmpty()) d.append(" • ").append(desc.trim());
+            lastExitDetail = d.toString();
             switch (e.getReason()) {
                 case ApplicationExitInfo.REASON_LOW_MEMORY: return "The TV box ran out of memory and Android closed " + Brand.NAME + ".";
                 case ApplicationExitInfo.REASON_CRASH_NATIVE: return "A part of Android used for video or sound failed and closed " + Brand.NAME + ".";
@@ -117,7 +148,7 @@ final class Restarts {
                 case ApplicationExitInfo.REASON_SIGNALED:
                 case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE:
                 case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE:
-                    return "Android closed " + Brand.NAME + (e.getDescription() == null ? "." : " (" + e.getDescription() + ").");
+                    return "Android closed " + Brand.NAME + (desc == null || desc.trim().isEmpty() ? "." : " (" + desc.trim() + ").");
                 default: return null; // a normal exit, an app error (Crash shows those) or the person closing it
             }
         } catch (Exception ex) { return null; }
