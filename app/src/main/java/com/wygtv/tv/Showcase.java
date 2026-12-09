@@ -477,9 +477,9 @@ final class Showcase {
             shortcut(a, row, "▤  Series", () -> a.browseVod("series"));
         }
         shortcut(a, row, "⌕  Search", () -> MasterSearch.show(a));
-        for (JSONObject t : Antenna.tuners(a)) {
+        for (JSONObject t : Antenna.sources(a)) {
             String aid = Antenna.PREFIX + t.optString("id");
-            shortcut(a, row, "📡  " + Antenna.nameOf(t), () -> a.showGuide(aid, null, true));
+            shortcut(a, row, Antenna.icon(t) + "  " + Antenna.nameOf(t), () -> a.showGuide(aid, null, true));
         }
         shortcut(a, row, "☰  Playlists", () -> { Menus.playlistsFromSettings = false; a.playlists(); });
         shortcut(a, row, "⚙  Settings", a::settings);
