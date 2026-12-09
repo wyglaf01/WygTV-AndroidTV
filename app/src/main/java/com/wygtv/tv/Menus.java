@@ -145,31 +145,15 @@ final class Menus {
         }
     }
 
-    private static void playlistActions(MainActivity a, JSONObject p) { playlistActions(a, p, null); }
-
-    /**
-     * A playlist's options. {@code done} (after adding one from the phone): the list starts with "✓ Done – continue",
-     * and each option comes back to this list until Done (or Back) is pressed.
-     */
-    static void playlistActions(MainActivity a, JSONObject p, Runnable done) {
+    private static void playlistActions(MainActivity a, JSONObject p) {
         boolean on = a.library.isOn(p);
         String[] items = {on ? "Turn off (skip it in menus, guides, Search and updates)" : "Turn on (show it everywhere again)", "Edit", "Refresh now", "Manage categories (hide or show)", "TV guide (EPG) link" + (p.optString("epg").isEmpty() ? "" : "  •  " + hostOf(p.optString("epg"))), "Delete"};
-        if (done != null) {
-            String[] withDone = new String[items.length + 1];
-            withDone[0] = "✓  Done – continue";
-            System.arraycopy(items, 0, withDone, 1, items.length);
-            items = withDone;
-        }
-        Runnable back = done == null ? () -> playlists(a) : () -> { playlists(a); playlistActions(a, p, done); };
-        new Dialogs.Builder(a).setTitle(p.optString("title", "Playlist") + (on ? "" : "   (off)")
-                + (done == null ? "" : "  •  saved. Set it up, then press Done")).setItems(items, (d, pick) -> {
-            int which = done == null ? pick : pick - 1;
-            if (which < 0) done.run();
-            else if (which == 0) { setOn(a, p, !on); if (done != null) playlistActions(a, p, done); }
+        new Dialogs.Builder(a).setTitle(p.optString("title", "Playlist") + (on ? "" : "   (off)")).setItems(items, (d, which) -> {
+            if (which == 0) setOn(a, p, !on);
             else if (which == 1) { if (Library.isHdhr(p)) hdhrForm(a, p); else if (Library.M3U.equals(p.optString("type"))) m3uForm(a, p); else xtreamForm(a, p, null); }
-            else if (which == 2) refresh(a, p, back);
-            else if (which == 3) Manage.categories(a, p, back);
-            else if (which == 4) guideSource(a, p, back);
+            else if (which == 2) refresh(a, p);
+            else if (which == 3) Manage.categories(a, p, () -> playlists(a));
+            else if (which == 4) guideSource(a, p, () -> playlists(a));
             else new Dialogs.Builder(a).setTitle("Delete “" + p.optString("title", "Playlist") + "”?")
                         .setMessage("Its favorites stay saved, so they come back if you add the same playlist again.")
                         .setPositiveButton("Delete", (d2, w2) -> {
@@ -192,18 +176,19 @@ final class Menus {
     }
 
     /** Refresh now: the playlist's channels (or account) and its guide, shown in the status line or on the progress screen. */
-    private static void refresh(MainActivity a, JSONObject p) { refresh(a, p, null); }
-
-    private static void refresh(MainActivity a, JSONObject p, Runnable after) {
+    private static void refresh(MainActivity a, JSONObject p) {
         boolean tuner = Library.isHdhr(p);
-        AutoRefresh.updateOne(a, p, after != null && !tuner ? after : () -> { if (tuner) backToTuners(a); else playlists(a); });
+        AutoRefresh.updateOne(a, p, () -> { if (tuner) backToTuners(a); else playlists(a); });
     }
 
-    /** After a playlist sent from the phone is saved and loaded: its options open, and Done goes on to the first screen. */
+    /**
+     * After a playlist sent from the phone is saved and loaded: Manage channels opens on it, to hide or show its
+     * categories; OK on Save (or leaving the page) goes on to the first screen.
+     */
     private static void afterPhoneAdd(MainActivity a, JSONObject p) {
         if (a.isFinishing() || a.isDestroyed()) return;
-        playlists(a);
-        playlistActions(a, p, a::firstScreen);
+        Toast.makeText(a, "Saved. Hide or show its categories, then press OK on Save.", Toast.LENGTH_LONG).show();
+        Manage.categories(a, p, a::firstScreen);
     }
 
     // ------------------------------------------------------------------ add / edit forms

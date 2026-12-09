@@ -190,7 +190,7 @@ final class PhoneEntry {
             Map<String, String> known = new LinkedHashMap<>();
             for (Field f : fields) known.put(f.name, values.containsKey(f.name) ? values.get(f.name) : "");
             send(out, 200, "text/html", page("Sent to your TV", "<p class=ok>✓ Sent to your TV.</p><p>The TV is saving and loading the playlist now. "
-                    + "When it's ready, its options open on the TV: set it up there, then press <b>OK</b> on <b>Done</b>. You can close this page.</p>"));
+                    + "When it's ready, <b>Manage channels</b> opens on the TV: hide or show categories there, then press <b>OK</b> on <b>Save</b>. You can close this page.</p>"));
             Filled f = onSent;
             stop();
             if (f != null) f.run(known);
