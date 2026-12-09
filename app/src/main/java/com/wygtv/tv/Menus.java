@@ -145,15 +145,31 @@ final class Menus {
         }
     }
 
-    private static void playlistActions(MainActivity a, JSONObject p) {
+    private static void playlistActions(MainActivity a, JSONObject p) { playlistActions(a, p, null); }
+
+    /**
+     * A playlist's options. {@code done} (after adding one from the phone): the list starts with "✓ Done – continue",
+     * and each option comes back to this list until Done (or Back) is pressed.
+     */
+    static void playlistActions(MainActivity a, JSONObject p, Runnable done) {
         boolean on = a.library.isOn(p);
         String[] items = {on ? "Turn off (skip it in menus, guides, Search and updates)" : "Turn on (show it everywhere again)", "Edit", "Refresh now", "Manage categories (hide or show)", "TV guide (EPG) link" + (p.optString("epg").isEmpty() ? "" : "  •  " + hostOf(p.optString("epg"))), "Delete"};
-        new Dialogs.Builder(a).setTitle(p.optString("title", "Playlist") + (on ? "" : "   (off)")).setItems(items, (d, which) -> {
-            if (which == 0) setOn(a, p, !on);
+        if (done != null) {
+            String[] withDone = new String[items.length + 1];
+            withDone[0] = "✓  Done – continue";
+            System.arraycopy(items, 0, withDone, 1, items.length);
+            items = withDone;
+        }
+        Runnable back = done == null ? () -> playlists(a) : () -> { playlists(a); playlistActions(a, p, done); };
+        new Dialogs.Builder(a).setTitle(p.optString("title", "Playlist") + (on ? "" : "   (off)")
+                + (done == null ? "" : "  •  saved. Set it up, then press Done")).setItems(items, (d, pick) -> {
+            int which = done == null ? pick : pick - 1;
+            if (which < 0) done.run();
+            else if (which == 0) { setOn(a, p, !on); if (done != null) playlistActions(a, p, done); }
             else if (which == 1) { if (Library.isHdhr(p)) hdhrForm(a, p); else if (Library.M3U.equals(p.optString("type"))) m3uForm(a, p); else xtreamForm(a, p, null); }
-            else if (which == 2) refresh(a, p);
-            else if (which == 3) Manage.categories(a, p, () -> playlists(a));
-            else if (which == 4) guideSource(a, p, () -> playlists(a));
+            else if (which == 2) refresh(a, p, back);
+            else if (which == 3) Manage.categories(a, p, back);
+            else if (which == 4) guideSource(a, p, back);
             else new Dialogs.Builder(a).setTitle("Delete “" + p.optString("title", "Playlist") + "”?")
                         .setMessage("Its favorites stay saved, so they come back if you add the same playlist again.")
                         .setPositiveButton("Delete", (d2, w2) -> {
@@ -176,9 +192,18 @@ final class Menus {
     }
 
     /** Refresh now: the playlist's channels (or account) and its guide, shown in the status line or on the progress screen. */
-    private static void refresh(MainActivity a, JSONObject p) {
+    private static void refresh(MainActivity a, JSONObject p) { refresh(a, p, null); }
+
+    private static void refresh(MainActivity a, JSONObject p, Runnable after) {
         boolean tuner = Library.isHdhr(p);
-        AutoRefresh.updateOne(a, p, () -> { if (tuner) backToTuners(a); else playlists(a); });
+        AutoRefresh.updateOne(a, p, after != null && !tuner ? after : () -> { if (tuner) backToTuners(a); else playlists(a); });
+    }
+
+    /** After a playlist sent from the phone is saved and loaded: its options open, and Done goes on to the first screen. */
+    private static void afterPhoneAdd(MainActivity a, JSONObject p) {
+        if (a.isFinishing() || a.isDestroyed()) return;
+        playlists(a);
+        playlistActions(a, p, a::firstScreen);
     }
 
     // ------------------------------------------------------------------ add / edit forms
@@ -195,6 +220,7 @@ final class Menus {
         EditText pass = a.field(form, "Password", prefill != null ? prefill[2] : existing == null ? "" : existing.optString("pass"));
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the provider's", existing == null ? "" : existing.optString("epg"));
+        final boolean[] fromPhone = {false};
         TextView save = a.button("Save & connect", form, () -> {
             String h = host.getText().toString().trim();
             String[] fromLink = M3u.xtreamLogin(h);
@@ -218,7 +244,7 @@ final class Menus {
                 a.library.put(p);
                 a.switchPlaylist(p);
                 Toast.makeText(a, "Connected to " + p.optString("title"), Toast.LENGTH_SHORT).show();
-                AutoRefresh.added(a, p, a::firstScreen);
+                AutoRefresh.added(a, p, fromPhone[0] ? () -> afterPhoneAdd(a, p) : a::firstScreen);
             }, "Connection failed");
         });
         a.button("📱  Type it on your phone", form, () -> PhoneEntry.open(a, "Xtream Codes login",
@@ -235,7 +261,8 @@ final class Menus {
                     fillFromPhone(user, v.get("user"));
                     fillFromPhone(pass, v.get("pass"));
                     fillFromPhone(epg, v.get("epg"));
-                    filledFromPhone(a, save, "Save & connect");
+                    fromPhone[0] = true;
+                    filledFromPhone(a, save);
                 }));
         a.button("Cancel", form, () -> a.leaveForm());
         (existing == null ? title : host).requestFocus();
@@ -251,6 +278,7 @@ final class Menus {
         url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the playlist's own", existing == null ? "" : existing.optString("epg"));
         note(a, form, "M3U playlists give you Live TV, grouped the way the playlist groups them.");
+        final boolean[] fromPhone = {false};
         TextView save = a.button("Save & load", form, () -> {
             String link = url.getText().toString().trim();
             if (!(link.startsWith("http://") || link.startsWith("https://"))) { alert(a, "Enter a link that starts with http:// or https://."); return; }
@@ -259,11 +287,11 @@ final class Menus {
                 new Dialogs.Builder(a).setTitle("This is an Xtream Codes link")
                         .setMessage("Adding it as Xtream Codes also gives you Movies, Series and the provider's TV guide.")
                         .setPositiveButton("Add as Xtream", (d, w) -> xtreamForm(a, null, xt))
-                        .setNegativeButton("Keep as M3U", (d, w) -> loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim()))
+                        .setNegativeButton("Keep as M3U", (d, w) -> loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim(), fromPhone[0]))
                         .show();
                 return;
             }
-            loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim());
+            loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim(), fromPhone[0]);
         });
         a.button("📱  Type it on your phone", form, () -> PhoneEntry.open(a, "M3U playlist", "",
                 new PhoneEntry.Field[]{
@@ -274,13 +302,14 @@ final class Menus {
                     fillFromPhone(title, v.get("title"));
                     fillFromPhone(url, v.get("url"));
                     fillFromPhone(epg, v.get("epg"));
-                    filledFromPhone(a, save, "Save & load");
+                    fromPhone[0] = true;
+                    filledFromPhone(a, save);
                 }));
         a.button("Cancel", form, () -> a.leaveForm());
         (existing == null ? title : url).requestFocus();
     }
 
-    private static void loadM3u(MainActivity a, JSONObject existing, String name, String link, String epg) {
+    private static void loadM3u(MainActivity a, JSONObject existing, String name, String link, String epg, boolean fromPhone) {
         a.status.setText("Downloading playlist…");
         Toast.makeText(a, "Downloading playlist…", Toast.LENGTH_SHORT).show();
         final int gen = a.screenGeneration;
@@ -302,7 +331,7 @@ final class Menus {
                 a.library.put(p);
                 a.switchPlaylist(p);
                 Toast.makeText(a, loaded.channels.size() + " channels in " + loaded.groups.size() + " groups", Toast.LENGTH_LONG).show();
-                AutoRefresh.added(a, p, a::firstScreen);
+                AutoRefresh.added(a, p, fromPhone ? () -> afterPhoneAdd(a, p) : a::firstScreen);
             });
         }).start();
     }
@@ -312,9 +341,11 @@ final class Menus {
         if (value != null && !value.trim().isEmpty()) field.setText(field.getInputType() == (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD) ? value : value.trim());
     }
 
-    private static void filledFromPhone(MainActivity a, TextView save, String button) {
+    /** Saves and loads right away; if something is missing or the login fails, the form stays open to fix it. */
+    private static void filledFromPhone(MainActivity a, TextView save) {
         save.requestFocus();
-        Toast.makeText(a, "Filled in from your phone. Check it, then press " + button + ".", Toast.LENGTH_LONG).show();
+        Toast.makeText(a, "Got it from your phone. Saving and loading…", Toast.LENGTH_SHORT).show();
+        save.performClick();
     }
 
     // ------------------------------------------------------------------ HDHomeRun tuners
