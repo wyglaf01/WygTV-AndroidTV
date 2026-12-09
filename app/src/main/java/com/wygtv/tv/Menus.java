@@ -195,7 +195,7 @@ final class Menus {
         EditText pass = a.field(form, "Password", prefill != null ? prefill[2] : existing == null ? "" : existing.optString("pass"));
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the provider's", existing == null ? "" : existing.optString("epg"));
-        a.button("Save & connect", form, () -> {
+        TextView save = a.button("Save & connect", form, () -> {
             String h = host.getText().toString().trim();
             String[] fromLink = M3u.xtreamLogin(h);
             if (fromLink != null) { h = fromLink[0]; user.setText(fromLink[1]); pass.setText(fromLink[2]); host.setText(h); }
@@ -221,6 +221,22 @@ final class Menus {
                 AutoRefresh.added(a, p, a::firstScreen);
             }, "Connection failed");
         });
+        a.button("📱  Type it on your phone", form, () -> PhoneEntry.open(a, "Xtream Codes login",
+                "The server can also be a full get.php link: the username and password are then taken from it.",
+                new PhoneEntry.Field[]{
+                        new PhoneEntry.Field("title", "Playlist name (e.g. Living room)", title.getText().toString(), "text"),
+                        new PhoneEntry.Field("host", "Server URL (http://host:port) or a full get.php link", host.getText().toString(), "url"),
+                        new PhoneEntry.Field("user", "Username", user.getText().toString(), "text"),
+                        new PhoneEntry.Field("pass", "Password", "", "password"),
+                        new PhoneEntry.Field("epg", "TV guide (XMLTV) link, optional", epg.getText().toString(), "url")},
+                v -> {
+                    fillFromPhone(title, v.get("title"));
+                    fillFromPhone(host, v.get("host"));
+                    fillFromPhone(user, v.get("user"));
+                    fillFromPhone(pass, v.get("pass"));
+                    fillFromPhone(epg, v.get("epg"));
+                    filledFromPhone(a, save, "Save & connect");
+                }));
         a.button("Cancel", form, () -> a.leaveForm());
         (existing == null ? title : host).requestFocus();
     }
@@ -235,7 +251,7 @@ final class Menus {
         url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the playlist's own", existing == null ? "" : existing.optString("epg"));
         note(a, form, "M3U playlists give you Live TV, grouped the way the playlist groups them.");
-        a.button("Save & load", form, () -> {
+        TextView save = a.button("Save & load", form, () -> {
             String link = url.getText().toString().trim();
             if (!(link.startsWith("http://") || link.startsWith("https://"))) { alert(a, "Enter a link that starts with http:// or https://."); return; }
             String[] xt = M3u.xtreamLogin(link);
@@ -249,6 +265,17 @@ final class Menus {
             }
             loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim());
         });
+        a.button("📱  Type it on your phone", form, () -> PhoneEntry.open(a, "M3U playlist", "",
+                new PhoneEntry.Field[]{
+                        new PhoneEntry.Field("title", "Playlist name (e.g. Free channels)", title.getText().toString(), "text"),
+                        new PhoneEntry.Field("url", "M3U / M3U8 link (http://…)", url.getText().toString(), "url"),
+                        new PhoneEntry.Field("epg", "TV guide (XMLTV) link, optional", epg.getText().toString(), "url")},
+                v -> {
+                    fillFromPhone(title, v.get("title"));
+                    fillFromPhone(url, v.get("url"));
+                    fillFromPhone(epg, v.get("epg"));
+                    filledFromPhone(a, save, "Save & load");
+                }));
         a.button("Cancel", form, () -> a.leaveForm());
         (existing == null ? title : url).requestFocus();
     }
@@ -278,6 +305,16 @@ final class Menus {
                 AutoRefresh.added(a, p, a::firstScreen);
             });
         }).start();
+    }
+
+    /** A value sent from the phone; an empty one leaves what is already typed on the TV. */
+    private static void fillFromPhone(EditText field, String value) {
+        if (value != null && !value.trim().isEmpty()) field.setText(field.getInputType() == (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD) ? value : value.trim());
+    }
+
+    private static void filledFromPhone(MainActivity a, TextView save, String button) {
+        save.requestFocus();
+        Toast.makeText(a, "Filled in from your phone. Check it, then press " + button + ".", Toast.LENGTH_LONG).show();
     }
 
     // ------------------------------------------------------------------ HDHomeRun tuners
