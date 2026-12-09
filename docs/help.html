@@ -38,6 +38,7 @@
     <a href="#setup">2. First-time setup</a>
     <a class="l2" href="#setup-xtream">Xtream Codes</a>
     <a class="l2" href="#setup-m3u">M3U link</a>
+    <a class="l2" href="#setup-phone">Type it on your phone</a>
     <a class="l2" href="#setup-hdhr">HDHomeRun antenna</a>
     <a class="l2" href="#setup-restore">Restore a backup</a>
     <a href="#remote">3. Remote basics</a>
@@ -47,6 +48,7 @@
     <a href="#player">7. Watching (the player)</a>
     <a href="#vod">8. Movies &amp; Series</a>
     <a href="#mine">9. Favorites, groups, hiding</a>
+    <a class="l2" href="#parental">Parental controls</a>
     <a href="#playlists">10. Playlists</a>
     <a href="#settings">11. Settings</a>
     <a class="l2" href="#set-playlists">Manage playlists</a>
@@ -118,6 +120,19 @@
     <h3 id="setup-m3u">☰ M3U link (playlist URL)</h3>
     <p>Use this for an <code>.m3u</code> or <code>.m3u8</code> link. M3U playlists give you Live TV, grouped the way the playlist groups them. Enter a name, the link, and optionally a TV guide (XMLTV) link, then <b>Save &amp; load</b>.</p>
     <div class="tip"><b>Tip:</b> if the link you paste is really an Xtream Codes link (<code>get.php</code>), WygTV asks whether to add it as Xtream instead, which also gives you Movies, Series and the provider's guide.</div>
+
+    <h3 id="setup-phone">📱 Type it on your phone (QR code)</h3>
+    <p>Typing a long server address and password with a TV remote is slow. Both the Xtream Codes and the M3U form have a <b>📱 Type it on your phone</b> button, so you can type on your phone instead.</p>
+    <ol>
+      <li>On the TV, open the Xtream Codes or M3U form (first-time setup, or <b>☰ Playlists → + Add…</b>) and press <b>📱 Type it on your phone</b>.</li>
+      <li>A QR code appears. Point your phone's camera at it and tap the link that pops up. No camera? Type the address shown under the QR code (like <code>http://192.168.1.23:8642/p/…</code>) into your phone's browser.</li>
+      <li>Fill in the form on your phone: playlist name, server or M3U link, username and password, and an optional TV guide link. You can also paste a whole <code>get.php</code> link into the server box.</li>
+      <li>Tap <b>Send to TV</b>. The TV saves the playlist and loads it by itself.</li>
+      <li>When it's loaded, <b>Manage channels</b> opens on the new playlist. Hide the categories you don't want, then press OK on <b>Save</b> (or Back to skip) and WygTV carries on to your start screen.</li>
+    </ol>
+    <p>If a box is missing or the provider rejects the login, the form stays open on the TV with what you sent, so you can fix it there or send it again.</p>
+    <div class="tip"><b>Your phone and the TV must be on the same home network</b> (the same Wi-Fi, or the TV on Ethernet with the phone on that router's Wi-Fi). Guest Wi-Fi networks often keep devices apart. If your phone says the page can't be reached, switch it to the main Wi-Fi and turn off its VPN, and check the TV is connected.</div>
+    <div class="tip"><b>Safe by design:</b> nothing goes over the internet. The TV serves the form itself on your home network, only while the QR code is on screen (at most 15 minutes), on a new random link each time, and it stops after one send. The phone form never shows a saved password.</div>
 
     <h3 id="setup-hdhr">📡 HDHomeRun (antenna TV tuner)</h3>
     <p>Watch free over-the-air channels from a SiliconDust HDHomeRun tuner on your home network.</p>
@@ -244,6 +259,17 @@
     <p>Your own categories that can mix channels from any playlist, like "Sports" or "Kids". Hold OK on a channel → <b>Add to channel group…</b> → pick a group or <b>New category…</b>. Groups appear in the Live TV menu and the TV Guide's ☰ Showing list. Rename or delete them by holding OK on the group, or in <a href="#set-playlists">Settings → Manage playlists → Channel groups</a>. Deleting a group never deletes the channels.</p>
     <h3>⊘ Hiding</h3>
     <p>Hide a category (◐ Hide / show categories, or hold OK on it → <b>Hide this category</b>). For an HDHomeRun antenna, open its TV guide (📡 in the side menu) and press <b>⊘ Hide / show channels</b> at the top: a channel you untick there is hidden everywhere in the app. For other playlists, to hide or show channels, hold OK on a category in the Live TV menu → <b>⊘ Hide / show channels…</b>: it lists only that category's channels, so ticks there only change that category. Hidden things disappear from lists, search, and channel up/down. To bring a channel back, open Search with nothing typed: hidden channels are listed there to unhide. To bring everything back at once: <span class="path">Settings → Manage playlists → Hidden categories and channels</span>.</p>
+
+    <h3 id="parental">🔒 Parental controls</h3>
+    <p>Lock categories or single channels behind a PIN. Open <b>Manage channels</b> (Settings, or OK on a playlist → <b>Manage categories</b>). It opens one playlist at a time, so you choose the playlist first if you have more than one. Press <b>🔒 Parental controls</b> on its top bar.</p>
+    <ol>
+      <li><b>Turn on parental controls</b> and choose a PIN of 4 to 8 digits, typed twice.</li>
+      <li><b>Lock categories</b>: tick the Live TV, Movies and Series categories that need the PIN, then <b>✓ Save</b>.</li>
+      <li><b>Lock channels</b>: pick a category on the left and tick single live channels, then <b>✓ Save</b>. <b>🔒 Locked channels</b> lists every channel you've locked.</li>
+    </ol>
+    <p>Locks belong to each playlist, so set them for every playlist that needs them. A locked category asks for the PIN when you open it. A locked channel, or anything in a locked category, asks when you play it, shows no live preview, and is skipped by channel up/down. Locked movies and series ask before their details open.</p>
+    <p>One correct PIN unlocks everything until WygTV is closed or you press the Home button, or until you choose <b>Lock again now</b>. The same menu has <b>Change PIN</b> and <b>Turn off parental controls</b>, and opening it needs the PIN.</p>
+    <div class="tip"><b>Keep the PIN somewhere safe.</b> WygTV only stores a scrambled copy of it (a salted hash), so it can't show it to you. Without it, the locks can only be removed by clearing WygTV's data in the device's app settings, which also removes your playlists.</div>
 
     <!-- ============================================================ PLAYLISTS -->
     <h2 id="playlists">10. Playlists</h2>

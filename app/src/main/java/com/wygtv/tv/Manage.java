@@ -121,6 +121,11 @@ final class Manage {
                 + "  •  " + Library.nameOf(only).toUpperCase(java.util.Locale.ROOT);
         Page page = new Page(a, heading, "categories", groups, start, after);
         page.onSaved = () -> { a.otherLive.clear(); MasterSearch.clear(); };
+        if (!Brand.OTA) {
+            final JSONObject pl = only;
+            page.extraLabel = "🔒 Parental controls";
+            page.extra = () -> Parental.menu(a, pl, () -> categories(a, pl, onlySection, after));
+        }
         page.open();
     }
 
@@ -139,7 +144,7 @@ final class Manage {
     }
 
     /** Loads one playlist's Live TV / Movies / Series categories without switching to it. */
-    private static void fetchCategories(MainActivity a, JSONObject p, String section, Got got, String empty) {
+    static void fetchCategories(MainActivity a, JSONObject p, String section, Got got, String empty) {
         new Thread(() -> {
             List<String> ids = new ArrayList<>(), titles = new ArrayList<>();
             boolean failed = false;
@@ -339,6 +344,10 @@ final class Manage {
         int current, loadGeneration; boolean focusListOnLoad = true;
         /** How the info line and Save message name ticked and unticked rows. */
         String onWord = "shown", offWord = "hidden";
+        /** True: a ticked row is one in the saved set (e.g. locked); false (default): ticked = not in it (shown). */
+        boolean ticked;
+        /** An optional extra button on the menu bar (e.g. Parental controls), run only when nothing is unsaved. */
+        String extraLabel; Runnable extra;
         Check check;
         List<String> ids = new ArrayList<>(), names = new ArrayList<>();
         LinearLayout bar; TextView save, info, tickBtn, untickBtn; ListView left, right; BaseAdapter leftAdapter, rightAdapter;
@@ -353,6 +362,7 @@ final class Manage {
 
         Set<String> original(String key) { return saved.get(key); }
         Set<String> hidden() { return edited.get(groups.get(current).key); }
+        boolean isTicked(String id) { return ticked == hidden().contains(id); }
 
         boolean changed() {
             for (String k : saved.keySet()) if (!saved.get(k).equals(edited.get(k))) return true;
@@ -383,6 +393,15 @@ final class Manage {
             TextView tickAll = tickBtn = a.button("☑ Tick all", bar, () -> tickAll(true));
             TextView untickAll = untickBtn = a.button("☐ Untick all", bar, () -> tickAll(false));
             TextView exit = a.button("✕ Exit", bar, this::exit);
+            if (extra != null) {
+                TextView more = a.button(extraLabel, bar, () -> {
+                    if (changed()) { Toast.makeText(a, "Save your changes first (or Exit without saving).", Toast.LENGTH_LONG).show(); return; }
+                    ui.removeCallbacksAndMessages(null);
+                    if (page == this) page = null;
+                    extra.run();
+                });
+                more.setLayoutParams(a.rowLp()); more.setTextSize(16); more.setGravity(Gravity.CENTER); more.setPadding(a.dp(10), a.dp(7), a.dp(10), a.dp(7));
+            }
             for (TextView t : new TextView[]{save, tickAll, untickAll, exit}) { t.setLayoutParams(a.rowLp()); t.setTextSize(16); t.setGravity(Gravity.CENTER); t.setPadding(a.dp(10), a.dp(7), a.dp(10), a.dp(7)); }
 
             info = a.label("", 14);
@@ -408,7 +427,7 @@ final class Manage {
                         return t;
                     }
                     int n = g.showCount ? edited.get(g.key).size() : -1;
-                    TextView t = text(v, g.label + (n > 0 ? "   (" + n + " " + offWord + ")" : ""));
+                    TextView t = text(v, g.label + (n > 0 ? "   (" + n + " " + (ticked ? onWord : offWord) + ")" : ""));
                     t.setBackground(i == current ? a.bg(a.PANEL) : null);
                     t.setTextColor(i == current ? Theme.TEXT : Theme.MUTED);
                     return t;
@@ -435,7 +454,7 @@ final class Manage {
             rightAdapter = new Rows() {
                 @Override public int getCount() { return ids.size(); }
                 @Override public View getView(int i, View v, ViewGroup parent) {
-                    boolean shown = !hidden().contains(ids.get(i));
+                    boolean shown = isTicked(ids.get(i));
                     TextView[] t = new TextView[1];
                     LinearLayout row = checkRow(v, t);
                     ((CheckBox) row.getChildAt(0)).setChecked(shown);
@@ -543,7 +562,7 @@ final class Manage {
             leftAdapter.notifyDataSetChanged();
             int on = 0;
             Set<String> h = hidden();
-            for (String id : ids) if (!h.contains(id)) on++;
+            for (String id : ids) if (ticked == h.contains(id)) on++;
             String name = groups.get(current).name;
             info.setText(name + "   •   " + on + " " + onWord + ", " + (ids.size() - on) + " " + offWord + "   •   ticked are " + onWord + ", OK ticks or unticks"
                     + (changed() ? "   •   unsaved changes" : "") + "   •   Back = menu bar");
@@ -559,7 +578,7 @@ final class Manage {
         void tickAll(boolean show) {
             if (ids.isEmpty()) return;
             Set<String> h = hidden();
-            for (String id : ids) { if (show) h.remove(id); else h.add(id); }
+            for (String id : ids) { if (show != ticked) h.remove(id); else h.add(id); }
             refresh();
         }
 
@@ -594,7 +613,7 @@ final class Manage {
             }
             e.apply();
             if ((hid > 0 || back > 0) && onSaved != null) onSaved.run();
-            String msg = hid == 0 && back == 0 ? "No changes" : (hid > 0 ? hid + " " + offWord : "") + (hid > 0 && back > 0 ? ", " : "") + (back > 0 ? back + " " + onWord + " again" : "");
+            String msg = hid == 0 && back == 0 ? "No changes" : (hid > 0 ? hid + " " + (ticked ? onWord : offWord) : "") + (hid > 0 && back > 0 ? ", " : "") + (back > 0 ? back + " " + (ticked ? offWord : onWord) + (ticked ? "" : " again") : "");
             Toast.makeText(a, msg, Toast.LENGTH_SHORT).show();
             close();
         }
