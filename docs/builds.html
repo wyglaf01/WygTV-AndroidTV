@@ -147,7 +147,8 @@
   var REPO = "wyglaf01/WygTV-AndroidTV";
   var GH = "https://github.com/" + REPO;
   var DL = GH + "/releases/download/";
-  var SITE = "https://wyglaf01.github.io/WygTV-AndroidTV/";
+  // This site's own address, so the links work on GitHub Pages and on Cloudflare Pages.
+  var SITE = location.protocol.indexOf("http") === 0 ? location.origin + location.pathname.replace(/[^\/]*$/, "") : "https://wyglaf01.github.io/WygTV-AndroidTV/";
 
   // The builds and their files. Addresses are fixed; dates, sizes and counts are filled in from GitHub.
   var BUILDS = [
