@@ -48,6 +48,10 @@ final class Details {
 
     /** Same, but Back goes to {@code back} (e.g. the master Search) instead of the movie/series list. */
     static void open(MainActivity a, String type, JSONObject item, String category, JSONArray list, Runnable back) {
+        if (Parental.lockedItem(a, item, type.equals("series") ? "series" : "vod")) {
+            Parental.guard(a, item.optString("name", "This title"), () -> open(a, type, item, category, list, back));
+            return;
+        }
         boolean series = type.equals("series");
         String id = item.optString(series ? "series_id" : "stream_id");
         String name = item.optString("name", "Untitled");

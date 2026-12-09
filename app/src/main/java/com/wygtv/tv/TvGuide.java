@@ -743,6 +743,12 @@ final class TvGuide {
         if (MiniPlayer.active()) return; // the mini player is playing: no second stream (or tuner) for the preview
         String id = key(row);
         if (streamId(row).isEmpty() || (preview != null && id.equals(previewId))) return;
+        if (Parental.lockedItem(a, channels.optJSONObject(row), "live")) {
+            if (preview != null) preview.stop();
+            previewId = null;
+            previewError.setVisibility(View.VISIBLE);
+            return;
+        }
         String url = streamUrl(row);
         if (url == null) {
             // A channel from another M3U playlist: read that playlist first, then preview.

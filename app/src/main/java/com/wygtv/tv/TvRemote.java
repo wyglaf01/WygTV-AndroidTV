@@ -406,7 +406,12 @@ final class TvRemote {
             Toast.makeText(a, "Open a channel list to change channels with the remote.", Toast.LENGTH_SHORT).show();
             return;
         }
-        switchTo(zapList, RemoteKeys.wrap(zapIndex, delta, zapList.length()));
+        // Channel up/down steps over locked channels (they ask for the PIN only when picked from a list).
+        int to = RemoteKeys.wrap(zapIndex, delta, zapList.length());
+        for (int tries = 0; tries < zapList.length() && Parental.lockedItem(a, zapList.optJSONObject(to), "live"); tries++)
+            to = RemoteKeys.wrap(to, delta, zapList.length());
+        if (Parental.lockedItem(a, zapList.optJSONObject(to), "live")) return;
+        switchTo(zapList, to);
     }
 
     private void lastChannel() {
