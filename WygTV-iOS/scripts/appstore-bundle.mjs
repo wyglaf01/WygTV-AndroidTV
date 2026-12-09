@@ -43,12 +43,15 @@ export function prepareAppStore(www, { smoke = false } = {}) {
     }
     return source;
   });
-  edit('js/core.js', source => replaceRequired(source,
-    "W.DEFAULT_OMDB_KEY = '5b5c4d64'; // Eddie's OMDb key, same default as the Android app.",
-    "W.DEFAULT_OMDB_KEY = ''; // Optional metadata requests use a key entered by the user.", 'metadata key'));
-  edit('js/meta.js', source => replaceRequired(source,
-    '  M.omdb = async (title, year, type, imdbId) => {',
-    '  M.omdb = async (title, year, type, imdbId) => {\n    if (!M.omdbKey()) return null;', 'optional metadata'));
+  // The shared source has no built-in OMDb key and already skips OMDb when no key is set; check both.
+  edit('js/core.js', source => {
+    if (!source.includes("W.DEFAULT_OMDB_KEY = '';")) throw new Error('Missing empty metadata key');
+    return source;
+  });
+  edit('js/meta.js', source => {
+    if (!source.includes('  M.omdb = async (title, year, type, imdbId) => {\n    if (!M.omdbKey()) return null;')) throw new Error('Missing optional metadata guard');
+    return source;
+  });
   edit('js/screens-settings.js', source => {
     source = replaceRequired(source, "label: 'ℹ About & updates'", "label: 'ℹ About WygTV'", 'about title');
     source = replaceRequired(source,
@@ -58,8 +61,8 @@ export function prepareAppStore(www, { smoke = false } = {}) {
     const end = source.indexOf('  W.screens.settings = ', start);
     if (start < 0 || end < 0) throw new Error('Missing update UI boundary');
     source = source.slice(0, start) + '  W.checkUpdates = async () => {};\n\n' + source.slice(end);
-    source = source.replace('Your own OMDb key (empty = the built-in key)', 'Your own OMDb key (optional)')
-      .replace("W.settings.omdbKey ? 'Your key' : 'Built-in key'", "W.settings.omdbKey ? 'Your key' : 'Not set (optional)'");
+    source = source.replace("W.DEFAULT_OMDB_KEY ? 'Your own OMDb key (empty = the built-in key)' : 'Your own OMDb key (optional, free at omdbapi.com)'", "'Your own OMDb key (optional)'")
+      .replace("W.settings.omdbKey ? 'Your key' : W.DEFAULT_OMDB_KEY ? 'Built-in key' : 'Not set (optional)'", "W.settings.omdbKey ? 'Your key' : 'Not set (optional)'");
     source = source.replace('Your IPTV services and antenna tuners. Hold Enter (or right-click) on one for more.', 'Your IPTV services and antenna tuners. Touch and hold a playlist for more options.');
     source = source.replace('Player keys: Up/Down or Page Up/Down change channel, numbers jump to a channel, Left/Right skip in movies, Space or P pauses, I shows info, F toggles full screen, Esc goes back.', 'Tap a channel to play. Use the on-screen player controls to pause, seek, change channels or return. Touch and hold an item for more options.');
     return source;

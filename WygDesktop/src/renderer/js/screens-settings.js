@@ -228,9 +228,9 @@
         return [
           h('div', { class: 'set-text' }, 'Ratings from IMDb, Rotten Tomatoes and Metacritic come from OMDb. A TMDb key adds backdrops, cast and trailers.'),
           btn({ class: 'set-row', onclick: async () => {
-            const r = await W.form('OMDb key', [{ key: 'k', label: 'Your own OMDb key (empty = the built-in key)', value: W.settings.omdbKey }]);
+            const r = await W.form('OMDb key', [{ key: 'k', label: W.DEFAULT_OMDB_KEY ? 'Your own OMDb key (empty = the built-in key)' : 'Your own OMDb key (optional, free at omdbapi.com)', value: W.settings.omdbKey }]);
             if (r) { W.settings.omdbKey = r.k.trim(); W.saveSettings(); W.refresh(); }
-          } }, h('div', { class: 'set-label' }, 'OMDb key'), h('div', { class: 'set-sub' }, W.settings.omdbKey ? 'Your key' : 'Built-in key')),
+          } }, h('div', { class: 'set-label' }, 'OMDb key'), h('div', { class: 'set-sub' }, W.settings.omdbKey ? 'Your key' : W.DEFAULT_OMDB_KEY ? 'Built-in key' : 'Not set (optional)')),
           btn({ class: 'set-row', onclick: async () => {
             const r = await W.form('TMDb key', [{ key: 'k', label: 'TMDb API key (v3)', value: W.settings.tmdbKey }], { text: 'Free at themoviedb.org → Settings → API.' });
             if (r) { W.settings.tmdbKey = r.k.trim(); W.saveSettings(); W.refresh(); }

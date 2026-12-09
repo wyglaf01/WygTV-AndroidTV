@@ -68,7 +68,7 @@ W.uid = () => Math.random().toString(36).slice(2, 10);
 W.load = (key, def) => { try { const v = localStorage.getItem('wyg.' + key); return v == null ? def : JSON.parse(v); } catch { return def; } };
 W.save = (key, val) => { try { localStorage.setItem('wyg.' + key, JSON.stringify(val)); } catch (e) { console.warn('save failed', key, e); } };
 
-W.DEFAULT_OMDB_KEY = '5b5c4d64'; // Eddie's OMDb key, same default as the Android app.
+W.DEFAULT_OMDB_KEY = ''; // No built-in OMDb key: ratings use a key the user enters in Settings.
 
 W.settings = Object.assign({
   theme: 'midnight', playlists: [], extraGuides: [], extraFirst: false, omdbKey: '', tmdbKey: '', userAgent: '',
