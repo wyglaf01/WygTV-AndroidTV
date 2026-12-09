@@ -434,8 +434,6 @@ final class Menus {
 
     /** Row of the sub-page entry (Subtitles / Appearance) on its parent page, so Back lands on it. */
     private static int subEntryRow;
-    /** Where the Network drive row sits on Manage app (after Check for updates when the build has it). */
-    static int netDriveRow = 3;
 
     /** Opens Settings from Home or the side menu: the top page listing the groups; OK on one opens its page. */
     static void settings(MainActivity a) { settingsTop(a); }
@@ -656,10 +654,7 @@ final class Menus {
             subEntryRow = list.getChildCount();
             row(a, list, groupIcon(GROUP_APPEARANCE) + "  " + groupTitle(GROUP_APPEARANCE), "theme, app mode, main screen, start-up screen, side menu order, Exit button, guide rows, channel order, live preview, movie and series info, IMDb ratings  •  press OK to open", () -> settingsGroup(a, GROUP_APPEARANCE));
             row(a, list, "Back up playlists", "save playlists, favorites, your categories, My List, hidden items and all settings to a dated " + Brand.NAME + " backup file", () -> Backup.backup(a));
-            row(a, list, "Restore from a backup", "reload everything from a " + Brand.NAME + " backup file" + (NetDrive.configured(a.prefs) ? ", on this device or the network drive" : ""), () -> Backup.restore(a));
-            // NetDrive.back() returns focus here.
-            netDriveRow = list.getChildCount();
-            row(a, list, "Network drive", NetDrive.summary(a.prefs), () -> NetDrive.form(a));
+            row(a, list, "Restore from a backup", "reload everything from a " + Brand.NAME + " backup file", () -> Backup.restore(a));
             if (!Brand.STORE) {
                 final int autoRow = list.getChildCount();
                 boolean auto = a.prefs.getBoolean(Updater.PREF_AUTO, true);

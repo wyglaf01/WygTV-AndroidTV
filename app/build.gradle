@@ -66,15 +66,11 @@ android { namespace 'com.wygtv.tv'; compileSdk(play ? 36 : 35)
         }
         buildTypes { release { signingConfig signingConfigs.wygotaUpload } }
     }
-    // jcifs-ng brings BouncyCastle, a multi-release jar whose extra manifests would clash when packaging.
-    packaging { resources { excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF', 'META-INF/versions/**/module-info.class'] } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies { testImplementation 'junit:junit:4.13.2'; testImplementation 'org.json:json:20231013'; implementation 'androidx.media3:media3-exoplayer:1.9.0'; implementation 'androidx.media3:media3-ui:1.9.0'
     // HLS (.m3u8): Settings > Live stream format and M3U playlists use it, and it carries its own subtitles and captions.
     implementation 'androidx.media3:media3-exoplayer-hls:1.9.0'
     // FFmpeg audio decoders (AC-3 / E-AC-3 for over-the-air TV from HDHomeRun tuners), built for Media3 1.9 by Jellyfin (1.9 brings many CEA-608/708 closed-caption fixes for live TV).
-    implementation 'org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1'
-    // Settings > Backup & update > Network drive: backups to a shared folder on a PC, Mac or NAS (Windows file sharing / SMB 1-3).
-    implementation 'eu.agno3.jcifs:jcifs-ng:2.1.10' }
+    implementation 'org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1' }
 

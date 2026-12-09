@@ -1,6 +1,6 @@
 # WygDesktop
 
-The desktop copy of WygTV for **Windows** and **Ubuntu**, in the same royal blue and bronze look.
+The desktop copy of WygTV for **Windows** and **Ubuntu**, in the same look as the TV app (Midnight blue by default).
 
 ## Download
 
@@ -29,7 +29,7 @@ On Ubuntu (22.04 and 24.04 are checked on every build):
 - **Movies and Series**: categories, poster grid, My List, Continue watching, Recently added, details with IMDb / Rotten Tomatoes / Metacritic ratings (OMDb, key built in) and optional TMDb art, seasons and episodes with watch progress, next episode plays by itself.
 - **Search** across channels, movies and series.
 - **Player**: HLS and MPEG-TS play directly. Streams the built-in player can't decode (MPEG-2 antenna channels, AC-3/DTS sound, AVI…) are converted on the fly by the bundled FFmpeg. Live streams reconnect when they stall. Sound track choice, VLC/mpv hand-off. ▣ Mini player keeps the picture playing in a corner while you browse; ⧉ picture-in-picture floats it over other apps (also when the window is minimized: Settings → Player).
-- Themes (royal blue & bronze default, steampunk, blue, cyan, brown, gold, green), backup and restore, start on the last channel.
+- Themes (Midnight blue default, high contrast dark, warm amber, steampunk, blue, cyan, brown, gold), backup and restore, start on the last channel.
 
 ## Keys
 
