@@ -200,6 +200,7 @@ final class Menus {
         a.shell(existing == null ? "ADD XTREAM CODES LOGIN" : "EDIT PLAYLIST");
         LinearLayout form = column(a);
         form.setPadding(a.dp(80), a.dp(4), a.dp(80), 0);
+        LinearLayout phoneSlot = phoneSlot(a, form); // "Type it on your phone" goes first, at the top
         EditText title = a.field(form, "Playlist name (e.g. Living room)", existing == null ? "" : existing.optString("title"));
         EditText host = a.field(form, "Server URL (http://host:port) or a full get.php link", prefill != null ? prefill[0] : existing == null ? "" : existing.optString("host"));
         EditText user = a.field(form, "Username", prefill != null ? prefill[1] : existing == null ? "" : existing.optString("user"));
@@ -233,7 +234,7 @@ final class Menus {
                 AutoRefresh.added(a, p, fromPhone[0] ? () -> afterPhoneAdd(a, p) : a::firstScreen);
             }, "Connection failed");
         });
-        a.button("📱  Type it on your phone", form, () -> PhoneEntry.open(a, "Xtream Codes login",
+        TextView phone = a.button("📱  Type it on your phone", phoneSlot, () -> PhoneEntry.open(a, "Xtream Codes login",
                 "The server can also be a full get.php link: the username and password are then taken from it.",
                 new PhoneEntry.Field[]{
                         new PhoneEntry.Field("title", "Playlist name (e.g. Living room)", title.getText().toString(), "text"),
@@ -251,7 +252,7 @@ final class Menus {
                     filledFromPhone(a, save);
                 }));
         a.button("Cancel", form, () -> a.leaveForm());
-        (existing == null ? title : host).requestFocus();
+        (existing == null ? phone : host).requestFocus();
     }
 
     static void m3uForm(MainActivity a, JSONObject existing) {
@@ -259,6 +260,7 @@ final class Menus {
         a.shell(existing == null ? "ADD M3U PLAYLIST" : "EDIT PLAYLIST");
         LinearLayout form = column(a);
         form.setPadding(a.dp(80), a.dp(4), a.dp(80), 0);
+        LinearLayout phoneSlot = phoneSlot(a, form);
         EditText title = a.field(form, "Playlist name (e.g. Free channels)", existing == null ? "" : existing.optString("title"));
         EditText url = a.field(form, "M3U / M3U8 link (http://…)", existing == null ? "" : existing.optString("url"));
         url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
@@ -279,7 +281,7 @@ final class Menus {
             }
             loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim(), fromPhone[0]);
         });
-        a.button("📱  Type it on your phone", form, () -> PhoneEntry.open(a, "M3U playlist", "",
+        TextView phone = a.button("📱  Type it on your phone", phoneSlot, () -> PhoneEntry.open(a, "M3U playlist", "",
                 new PhoneEntry.Field[]{
                         new PhoneEntry.Field("title", "Playlist name (e.g. Free channels)", title.getText().toString(), "text"),
                         new PhoneEntry.Field("url", "M3U / M3U8 link (http://…)", url.getText().toString(), "url"),
@@ -292,7 +294,7 @@ final class Menus {
                     filledFromPhone(a, save);
                 }));
         a.button("Cancel", form, () -> a.leaveForm());
-        (existing == null ? title : url).requestFocus();
+        (existing == null ? phone : url).requestFocus();
     }
 
     private static void loadM3u(MainActivity a, JSONObject existing, String name, String link, String epg, boolean fromPhone) {
@@ -320,6 +322,14 @@ final class Menus {
                 AutoRefresh.added(a, p, fromPhone ? () -> afterPhoneAdd(a, p) : a::firstScreen);
             });
         }).start();
+    }
+
+    /** An empty row at the top of a form, filled in later with the "Type it on your phone" button. */
+    private static LinearLayout phoneSlot(MainActivity a, LinearLayout form) {
+        LinearLayout slot = new LinearLayout(a);
+        slot.setOrientation(LinearLayout.VERTICAL);
+        form.addView(slot, new LinearLayout.LayoutParams(-1, -2));
+        return slot;
     }
 
     /** A value sent from the phone; an empty one leaves what is already typed on the TV. */
