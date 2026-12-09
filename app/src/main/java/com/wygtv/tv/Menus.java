@@ -67,6 +67,7 @@ final class Menus {
         TextView xtream = a.homeTile("⚙", "Xtream Codes\nserver + username", tiles, () -> xtreamForm(a, null, null));
         a.homeTile("☰", "M3U link\nplaylist URL", tiles, () -> m3uForm(a, null));
         a.homeTile("📡", "HDHomeRun\nantenna TV tuner", tiles, () -> hdhrForm(a, null));
+        a.homeTile("🌐", "Free TV\nIPTV-org (GitHub)", tiles, () -> FreeTv.add(a, () -> { if (!a.library.isEmpty()) a.firstScreen(); }));
         a.homeTile("↺", "Restore\nfrom a backup", tiles, () -> Backup.restore(a));
         for (int i = 0; i < tiles.getChildCount(); i++) ((TextView) tiles.getChildAt(i)).setTextSize(21);
         xtream.requestFocus();
@@ -85,7 +86,7 @@ final class Menus {
         View focus = null;
         for (int i = 0; i < all.length(); i++) {
             JSONObject p = all.optJSONObject(i);
-            if (p == null || Library.isHdhr(p)) continue; // tuners are managed in Settings > HDHomeRun antenna TV
+            if (p == null || Library.isSeparate(p)) continue; // tuners and Free TV lists are managed in Settings
             boolean on = a.library.isOn(p);
             String updated = on ? AutoRefresh.playlistLine(a, p) : "";
             TextView row = a.button((on ? "☑  " : "☐  ") + p.optString("title", "Playlist") + (on ? "" : "   (off)") + "\n      " + describe(p) + (updated.isEmpty() ? "" : "  •  " + updated), list, () -> playlistActions(a, p));
@@ -542,6 +543,14 @@ final class Menus {
                     ? "not added  •  press OK to add your tuner. Its channels show in Live TV as " + Antenna.DEFAULT_NAME
                     : (tuners.size() == 1 ? describe(tuners.get(0)) : tuners.size() + " tuners") + "  •  press OK to add, edit, refresh or remove",
                     () -> { if (tuners.isEmpty()) hdhrForm(a, null); else tunerList(a); });
+            final int freeRow = list.getChildCount();
+            if (!Brand.OTA) {
+                java.util.List<JSONObject> free = Antenna.freeLists(a, a.library.all());
+                row(a, list, "Free TV (IPTV-org)", free.isEmpty()
+                        ? "not added  •  press OK to add free channels by country, language or category from iptv-org on GitHub"
+                        : (free.size() == 1 ? Antenna.nameOf(free.get(0)) : free.size() + " lists") + "  •  press OK to add, refresh, manage or remove",
+                        () -> FreeTv.manage(a, () -> settings(a, freeRow)));
+            }
             final int catsRow = list.getChildCount();
             row(a, list, "Manage channels", Manage.categorySummary(a) + "  •  press OK to tick the categories to show, playlist by playlist",
                     () -> Manage.categories(a, () -> settings(a, catsRow)));

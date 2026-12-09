@@ -96,7 +96,7 @@ final class LiveMenu {
         android.widget.TextView header = null;
         for (int i = 0; i < pls.length(); i++) {
             JSONObject p = pls.optJSONObject(i);
-            if (p == null || Library.isHdhr(p)) continue; // tuners show as Antenna TV above
+            if (p == null || Library.isSeparate(p)) continue; // tuners and Free TV lists have their own 📡 / 🌐 entries
             String pid = p.optString("id");
             boolean on = pid.equals(active);
             boolean expanded = open.contains(pid);
@@ -416,7 +416,7 @@ final class LiveMenu {
         String active = a.library.activeId();
         for (int i = 0; i < pls.length(); i++) {
             JSONObject p = pls.optJSONObject(i);
-            if (p == null || Library.isHdhr(p)) continue;
+            if (p == null || Library.isSeparate(p)) continue;
             boolean on = p.optString("id").equals(active);
             android.widget.TextView v = compact(a, on ? "▤" : "▢", Library.nameOf(p), on, () -> {
                 if (on) toCategories(a); else openPlaylist(a, p);

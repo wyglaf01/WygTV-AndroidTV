@@ -129,9 +129,9 @@ final class VirtualCategories {
         if (start == null) return;
         Toast.makeText(a, "Loading channels…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
-            List<JSONObject> sources = new ArrayList<>(Antenna.tuners(a));
+            List<JSONObject> sources = new ArrayList<>(Antenna.sources(a));
             JSONObject active = a.library.find(a.library.activeId());
-            if (active != null && !Library.isHdhr(active) && a.library.isOn(active)) sources.add(active);
+            if (active != null && !Library.isSeparate(active) && a.library.isOn(active)) sources.add(active);
             List<JSONObject> found = new ArrayList<>();
             List<String> failed = new ArrayList<>();
             java.util.Set<String> seen = new java.util.HashSet<>();
