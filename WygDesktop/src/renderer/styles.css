@@ -1,4 +1,4 @@
-/* WygDesktop: royal blue panels with bronze trim (other themes swap the colour variables). */
+/* WygDesktop: Midnight blue panels with gold trim by default (other themes swap the colour variables). */
 :root {
   --radius: 12px;
   --g-chan: 240px;
@@ -326,11 +326,8 @@ body { font-size: 16px; }
 
 /* ------------------------------------------------------------------ easy-to-read themes */
 /* A plain backdrop (no photo behind the text) and a thick focus ring, so the focused item is clear from across the room. */
-[data-theme="contrast"] #backdrop, [data-theme="daylight"] #backdrop, [data-theme="midnight"] #backdrop, [data-theme="amber"] #backdrop,
-[data-theme="contrast"] body:has(#screen[data-screen="home"]) #backdrop, [data-theme="daylight"] body:has(#screen[data-screen="home"]) #backdrop,
+[data-theme="contrast"] #backdrop, [data-theme="midnight"] #backdrop, [data-theme="amber"] #backdrop,
+[data-theme="contrast"] body:has(#screen[data-screen="home"]) #backdrop,
 [data-theme="midnight"] body:has(#screen[data-screen="home"]) #backdrop, [data-theme="amber"] body:has(#screen[data-screen="home"]) #backdrop { background: var(--bg); }
-[data-theme="contrast"] #backdrop::after, [data-theme="daylight"] #backdrop::after, [data-theme="midnight"] #backdrop::after, [data-theme="amber"] #backdrop::after { display: none; }
-[data-theme="contrast"] .f:focus, [data-theme="daylight"] .f:focus, [data-theme="midnight"] .f:focus, [data-theme="amber"] .f:focus { outline: 3px solid var(--stroke-focus); outline-offset: 2px; }
-[data-theme="daylight"] { color-scheme: light; }
-[data-theme="daylight"] .brand, [data-theme="daylight"] .player-num { text-shadow: none; }
-[data-theme="daylight"] .err, [data-theme="daylight"] .form-error, [data-theme="daylight"] .menu-item.danger .mi-label { color: #A3170A; }
+[data-theme="contrast"] #backdrop::after, [data-theme="midnight"] #backdrop::after, [data-theme="amber"] #backdrop::after { display: none; }
+[data-theme="contrast"] .f:focus, [data-theme="midnight"] .f:focus, [data-theme="amber"] .f:focus { outline: 3px solid var(--stroke-focus); outline-offset: 2px; }

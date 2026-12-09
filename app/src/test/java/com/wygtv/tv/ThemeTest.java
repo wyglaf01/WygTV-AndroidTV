@@ -4,20 +4,24 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ThemeTest {
-    @Test public void everyThemeHasAPaletteAndUnknownFallsBackToGunmetal() {
+    @Test public void everyThemeHasAPaletteAndUnknownFallsBackToMidnight() {
         for (String k : Theme.KEYS) { Theme.apply(k); assertEquals(k, Theme.key); assertNotEquals(0, Theme.PANEL); }
         Theme.apply("nonsense");
-        assertEquals("gold", Theme.key);
+        assertEquals("midnight", Theme.key);
         assertEquals(Theme.DEFAULT, Theme.KEYS[0]);
         assertFalse(Theme.steampunk());
         assertEquals(Theme.KEYS.length, Theme.LABELS.length);
     }
-    @Test public void blueIsGoneAndMovesToRoyal() {
-        for (String k : Theme.KEYS) assertNotEquals("blue", k);
-        assertEquals("royal", Theme.migrate("blue"));
-        assertEquals("gold", Theme.migrate(null));
-        assertEquals("royal", Theme.migrate("royal"));
+    @Test public void removedThemesMoveToMidnight() {
+        for (String gone : new String[]{"blue", "royal", "green", "daylight"}) {
+            for (String k : Theme.KEYS) assertNotEquals(gone, k);
+            assertEquals("midnight", Theme.migrate(gone));
+        }
+        assertEquals("midnight", Theme.migrate(null));
+        assertEquals("midnight", Theme.migrate(""));
+        assertEquals("midnight", Theme.migrate("nonsense"));
         assertEquals("cyan", Theme.migrate("cyan"));
+        assertEquals("gold", Theme.migrate("gold"));
     }
     @Test public void everyThemeHasBronzeOrGoldTrim() {
         for (String k : Theme.KEYS) {
@@ -52,7 +56,7 @@ public class ThemeTest {
         return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
     }
     @Test public void easyToReadThemesMeetContrast() {
-        for (String k : new String[]{"contrast", "daylight", "midnight", "amber"}) {
+        for (String k : new String[]{"contrast", "midnight", "amber"}) {
             Theme.apply(k);
             assertEquals(k, Theme.key);
             int row = Theme.mix(Theme.PANEL, Theme.BG, 0.55f), focus = Theme.mix(Theme.FOCUS, 0xffffffff, 0.10f);
@@ -63,10 +67,8 @@ public class ThemeTest {
             for (int fg : new int[]{Theme.MUTED, Theme.HINT, Theme.ACCENT, Theme.HEADER}) for (int bg : new int[]{Theme.PANEL, row}) assertTrue(k, contrast(fg, bg) >= 4.5);
             // The focus edge stands out from the screen, the plates and the focused fill (3:1, WCAG non-text).
             for (int bg : new int[]{Theme.SCREEN, Theme.PANEL, Theme.FOCUS}) assertTrue(k, contrast(Theme.STROKE_FOCUS, bg) >= 3);
-            assertEquals(Theme.TEXT == Theme.bright(), Theme.light());
         }
         Theme.apply(Theme.DEFAULT);
-        assertFalse(Theme.light());
         assertEquals(0xffffffff, Theme.bright());
     }
 }
