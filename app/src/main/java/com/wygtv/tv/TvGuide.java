@@ -419,7 +419,7 @@ final class TvGuide {
         v.setOnFocusChangeListener((view, focused) -> {
             v.setBackground(cellBg(focused, airing));
             t.setTextColor(focused ? Theme.INK : Theme.TEXT);
-            if (subText != null) subText.setTextColor(focused ? Theme.mix(Theme.INK,Theme.FOCUS,0.4f) : Theme.MUTED);
+            if (subText != null) subText.setTextColor(focused ? (Theme.light() ? Theme.INK : Theme.mix(Theme.INK,Theme.FOCUS,0.4f)) : Theme.MUTED);
             if (focused && !rebuilding) onCellFocused(row, c);
         });
         v.setOnClickListener(view -> {

@@ -451,7 +451,7 @@ final class LiveMenu {
         android.view.View.OnFocusChangeListener old = v.getOnFocusChangeListener();
         v.setOnFocusChangeListener((w, f) -> {
             if (old != null) old.onFocusChange(w, f);
-            if (!current) v.setTextColor(f ? 0xffffffff : Theme.MUTED);
+            if (!current) v.setTextColor(f ? Theme.bright() : Theme.MUTED);
         });
         return v;
     }
