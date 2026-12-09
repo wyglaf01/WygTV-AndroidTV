@@ -92,7 +92,7 @@ final class Showcase {
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, a.dp(46));
         slp.setMargins(0, a.dp(2), 0, a.dp(8));
         layout.addView(shortcuts, slp);
-        shortcuts.getChildAt(0).requestFocus(); // Live TV, as on the classic Home
+        shortcuts.getChildAt(0).requestFocus(); // TV Guide, the first shortcut
 
         // Spotlight: what the highlighted poster is.
         LinearLayout titleRow = new LinearLayout(a);
@@ -464,14 +464,14 @@ final class Showcase {
     }
 
     /**
-     * The classic Home's items, small, in one row: Live TV, TV Guide, Movies, Series, Search, a 📡 tile for each
-     * antenna tuner, Playlists, Settings and Exit. Live TV is highlighted when the screen opens.
+     * The classic Home's items, small, in one row: TV Guide, Live TV, Movies, Series, Search, a 📡 tile for each
+     * antenna tuner, Playlists, Settings and Exit. TV Guide is highlighted when the screen opens.
      */
     private static LinearLayout shortcuts(MainActivity a) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        shortcut(a, row, "▣  Live TV", () -> a.browse("live"));
         shortcut(a, row, "▦  TV Guide", () -> a.openGuide(null));
+        shortcut(a, row, "▣  Live TV", () -> a.browse("live"));
         if (a.library.hasVod()) {
             shortcut(a, row, "▶  Movies", () -> a.browseVod("vod"));
             shortcut(a, row, "▤  Series", () -> a.browseVod("series"));
