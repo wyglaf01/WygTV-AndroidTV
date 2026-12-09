@@ -29,6 +29,7 @@
   M.omdbKey = () => (W.settings.omdbKey || '').trim() || W.DEFAULT_OMDB_KEY;
 
   M.omdb = async (title, year, type, imdbId) => {
+    if (!M.omdbKey()) return null; // No key: skip OMDb instead of sending keyless requests.
     const ck = 'o|' + (imdbId || `${type}|${title}|${year}`).toLowerCase();
     const hit = cache[ck];
     if (hit && Date.now() - hit.t < 14 * DAY) return hit.data;

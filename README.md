@@ -46,3 +46,12 @@ WygTV can watch free over-the-air channels from a SiliconDust HDHomeRun network 
   - Android: https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota.apk
   - Ubuntu 22.04 or newer: https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota_amd64.deb — install with `sudo apt install ./wygota_amd64.deb` (this also installs VLC), then open **WygOTA** from the app menu.
 - Build locally: `WYGOTA=1 gradle :app:assembleDebug` for Android, `gradle -p desktop installDist` then `desktop/build/install/wygota/bin/wygota` for Linux.
+
+## OMDb API key (optional)
+
+No OMDb key is stored in this repository. WygTV works without one: the IMDb / Rotten Tomatoes / Metacritic ratings are simply skipped, and users can enter their own free key (omdbapi.com) in Settings.
+
+- **Local Android builds:** supply `OMDB_API_KEY` in any one of these ways (checked in this order):
+  `./gradlew :app:assembleDebug -POMDB_API_KEY=your_key`, a line `OMDB_API_KEY=your_key` in `~/.gradle/gradle.properties`, the environment variable (`OMDB_API_KEY=your_key ./gradlew ...`), or a line `OMDB_API_KEY=your_key` in `local.properties` (not committed). It ends up in `BuildConfig.OMDB_API_KEY`; empty means no built-in key.
+- **GitHub Actions:** add the key as the repository secret `OMDB_API_KEY` (Settings → Secrets and variables → Actions → New repository secret). The beta, release, Galaxy Store and Google Play workflows pass it to the Android build.
+- The desktop, iOS, Tizen and web apps ship with no built-in key; users enter their own in Settings → Movie info.
