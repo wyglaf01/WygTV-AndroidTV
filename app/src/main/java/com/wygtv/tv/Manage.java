@@ -70,9 +70,9 @@ final class Manage {
     static void categories(MainActivity a, JSONObject startAt, Runnable after) { categories(a, startAt, null, after); }
 
     /**
-     * Opens the full-screen category page. The left column lists every playlist (HDHomeRun tuners aside) with its
-     * Live TV / Movies / Series under it (just Live TV for M3U playlists and in Live-TV-only mode), so each
-     * playlist's categories are hidden or shown separately. {@code startAt} picks the playlist to open on.
+     * Opens the full-screen category page for one playlist at a time: the left column has that playlist's
+     * Live TV / Movies / Series (just Live TV for M3U playlists and in Live-TV-only mode). {@code startAt} is the
+     * playlist; without one, and with more than one playlist, a pick list asks which playlist to manage first.
      */
     static void categories(MainActivity a, JSONObject startAt, String onlySection, Runnable after) {
         List<JSONObject> pls = new ArrayList<>();
@@ -84,10 +84,19 @@ final class Manage {
             if (onlySection != null && !onlySection.equals("live") && Library.M3U.equals(p.optString("type"))) continue;
             pls.add(p);
         }
-        if (pls.isEmpty()) { Menus.alert(a, "Add a playlist first."); return; }
-        // One section (from the Movies or Series screen): one entry per playlist, no headings needed.
-        boolean headings = pls.size() > 1 && onlySection == null;
-        String startId = startAt != null ? startAt.optString("id") : a.library.activeId();
+        if (pls.isEmpty()) { Menus.alert(a, onlySection != null && !onlySection.equals("live") ? "No playlist has these categories." : "Add a playlist first."); return; }
+        if (startAt == null && pls.size() > 1) { pickPlaylist(a, pls, onlySection, after); return; }
+        JSONObject only = pls.get(0);
+        if (startAt != null) {
+            only = null;
+            for (JSONObject p : pls) if (p.optString("id").equals(startAt.optString("id"))) only = p;
+            if (only == null) { Menus.alert(a, Library.nameOf(startAt) + " has no categories to manage here."); return; }
+        }
+        pls.clear();
+        pls.add(only);
+        // One playlist at a time: no playlist headings needed.
+        boolean headings = false;
+        String startId = only.optString("id");
         List<Group> groups = new ArrayList<>();
         int start = -1;
         for (JSONObject p : pls) {
@@ -108,10 +117,25 @@ final class Manage {
         }
         if (start < 0) start = headings ? 1 : 0;
         if (groups.isEmpty()) { Menus.alert(a, "No playlist has these categories."); return; }
-        String heading = onlySection == null ? "MANAGE CHANNELS" : "HIDE AND SHOW " + SECTION_NAMES[java.util.Arrays.asList(SECTIONS).indexOf(onlySection)].toUpperCase(java.util.Locale.ROOT) + " CATEGORIES";
+        String heading = (onlySection == null ? "MANAGE CHANNELS" : "HIDE AND SHOW " + SECTION_NAMES[java.util.Arrays.asList(SECTIONS).indexOf(onlySection)].toUpperCase(java.util.Locale.ROOT) + " CATEGORIES")
+                + "  •  " + Library.nameOf(only).toUpperCase(java.util.Locale.ROOT);
         Page page = new Page(a, heading, "categories", groups, start, after);
         page.onSaved = () -> { a.otherLive.clear(); MasterSearch.clear(); };
         page.open();
+    }
+
+    /** Which playlist to manage, when there's more than one: each one opens on its own page. */
+    private static void pickPlaylist(MainActivity a, List<JSONObject> pls, String onlySection, Runnable after) {
+        String[] names = new String[pls.size()];
+        int current = 0;
+        for (int i = 0; i < pls.size(); i++) {
+            JSONObject p = pls.get(i);
+            names[i] = "▤  " + Library.nameOf(p) + (a.library.isOn(p) ? "" : "   (off)");
+            if (p.optString("id").equals(a.library.activeId())) current = i;
+        }
+        new Dialogs.Builder(a).setTitle(onlySection == null ? "Manage channels: which playlist?" : "Which playlist's categories?")
+                .setSingleChoiceItems(names, current, (d, w) -> { d.dismiss(); categories(a, pls.get(w), onlySection, after); })
+                .setNegativeButton("Cancel", null).show();
     }
 
     /** Loads one playlist's Live TV / Movies / Series categories without switching to it. */
