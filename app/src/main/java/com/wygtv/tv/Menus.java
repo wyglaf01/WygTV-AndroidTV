@@ -181,6 +181,16 @@ final class Menus {
         AutoRefresh.updateOne(a, p, () -> { if (tuner) backToTuners(a); else playlists(a); });
     }
 
+    /**
+     * After a playlist sent from the phone is saved and loaded: Manage channels opens on it, to hide or show its
+     * categories; OK on Save (or leaving the page) goes on to the first screen.
+     */
+    private static void afterPhoneAdd(MainActivity a, JSONObject p) {
+        if (a.isFinishing() || a.isDestroyed()) return;
+        Toast.makeText(a, "Saved. Hide or show its categories, then press OK on Save.", Toast.LENGTH_LONG).show();
+        Manage.categories(a, p, a::firstScreen);
+    }
+
     // ------------------------------------------------------------------ add / edit forms
 
     /** Xtream login form. {@code prefill} = {server, user, pass} from a pasted get.php link. */
@@ -195,6 +205,7 @@ final class Menus {
         EditText pass = a.field(form, "Password", prefill != null ? prefill[2] : existing == null ? "" : existing.optString("pass"));
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the provider's", existing == null ? "" : existing.optString("epg"));
+        final boolean[] fromPhone = {false};
         TextView save = a.button("Save & connect", form, () -> {
             String h = host.getText().toString().trim();
             String[] fromLink = M3u.xtreamLogin(h);
@@ -218,7 +229,7 @@ final class Menus {
                 a.library.put(p);
                 a.switchPlaylist(p);
                 Toast.makeText(a, "Connected to " + p.optString("title"), Toast.LENGTH_SHORT).show();
-                AutoRefresh.added(a, p, a::firstScreen);
+                AutoRefresh.added(a, p, fromPhone[0] ? () -> afterPhoneAdd(a, p) : a::firstScreen);
             }, "Connection failed");
         });
         a.button("📱  Type it on your phone", form, () -> PhoneEntry.open(a, "Xtream Codes login",
@@ -235,7 +246,8 @@ final class Menus {
                     fillFromPhone(user, v.get("user"));
                     fillFromPhone(pass, v.get("pass"));
                     fillFromPhone(epg, v.get("epg"));
-                    filledFromPhone(a, save, "Save & connect");
+                    fromPhone[0] = true;
+                    filledFromPhone(a, save);
                 }));
         a.button("Cancel", form, () -> a.leaveForm());
         (existing == null ? title : host).requestFocus();
@@ -251,6 +263,7 @@ final class Menus {
         url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the playlist's own", existing == null ? "" : existing.optString("epg"));
         note(a, form, "M3U playlists give you Live TV, grouped the way the playlist groups them.");
+        final boolean[] fromPhone = {false};
         TextView save = a.button("Save & load", form, () -> {
             String link = url.getText().toString().trim();
             if (!(link.startsWith("http://") || link.startsWith("https://"))) { alert(a, "Enter a link that starts with http:// or https://."); return; }
@@ -259,11 +272,11 @@ final class Menus {
                 new Dialogs.Builder(a).setTitle("This is an Xtream Codes link")
                         .setMessage("Adding it as Xtream Codes also gives you Movies, Series and the provider's TV guide.")
                         .setPositiveButton("Add as Xtream", (d, w) -> xtreamForm(a, null, xt))
-                        .setNegativeButton("Keep as M3U", (d, w) -> loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim()))
+                        .setNegativeButton("Keep as M3U", (d, w) -> loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim(), fromPhone[0]))
                         .show();
                 return;
             }
-            loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim());
+            loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim(), fromPhone[0]);
         });
         a.button("📱  Type it on your phone", form, () -> PhoneEntry.open(a, "M3U playlist", "",
                 new PhoneEntry.Field[]{
@@ -274,13 +287,14 @@ final class Menus {
                     fillFromPhone(title, v.get("title"));
                     fillFromPhone(url, v.get("url"));
                     fillFromPhone(epg, v.get("epg"));
-                    filledFromPhone(a, save, "Save & load");
+                    fromPhone[0] = true;
+                    filledFromPhone(a, save);
                 }));
         a.button("Cancel", form, () -> a.leaveForm());
         (existing == null ? title : url).requestFocus();
     }
 
-    private static void loadM3u(MainActivity a, JSONObject existing, String name, String link, String epg) {
+    private static void loadM3u(MainActivity a, JSONObject existing, String name, String link, String epg, boolean fromPhone) {
         a.status.setText("Downloading playlist…");
         Toast.makeText(a, "Downloading playlist…", Toast.LENGTH_SHORT).show();
         final int gen = a.screenGeneration;
@@ -302,7 +316,7 @@ final class Menus {
                 a.library.put(p);
                 a.switchPlaylist(p);
                 Toast.makeText(a, loaded.channels.size() + " channels in " + loaded.groups.size() + " groups", Toast.LENGTH_LONG).show();
-                AutoRefresh.added(a, p, a::firstScreen);
+                AutoRefresh.added(a, p, fromPhone ? () -> afterPhoneAdd(a, p) : a::firstScreen);
             });
         }).start();
     }
@@ -312,9 +326,11 @@ final class Menus {
         if (value != null && !value.trim().isEmpty()) field.setText(field.getInputType() == (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD) ? value : value.trim());
     }
 
-    private static void filledFromPhone(MainActivity a, TextView save, String button) {
+    /** Saves and loads right away; if something is missing or the login fails, the form stays open to fix it. */
+    private static void filledFromPhone(MainActivity a, TextView save) {
         save.requestFocus();
-        Toast.makeText(a, "Filled in from your phone. Check it, then press " + button + ".", Toast.LENGTH_LONG).show();
+        Toast.makeText(a, "Got it from your phone. Saving and loading…", Toast.LENGTH_SHORT).show();
+        save.performClick();
     }
 
     // ------------------------------------------------------------------ HDHomeRun tuners
