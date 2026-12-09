@@ -330,7 +330,7 @@ final class NetDrive {
     /** Back to Settings > Backup & update, on the Network drive row. */
     static void back(MainActivity a) {
         Menus.settingsGroup = Menus.GROUP_BACKUP;
-        Menus.settings(a, 3);
+        Menus.settings(a, Menus.netDriveRow);
     }
 
     private static boolean ready(MainActivity a, Place d, boolean needShare) {
