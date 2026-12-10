@@ -28,7 +28,7 @@ import java.util.Locale;
  * (backup-server/ in the repo) only stores scrambled bytes and never sees the code.
  */
 final class OnlineBackup {
-    static final String SERVER = "https://wyglaf.com/wygtv-backup/";
+    static final String SERVER = "https://wyglaf.com/tvbackup/";
     static final String PREF_CODE = Backup.ONLINE + "code", PREF_NAME = Backup.ONLINE + "name", PREF_WHEN = Backup.ONLINE + "when";
     private static final SecureRandom RANDOM = new SecureRandom();
 

@@ -1,6 +1,6 @@
 # WygTV online backup server
 
-A small Cloudflare Worker on `wyglaf.com/wygtv-backup/*` that stores WygTV backups in Workers KV
+A small Cloudflare Worker on `wyglaf.com/tvbackup/*` that stores WygTV backups in Workers KV
 (namespace `wygtv-backups`). WygTV encrypts each backup on the device with its backup code before
 uploading, and stores it under the SHA-256 of the code, so the server never sees the code or the
 playlist logins inside.
