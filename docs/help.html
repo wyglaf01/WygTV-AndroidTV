@@ -53,6 +53,7 @@
     <a href="#playlists">10. Playlists</a>
     <a href="#settings">11. Settings</a>
     <a class="l2" href="#set-playlists">Manage playlists</a>
+    <a class="l2" href="#set-guides">TV guide (EPG)</a>
     <a class="l2" href="#set-player">Manage player</a>
     <a class="l2" href="#set-subtitles">&nbsp;&nbsp;Subtitles</a>
     <a class="l2" href="#set-backup">Manage app</a>
@@ -296,7 +297,7 @@
     <!-- ============================================================ SETTINGS -->
     <h2 id="settings">11. Settings</h2>
     <figure class="shot"><img src="img/screens/settings.jpg" alt="Settings: the group column on the left, the page beside it" loading="lazy" width="1600" height="900"><figcaption>Settings: the group column on the left, the page beside it</figcaption></figure>
-    <p>Settings works like a tree. It opens with the highlight on the <b>SETTINGS</b> column on the left (All settings, Manage playlists, Manage player, Manage app), with the Manage playlists page beside it. Use ▲ ▼ and OK to open a group, or ▶ to go into the page's rows. Press ◀ to step back into the column and OK on another group to jump straight to it, or ▶ to go back to the page. <kbd>Back</kbd> from the rows returns to the column; Back from the column leaves Settings. <b>All settings</b> lists the three groups as big rows. <b>💬 Subtitles</b> is a page inside Manage player (its last row), and <b>◐ Appearance</b> is a page inside Manage app (its first row); Back from either returns to the group it sits in. Playlists opened from Settings keeps the same column, and Back returns to Manage playlists. Movies and Series work the same way: once you move into the posters, the category menu disappears so the posters get the full width, and ◀ at the left edge or <kbd>Back</kbd> brings it back.</p>
+    <p>Settings works like a tree. It opens with the highlight on the <b>SETTINGS</b> column on the left (All settings, Manage playlists, TV guide (EPG), Manage player, Manage app), with the Manage playlists page beside it. Use ▲ ▼ and OK to open a group, or ▶ to go into the page's rows. Press ◀ to step back into the column and OK on another group to jump straight to it, or ▶ to go back to the page. <kbd>Back</kbd> from the rows returns to the column; Back from the column leaves Settings. <b>All settings</b> lists the four groups as big rows, with <b>↻ Update playlists and guides now</b> underneath: it downloads every playlist that is on, and every TV guide, again, and shows when the last update finished or what went wrong. <b>💬 Subtitles</b> is a page inside Manage player (its last row), and <b>◐ Appearance</b> is a page inside Manage app (its first row); Back from either returns to the group it sits in. Playlists opened from Settings keeps the same column, and Back returns to Manage playlists. Movies and Series work the same way: once you move into the posters, the category menu disappears so the posters get the full width, and ◀ at the left edge or <kbd>Back</kbd> brings it back.</p>
 
     <h3 id="set-playlists">▤ Manage playlists</h3>
     <table>
@@ -305,17 +306,24 @@
       <tr><td>Select Active Playlists</td><td>A full-screen tick list of every playlist and antenna tuner (Save, Tick all, Untick all, Exit at the top; Back jumps to the top). Ticked = on. An unticked playlist is skipped everywhere (menus, TV guides, Favorites, Search) and isn't downloaded or updated until you tick it again. Its favorites and settings stay saved. At least one stays on. All are on to start with.</td></tr>
       <tr><td>HDHomeRun antenna TV</td><td>Add a tuner, or pick one to <b>Edit name or address</b>, <b>Refresh channels</b> (after a channel scan) or <b>Remove</b>. <b>+ Add another tuner</b> for more than one.</td></tr>
       <tr><td>Channel groups</td><td>Make a <b>New Channel Group</b>, or rename or delete one.</td></tr>
-      <tr><td>Reload TV guide</td><td>Appears for M3U playlists or your own link: downloads the playlist and its guide again now.</td></tr>
-      <tr><td>TV guides</td><td>A playlist's <b>TV guide source</b> (OK on the playlist) and <b>Extra TV guides (XMLTV)</b> (the <b>▦ TV guides (EPG)</b> button) are on the <a href="#playlists">Playlists</a> screen.</td></tr>
+      <tr><td>TV guides</td><td>Guide links, extra guides and Reload TV guide are on their own Settings page: <a href="#set-guides">▦ TV guide (EPG)</a>.</td></tr>
       <tr><td>Recently watched</td><td>Shows how many items; OK clears the list.</td></tr>
     </table>
-    <p><b>Keeping playlists and guides up to date</b> (also in Manage playlists):</p>
+    <p><b>Keeping playlists and guides up to date</b> (also in Manage playlists; <b>↻ Update playlists and guides now</b> is on the main Settings page):</p>
     <table>
-      <tr><td>Update playlists and guides now</td><td>Downloads every playlist that is on, and every TV guide, again. Shows when the last update finished, or what went wrong.</td></tr>
       <tr><td>Automatic updates</td><td><b>Every time WygTV starts</b>, <b>Every 6 / 12 / 24 hours</b> (default 12, checked at start-up and while WygTV is open), or <b>Only when I press Update now</b>.</td></tr>
       <tr><td>New playlists and guides</td><td><b>Load right away</b> (default): a playlist's TV guide and any extra guide link load as soon as you add them. Or <b>Load the first time they're opened</b>.</td></tr>
       <tr><td>While updating</td><td><b>In the background</b> (default): keep watching while it updates. Or <b>Show a progress screen and wait</b>, with a <b>Continue in the background</b> button. Either way, the status line at the bottom of the screen shows <i>⟳ Updating 2 of 5…</i>, <i>Updated 3:14 PM</i> or <i>⚠ Update problem</i>.</td></tr>
     </table>
+
+    <h3 id="set-guides">▦ TV guide (EPG)</h3>
+    <table>
+      <tr><th>Setting</th><th>What it does</th></tr>
+      <tr><td>One row per playlist and tuner</td><td>Shows which TV guide it uses (the provider's own, the one the playlist names, the HDHomeRun guide, or your own link). Press OK to type a TV guide (XMLTV) link for it, or <b>Use default</b> to go back to its own guide.</td></tr>
+      <tr><td>Extra TV guides (XMLTV)</td><td>Extra guide links used for <b>every</b> playlist, to fill in channels with no program info. <b>+ Add a guide link</b>, <b>+ Add a free guide by country</b>, choose the <b>Order</b> (which guide wins), or pick a link to Reload, Move up or Remove.</td></tr>
+      <tr><td>Reload TV guide</td><td>Appears for M3U playlists or your own link: downloads the playlist and its guide again now.</td></tr>
+    </table>
+    <p>The same guide options are still on the <a href="#playlists">Playlists</a> screen (OK on a playlist → TV guide (EPG) link, and the <b>▦ TV guides (EPG)</b> button).</p>
 
     <h3 id="set-player">▶ Manage player</h3>
     <table>

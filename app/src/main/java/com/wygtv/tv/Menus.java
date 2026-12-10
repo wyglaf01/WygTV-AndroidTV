@@ -482,11 +482,11 @@ final class Menus {
     // ------------------------------------------------------------------ settings
 
     /**
-     * Settings is three groups on the top page; each opens its own page. Subtitles is a page inside Manage player and
-     * Appearance a page inside Manage app. "" = the top page.
+     * Settings is four groups on the top page (plus an "Update playlists and guides now" row); each group opens its own
+     * page. Subtitles is a page inside Manage player and Appearance a page inside Manage app. "" = the top page.
      */
-    static final String GROUP_PLAYLISTS = "playlists", GROUP_PLAYER = "player", GROUP_SUBTITLES = "subtitles", GROUP_APPEARANCE = "appearance", GROUP_BACKUP = "backup";
-    static final String[] GROUPS = {GROUP_PLAYLISTS, GROUP_PLAYER, GROUP_BACKUP};
+    static final String GROUP_PLAYLISTS = "playlists", GROUP_GUIDES = "guides", GROUP_PLAYER = "player", GROUP_SUBTITLES = "subtitles", GROUP_APPEARANCE = "appearance", GROUP_BACKUP = "backup";
+    static final String[] GROUPS = {GROUP_PLAYLISTS, GROUP_GUIDES, GROUP_PLAYER, GROUP_BACKUP};
     static String settingsGroup = "";
 
     /** The group page a sub-page (Subtitles, Appearance) sits in, or "" for a top-level group. */
@@ -540,9 +540,15 @@ final class Menus {
         JSONObject active = a.library.find(a.library.activeId());
         boolean liveOnly = a.liveOnly();
         if (g.isEmpty()) {
-            row(a, list, groupIcon(GROUP_PLAYLISTS) + "  " + groupTitle(GROUP_PLAYLISTS), "playlists, HDHomeRun, manage categories, hide and show channels, channel groups, TV guides (EPG)", () -> settingsGroup(a, GROUP_PLAYLISTS));
+            row(a, list, groupIcon(GROUP_PLAYLISTS) + "  " + groupTitle(GROUP_PLAYLISTS), "playlists, HDHomeRun, manage categories, hide and show channels, channel groups, automatic updates", () -> settingsGroup(a, GROUP_PLAYLISTS));
+            int extras = a.library.extras.urls().size();
+            row(a, list, groupIcon(GROUP_GUIDES) + "  " + groupTitle(GROUP_GUIDES), "TV guide link for each playlist, extra XMLTV guides, free guides by country, which guide wins"
+                    + (extras == 0 ? "" : "  •  " + extras + (extras == 1 ? " extra guide" : " extra guides")), () -> settingsGroup(a, GROUP_GUIDES));
             row(a, list, groupIcon(GROUP_PLAYER) + "  " + groupTitle(GROUP_PLAYER), "WygTV player or version 2, live stream format, buffer, video decoder, watched series, play next, subtitles and closed captions", () -> settingsGroup(a, GROUP_PLAYER));
             row(a, list, groupIcon(GROUP_BACKUP) + "  " + groupTitle(GROUP_BACKUP), "appearance (theme, app mode, start-up screen, side menu, guide rows), " + (Brand.STORE ? "back up, restore  •  " : "back up, restore, check for updates  •  ") + Brand.NAME + " " + Updater.installedName(a), () -> settingsGroup(a, GROUP_BACKUP));
+            updateNowRow(a, list);
+        } else if (g.equals(GROUP_GUIDES)) {
+            guideRows(a, list, active, m3u);
         } else if (g.equals(GROUP_PLAYLISTS)) {
             if (!Brand.OTA) row(a, list, "Manage playlists", Manage.playlistSummary(a) + "  •  press OK to add, edit, refresh, delete or turn playlists on and off", () -> { playlistsFromSettings = true; playlists(a); });
             final int onOffRow = list.getChildCount();
@@ -567,18 +573,7 @@ final class Menus {
             final int groupsRow = list.getChildCount();
             row(a, list, "Channel groups", VirtualCategories.all(a).length() + " in Live TV and the side menu  •  press OK to make a New Channel Group, or pick its channels, rename or delete one", () ->
                     VirtualCategories.manage(a, () -> settings(a, groupsRow)));
-            // TV guide source is set per playlist on the Playlists screen (OK on a playlist), not here.
-            String custom = a.saved("epg_url");
-            final int reloadRow = list.getChildCount();
-            if ((!custom.isEmpty() || m3u) && active != null) row(a, list, "Reload TV guide", "download this playlist and its guide again now", () ->
-                    AutoRefresh.updateOne(a, active, () -> settings(a, reloadRow)));
-            // Extra TV guides live on the Playlists screen (TV guides (EPG)); WygOTA has no Playlists screen, so it keeps the row here.
-            final int extraRow = list.getChildCount();
-            int extraCount = a.library.extras.urls().size();
-            if (Brand.OTA) row(a, list, "Extra TV guides (XMLTV)", extraCount == 0
-                    ? "none  •  press OK to add guide links that fill in channels with no program info"
-                    : extraCount + (extraCount == 1 ? " link" : " links") + "  •  " + (a.library.extras.first() ? "used first, the playlist's guide fills the rest" : "fill in channels the playlist's guide leaves empty"),
-                    () -> extraGuides(a, () -> settings(a, extraRow)));
+            // TV guide links, extra guides and Reload TV guide are on Settings > TV guide (EPG); Update now is on the top page.
             updateRows(a, list);
             final int recentRow = list.getChildCount();
             int recent = a.library.recent().length();
@@ -755,6 +750,7 @@ final class Menus {
     static String groupIcon(String group) {
         switch (group) {
             case GROUP_PLAYLISTS: return "▤";
+            case GROUP_GUIDES: return "▦";
             case GROUP_PLAYER: return "▶";
             case GROUP_SUBTITLES: return "💬";
             case GROUP_APPEARANCE: return "◐";
@@ -779,6 +775,7 @@ final class Menus {
     static String groupTitle(String group) {
         switch (group) {
             case GROUP_PLAYLISTS: return "Manage playlists";
+            case GROUP_GUIDES: return "TV guide (EPG)";
             case GROUP_PLAYER: return "Manage player";
             case GROUP_SUBTITLES: return "Subtitles";
             case GROUP_APPEARANCE: return "Appearance";
@@ -867,15 +864,47 @@ final class Menus {
         after.run();
     }
 
-    /** Settings > Manage playlists: update now, how often, loading new playlists and guides, wait or background. */
-    private static void updateRows(MainActivity a, LinearLayout list) {
+    /** Settings top page: "Update playlists and guides now" (downloads every switched-on playlist and guide again). */
+    private static void updateNowRow(MainActivity a, LinearLayout list) {
         final int nowRow = list.getChildCount();
-        row(a, list, "Update playlists and guides now", AutoRefresh.summary(a), () -> {
+        row(a, list, "↻  Update playlists and guides now", AutoRefresh.summary(a), () -> {
             if (AutoRefresh.running()) { Toast.makeText(a, "Already updating. The status line at the bottom shows how it's going.", Toast.LENGTH_LONG).show(); return; }
             boolean wait = AutoRefresh.waits(a.prefs);
             AutoRefresh.updateAll(a, wait ? () -> settings(a, nowRow) : null);
             if (!wait) settings(a, nowRow);
         });
+    }
+
+    /**
+     * Settings > TV guide (EPG): one row per playlist or tuner for its guide link, extra XMLTV guides (with free guides
+     * by country and which guide wins) and Reload TV guide for the active playlist.
+     */
+    private static void guideRows(MainActivity a, LinearLayout list, JSONObject active, boolean m3u) {
+        JSONArray all = a.library.all();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject p = all.optJSONObject(i);
+            if (p == null || Library.isFree(p)) continue;
+            String link = p.optString("epg");
+            String own = Library.isHdhr(p) ? "the HDHomeRun guide" : Library.M3U.equals(p.optString("type")) ? "the guide the playlist names" : "the provider's own guide";
+            final int row = list.getChildCount();
+            row(a, list, "▦  " + (Library.isHdhr(p) ? Antenna.nameOf(p) : p.optString("title", "Playlist")) + (a.library.isOn(p) ? "" : "   (off)"),
+                    (link.isEmpty() ? "Uses " + own : "Own guide link  •  " + hostOf(link)) + "  •  press OK to set or change its TV guide (XMLTV) link",
+                    () -> guideSource(a, p, () -> settings(a, row)));
+        }
+        final int extraRow = list.getChildCount();
+        int extraCount = a.library.extras.urls().size();
+        row(a, list, "Extra TV guides (XMLTV)", extraCount == 0
+                ? "none  •  press OK to add guide links or a free guide by country, to fill in channels with no program info"
+                : extraCount + (extraCount == 1 ? " link" : " links") + "  •  " + (a.library.extras.first() ? "used first, the playlist's guide fills the rest" : "fill in channels the playlist's guide leaves empty") + "  •  press OK to add, reload, reorder or remove",
+                () -> extraGuides(a, () -> settings(a, extraRow)));
+        String custom = a.saved("epg_url");
+        final int reloadRow = list.getChildCount();
+        if ((!custom.isEmpty() || m3u) && active != null) row(a, list, "Reload TV guide", "download this playlist and its guide again now", () ->
+                AutoRefresh.updateOne(a, active, () -> settings(a, reloadRow)));
+    }
+
+    /** Settings > Manage playlists: how often to update, loading new playlists and guides, wait or background. */
+    private static void updateRows(MainActivity a, LinearLayout list) {
         final int everyRow = list.getChildCount();
         int every = indexOf(AutoRefresh.EVERY_KEYS, AutoRefresh.every(a.prefs));
         row(a, list, "Automatic updates", AutoRefresh.EVERY_LABELS[every] + "  •  downloads every playlist and TV guide again, so channels and programs stay current", () ->
