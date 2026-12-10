@@ -40,6 +40,9 @@ final class Details {
 
     private Details() { }
 
+    /** Low memory: forget the posters held in memory (they're still on disk). */
+    static void clearImages() { IMAGES.evictAll(); }
+
     /**
      * Opens the details of a movie ("vod") or series row. {@code category} and {@code list} are where it was picked,
      * so Back (and the player's Back) return to the same row.

@@ -34,6 +34,9 @@ final class ChannelIcons {
         @Override protected int sizeOf(String key, Bitmap b) { return b.getByteCount(); }
     };
     private static final ExecutorService POOL = Executors.newFixedThreadPool(4);
+
+    /** Low memory: forget the logos held in memory (they're still on disk, so they come back quickly). */
+    static void clearMemory() { MEMORY.evictAll(); }
     private static final Handler UI = new Handler(Looper.getMainLooper());
     /** Which logo each row is waiting for, so a late download never lands on a reused or rebuilt row. */
     private static final Map<TextView, String> WANTED = new WeakHashMap<>();
