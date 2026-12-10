@@ -1,4 +1,4 @@
-# WygTV online backup service (Cloudflare Worker + KV) at https://wyglaf.com/wygtv-backup/
+# WygTV online backup service (Cloudflare Worker + KV) at https://wyglaf.com/tvbackup/
 # Deployed by .github/workflows/backup-server.yml (needs repo secret CLOUDFLARE_API_TOKEN).
 name = "wygtv-backup"
 main = "worker.js"
@@ -6,8 +6,8 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 
 routes = [
-  { pattern = "wyglaf.com/wygtv-backup/*", zone_name = "wyglaf.com" },
-  { pattern = "wyglaf.com/wygtv-backup", zone_name = "wyglaf.com" },
+  { pattern = "wyglaf.com/tvbackup/*", zone_name = "wyglaf.com" },
+  { pattern = "wyglaf.com/tvbackup", zone_name = "wyglaf.com" },
 ]
 
 [[kv_namespaces]]

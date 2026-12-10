@@ -1,12 +1,12 @@
-// WygTV online backup service: https://wyglaf.com/wygtv-backup/<id>
+// WygTV online backup service: https://wyglaf.com/tvbackup/<id>
 //
 // The app encrypts every backup on the TV with the backup code (AES-256-GCM, key made from the code with PBKDF2)
 // and stores it under <id> = SHA-256 of the code. The code itself never reaches this server, so whoever runs it
 // (or reads the KV store) only sees scrambled bytes. Anyone with the code can restore and back up again.
 //
-//   GET    /wygtv-backup/<id>   the encrypted backup (404 when none)
-//   PUT    /wygtv-backup/<id>   save or replace it (JSON {"v":1,"iv":"…","data":"…"}, at most 4 MB)
-//   DELETE /wygtv-backup/<id>   remove it
+//   GET    /tvbackup/<id>   the encrypted backup (404 when none)
+//   PUT    /tvbackup/<id>   save or replace it (JSON {"v":1,"iv":"…","data":"…"}, at most 4 MB)
+//   DELETE /tvbackup/<id>   remove it
 //
 // Backups nobody touches for two years are dropped by KV on its own.
 
@@ -25,10 +25,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "");
-    if (path === "/wygtv-backup" || path === "") {
+    if (path === "/tvbackup" || path === "") {
       return reply(200, "WygTV online backup. Use Settings > Manage app > Online backup in WygTV.", "text/plain");
     }
-    const m = path.match(/^\/wygtv-backup\/([^/]+)$/);
+    const m = path.match(/^\/tvbackup\/([^/]+)$/);
     if (!m || !ID.test(m[1])) return reply(404, { error: "not found" });
     const key = "b:" + m[1];
 
