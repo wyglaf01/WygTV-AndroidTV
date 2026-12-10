@@ -51,6 +51,18 @@ public class BackupTest {
         assertEquals(from.getAll(), to.getAll());
     }
 
+    @Test public void onlineCodeStaysOnItsOwnTv() throws Exception {
+        FakePrefs from = sample();
+        from.edit().putString("online_code", "AAAA-BBBB-CCCC").commit();
+        JSONObject values = Backup.export(from).getJSONObject("prefs");
+        assertTrue(!values.has("online_code"));
+        FakePrefs to = new FakePrefs();
+        to.edit().putString("online_code", "DDDD-EEEE-FFFF").commit();
+        Backup.apply(to, values);
+        assertEquals("DDDD-EEEE-FFFF", to.getString("online_code", null));
+        assertEquals("cyan", to.getString("theme", null));
+    }
+
     @Test public void summaryCountsWhatIsInside() throws Exception {
         String s = Backup.summary(Backup.export(sample()).getJSONObject("prefs"));
         assertEquals("2 playlists, 2 favorites, 1 own category, 2 in My List, 3 hidden items and all settings (theme, app mode, start-up, TV guide choice)", s);
