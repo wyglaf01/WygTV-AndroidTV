@@ -82,7 +82,9 @@ final class OnlineBackup {
             String error = null;
             try {
                 JSONObject backup = Backup.export(a.prefs).put("name", name);
-                int status = send("PUT", OnlineCode.id(code), OnlineCode.seal(code, backup.toString(), RANDOM));
+                // The name also goes along unlocked, so the owner page on wyglaf.com can say whose backup it is.
+                String sealed = new JSONObject(OnlineCode.seal(code, backup.toString(), RANDOM)).put("name", name).toString();
+                int status = send("PUT", OnlineCode.id(code), sealed);
                 if (status != 200) error = "The backup server answered " + status + ".";
             } catch (Exception e) { error = "Couldn't reach the backup server. Check the internet connection and try again."; }
             final String problem = error;

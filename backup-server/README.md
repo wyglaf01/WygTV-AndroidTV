@@ -9,3 +9,7 @@ Deploy: push to `app` (or run the "Backup server" workflow by hand). It needs th
 `CLOUDFLARE_API_TOKEN` (Cloudflare → My Profile → API Tokens → Create Token → "Edit Cloudflare Workers"
 template, Account = yours, Zone = wyglaf.com). Optional `CLOUDFLARE_ACCOUNT_ID` if the token can see
 more than one account.
+
+Owner page: https://wyglaf.com/tvbackup/admin lists all backups (name, last saved, size) with Delete.
+It unlocks with the repository secret `BACKUP_ADMIN_KEY` (any long password you choose); the deploy
+workflow copies it into the worker as `ADMIN_KEY`.
