@@ -13,6 +13,9 @@ public final class SteampunkBackdrop extends Drawable {
  private final Bitmap art;
  private final boolean homeScrim;
 
+ /** Low memory: the blurred copies are made again when needed. */
+ static void clearFrosted(){FROSTED.clear();}
+
  public SteampunkBackdrop(Resources res,int drawableId,boolean homeScrim){
   this.homeScrim=homeScrim;
   // Only Steampunk shows the artwork, so other themes never load it.

@@ -79,8 +79,11 @@ final class Players {
         return new int[] { min, max, start, Math.max(DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS, start * 2) };
     }
 
-    /** The guide preview: quick start, no extra buffer. */
-    static ExoPlayer create(Context c) { return create(c, 0, "Guide preview"); }
+    /** The guide preview: quick start and only a few seconds held in memory (see {@link #previewLoad}). */
+    static ExoPlayer create(Context c) { return create(c, PREVIEW, "Guide preview"); }
+
+    /** bufferSeconds value that asks for the small guide-preview buffer. */
+    private static final int PREVIEW = -1;
 
     /** The full-screen player, with the buffer and decoder chosen in Settings. */
     static ExoPlayer create(Context c, SharedPreferences prefs) {
@@ -101,11 +104,7 @@ final class Players {
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(12_000)
                 .setReadTimeoutMs(15_000);
-        int[] b = bufferMs(bufferSeconds);
-        DefaultLoadControl load = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(b[0], b[1], b[2], b[3])
-                .setPrioritizeTimeOverSizeThresholds(true)
-                .build();
+        DefaultLoadControl load = bufferSeconds == PREVIEW ? previewLoad() : fullLoad(bufferSeconds);
         ExoPlayer p = new ExoPlayer.Builder(c, renderers)
                 .setMediaSourceFactory(mediaSources(new DefaultDataSource.Factory(c, http)))
                 .setLoadControl(load)
@@ -115,6 +114,39 @@ final class Players {
                 .build();
         Restarts.watch(c, p, role);
         return p;
+    }
+
+    /**
+     * The guide preview only needs to keep a small picture moving: 5 to 10 seconds ahead, and never more than a few MB.
+     * Media3's own default lets a player load up to 50 seconds and well over 100 MB of video into the app's memory,
+     * which, on a Fire TV or other 1-2 GB box, is enough for Android to close the app (Dec 10 2026: "ran out of memory"
+     * during a guide preview on a Fire TV).
+     */
+    static DefaultLoadControl previewLoad() {
+        return new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(5_000, 10_000, DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS, 5_000)
+                .setTargetBufferBytes(bufferBytes(16, 8, 16))
+                .setPrioritizeTimeOverSizeThresholds(false)
+                .build();
+    }
+
+    /**
+     * The full-screen player: the seconds chosen in Settings > Buffer, but never more memory than about a quarter of what
+     * Android lets the app use (at most 64 MB). Before, time came first, so a fast stream on "Large" could fill 100+ MB.
+     */
+    static DefaultLoadControl fullLoad(int bufferSeconds) {
+        int[] b = bufferMs(bufferSeconds);
+        return new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(b[0], b[1], b[2], b[3])
+                .setTargetBufferBytes(bufferBytes(4, 24, 64))
+                .setPrioritizeTimeOverSizeThresholds(false)
+                .build();
+    }
+
+    /** A share (1/divisor) of the app's memory limit, kept between min and max MB. */
+    static int bufferBytes(int divisor, int minMb, int maxMb) {
+        long share = Runtime.getRuntime().maxMemory() / divisor;
+        return (int) Math.max(minMb * 1024L * 1024L, Math.min(maxMb * 1024L * 1024L, share));
     }
 
     /** How streams are opened: the usual factory, with closed captions looked for in every live and HLS stream ({@link Captions}). */

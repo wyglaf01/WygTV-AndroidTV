@@ -23,7 +23,7 @@ import java.util.List;
 @OptIn(markerClass = UnstableApi.class)
 final class Restarts {
     private static final String FG = "diag_on_screen", BOOT = "diag_boot", WHAT = "diag_playing", VIDEO = "diag_video_decoder",
-            AUDIO = "diag_audio_decoder", SEEN_EXIT = "diag_seen_exit", SINCE = "diag_playing_since";
+            AUDIO = "diag_audio_decoder", SEEN_EXIT = "diag_seen_exit", SINCE = "diag_playing_since", MEM = "diag_memory";
 
     private Restarts() { }
 
@@ -46,12 +46,24 @@ final class Restarts {
     static void watch(Context c, ExoPlayer p, String role) {
         p.addAnalyticsListener(new AnalyticsListener() {
             @Override public void onVideoDecoderInitialized(EventTime t, String name, long at, long took) {
-                prefs(c).edit().putString(VIDEO, name).putString(WHAT, role + " " + playing(p)).putLong(SINCE, System.currentTimeMillis()).commit();
+                prefs(c).edit().putString(VIDEO, name).putString(WHAT, role + " " + playing(p)).putLong(SINCE, System.currentTimeMillis())
+                        .putString(MEM, "when it started playing: " + Memory.summary(c)).commit();
             }
             @Override public void onAudioDecoderInitialized(EventTime t, String name, long at, long took) {
                 prefs(c).edit().putString(AUDIO, name).apply();
             }
         });
+    }
+
+    /** The latest memory reading (e.g. when Android asked for memory back), shown in the notice if the app is closed. */
+    static void noteMemory(Context c, String when) { prefs(c).edit().putString(MEM, when + ": " + Memory.summary(c)).apply(); }
+
+    /** Android's importance number in words: whether the app was on screen when it was closed. */
+    static String importanceName(int i) {
+        if (i <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return "on screen";
+        if (i <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE) return "partly on screen (importance " + i + ")";
+        if (i < ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED) return "in the background (importance " + i + ")";
+        return "in the background, not on screen (importance " + i + ")";
     }
 
     private static String playing(ExoPlayer p) {
@@ -82,6 +94,8 @@ final class Restarts {
         if (lastExitAt > 0 && p.getLong(SINCE, 0) > 0 && lastExitAt >= p.getLong(SINCE, 0))
             m.append("Played for ").append(Math.round((lastExitAt - p.getLong(SINCE, 0)) / 60000.0)).append(" min before it closed\n");
         if (lastExitDetail != null) m.append(lastExitDetail).append('\n');
+        String mem = p.getString(MEM, "");
+        if (!mem.isEmpty()) m.append("Memory ").append(mem).append('\n');
         m.append("Version ").append(versionName(a)).append(" • Android ").append(Build.VERSION.RELEASE).append(" • ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL);
         if (software) m.append("\n\nThe picture was being decoded by the processor (Settings > Video decoder: Software first), which works the box hardest. Switching to the box's own decoder may stop this.");
         final boolean preview = !software && what.startsWith("Guide preview") && !PreviewDelay.okOnly(a.prefs);
@@ -137,7 +151,7 @@ final class Restarts {
             if (e.getReason() == ApplicationExitInfo.REASON_SIGNALED || e.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE)
                 d.append(", signal ").append(e.getStatus());
             if (e.getPss() > 0 || e.getRss() > 0) d.append(" • memory ").append(e.getPss() >> 10).append(" MB (RSS ").append(e.getRss() >> 10).append(" MB)");
-            d.append(e.getImportance() <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND ? " • on screen" : " • importance " + e.getImportance());
+            d.append(" • ").append(importanceName(e.getImportance()));
             String desc = e.getDescription();
             if (desc != null && !desc.trim().isEmpty()) d.append(" • ").append(desc.trim());
             lastExitDetail = d.toString();
