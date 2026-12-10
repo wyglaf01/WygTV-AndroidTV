@@ -32,6 +32,9 @@ jobs:
       - name: Check it answers
         run: |
           sleep 10
+          for u in https://wyglaf.com/wygtv-backup/ https://www.wyglaf.com/wygtv-backup/ https://wygtv-backup.wyglaf333.workers.dev/wygtv-backup/; do
+            echo "== $u"; curl -sS -o /dev/null -D - "$u" | grep -iE '^(HTTP|location|server)' || true
+          done
           curl -fsS https://wyglaf.com/wygtv-backup/ && echo
           code=$(curl -s -o /dev/null -w '%{http_code}' https://wyglaf.com/wygtv-backup/$(printf 'ci-check' | sha256sum | cut -c1-64))
           echo "lookup of a missing backup -> $code"; test "$code" = 404
