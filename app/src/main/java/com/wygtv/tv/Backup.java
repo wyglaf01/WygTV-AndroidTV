@@ -41,6 +41,8 @@ final class Backup {
     private static final String PREFIX = "WygTV-backup-";
     /** Settings of the network drive option, which was removed: old backups may still carry them, they are skipped. */
     static final String OLD_NETDRIVE = "netdrive_";
+    /** This TV's online backup code and name (OnlineBackup): never copied into a backup, kept when one is restored. */
+    static final String ONLINE = "online_";
 
     private Backup() { }
 
@@ -76,7 +78,7 @@ final class Backup {
     static JSONObject export(SharedPreferences prefs) throws Exception {
         JSONObject values = new JSONObject();
         for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
-            if (e.getKey().startsWith(OLD_NETDRIVE)) continue;
+            if (e.getKey().startsWith(OLD_NETDRIVE) || e.getKey().startsWith(ONLINE)) continue;
             Object v = e.getValue();
             JSONObject item = new JSONObject();
             if (v instanceof String) item.put("t", "s").put("v", v);
@@ -113,12 +115,10 @@ final class Backup {
         Intent pick = pickIntent();
         boolean canPick = pick.resolveActivity(a.getPackageManager()) != null;
         if (canPick) labels.add("Choose a file from another folder…");
-        if (labels.isEmpty()) {
-            Menus.alert(a, "No backups found. Put a " + PREFIX + "….json file in Download/WygTV, or make one with Back up.");
-            return;
-        }
+        labels.add("☁  Restore an online backup with a code…");
         new Dialogs.Builder(a).setTitle("Restore which backup?").setItems(labels.toArray(new String[0]), (d, w) -> {
             int i = w;
+            if (i == labels.size() - 1) { OnlineBackup.askCode(a); return; }
             if (i >= files.size()) { a.startActivityForResult(pick, REQ_PICK); return; }
             File f = files.get(i);
             try (InputStream in = new FileInputStream(f)) { confirm(a, read(in), label(f.getName())); }
@@ -135,12 +135,18 @@ final class Backup {
     private static void confirm(MainActivity a, String text, String label) {
         JSONObject backup;
         try { backup = new JSONObject(text); } catch (Exception e) { Menus.alert(a, "That file isn't a WygTV backup."); return; }
+        confirm(a, backup, label, null);
+    }
+
+    /** Asks, then restores {@code backup} (an {@link #export} object); {@code before} runs just before the reload. */
+    static void confirm(MainActivity a, JSONObject backup, String label, Runnable before) {
         JSONObject values = backup.optJSONObject("prefs");
-        if (!"WygTV".equals(backup.optString("app")) || values == null) { Menus.alert(a, "That file isn't a WygTV backup."); return; }
+        if (!"WygTV".equals(backup.optString("app")) || values == null) { Menus.alert(a, "That isn't a WygTV backup."); return; }
         new Dialogs.Builder(a).setTitle("Restore " + label + "?")
                 .setMessage("This replaces what is on this TV with the backup: " + summary(values) + ".")
                 .setPositiveButton("Restore", (d, w) -> {
                     try { apply(a.prefs, values); } catch (Exception e) { Menus.alert(a, "Restore failed. Nothing was changed."); return; }
+                    if (before != null) before.run();
                     a.afterRestore();
                     Toast.makeText(a, "Backup restored", Toast.LENGTH_LONG).show();
                 }).setNegativeButton("Cancel", null).show();
@@ -148,11 +154,13 @@ final class Backup {
 
     /** Replaces every preference with the backup's (validated first, so a bad file changes nothing). */
     static void apply(SharedPreferences prefs, JSONObject values) throws Exception {
+        Map<String, ?> keep = new java.util.HashMap<>(prefs.getAll());
         SharedPreferences.Editor e = prefs.edit().clear();
+        for (Map.Entry<String, ?> k : keep.entrySet()) if (k.getKey().startsWith(ONLINE) && k.getValue() instanceof String) e.putString(k.getKey(), (String) k.getValue());
         for (Iterator<String> it = values.keys(); it.hasNext(); ) {
             String k = it.next();
             // Backups made while the (removed) network drive option was set carry its address and sign-in: leave them out.
-            if (k.startsWith(OLD_NETDRIVE)) continue;
+            if (k.startsWith(OLD_NETDRIVE) || k.startsWith(ONLINE)) continue;
             JSONObject item = values.getJSONObject(k);
             switch (item.getString("t")) {
                 case "s": e.putString(k, item.getString("v")); break;

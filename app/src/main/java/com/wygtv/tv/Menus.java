@@ -726,7 +726,9 @@ final class Menus {
             subEntryRow = list.getChildCount();
             row(a, list, groupIcon(GROUP_APPEARANCE) + "  " + groupTitle(GROUP_APPEARANCE), "theme, app mode, main screen, start-up screen, side menu order, Exit button, guide rows, channel order, live preview, movie and series info, IMDb ratings  •  press OK to open", () -> settingsGroup(a, GROUP_APPEARANCE));
             row(a, list, "Back up playlists", "save playlists, favorites, your categories, My List, hidden items and all settings to a dated " + Brand.NAME + " backup file", () -> Backup.backup(a));
-            row(a, list, "Restore from a backup", "reload everything from a " + Brand.NAME + " backup file", () -> Backup.restore(a));
+            row(a, list, "Restore from a backup", "reload everything from a " + Brand.NAME + " backup file or an online backup code", () -> Backup.restore(a));
+            final int onlineRow = list.getChildCount();
+            row(a, list, "☁  Online backup", OnlineBackup.status(a), () -> OnlineBackup.open(a, () -> settings(a, onlineRow)));
             if (!Brand.STORE) {
                 final int autoRow = list.getChildCount();
                 boolean auto = a.prefs.getBoolean(Updater.PREF_AUTO, true);
