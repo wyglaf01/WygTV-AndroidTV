@@ -12,11 +12,10 @@ import android.widget.TextView;
  * Not in the store builds: Google Play wants tips inside apps to go through Play Billing.
  */
 final class Support {
-    /** PayPal.me name; the link is https://paypal.me/NAME. */
-    static final String PAYPAL_USER = "wyglaf";
-    static final String LINK = "https://paypal.me/" + PAYPAL_USER;
+    /** Eddie's PayPal page, as he gave it. */
+    static final String LINK = "https://www.paypal.biz/ASquareTX";
     /** What the person reads under the QR code (no https://, easier to type). */
-    static final String LINK_LABEL = "paypal.me/" + PAYPAL_USER;
+    static final String LINK_LABEL = "paypal.biz/ASquareTX";
 
     private Support() { }
 
