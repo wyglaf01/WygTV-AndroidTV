@@ -57,6 +57,7 @@
     <a class="l2" href="#set-subtitles">&nbsp;&nbsp;Subtitles</a>
     <a class="l2" href="#set-backup">Manage app</a>
     <a class="l2" href="#set-appearance">&nbsp;&nbsp;Appearance</a>
+    <a class="l2" href="#online-backup">&nbsp;&nbsp;Online backup</a>
     <a href="#trouble">12. Troubleshooting</a>
   </aside>
 
@@ -156,7 +157,7 @@
     <p>If the tuner has no channels yet, run a channel scan in the HDHomeRun app first, then come back and choose <b>Refresh channels</b> (see <a href="#set-playlists">Manage playlists</a>).</p>
 
     <h3 id="setup-restore">↺ Restore from a backup</h3>
-    <p>Moving to a new TV or reinstalling? Pick a <code>WygTV-backup-….json</code> file and everything comes back: playlists, favorites, channel groups, My List, hidden items and settings. Someone gave you an online backup code? Choose <b>Restore an online backup with a code…</b> at the bottom of the list. See <a href="#set-backup">Manage app</a> for how to make one.</p>
+    <p>Moving to a new TV or reinstalling? Pick a <code>WygTV-backup-….json</code> file and everything comes back: playlists, favorites, channel groups, My List, hidden items and settings. Someone gave you an online backup code? Choose <b>Restore an online backup with a code…</b> at the bottom of the list and type it (see <a href="#online-backup">Online backup</a>). See <a href="#set-backup">Manage app</a> for how to make one.</p>
 
     <!-- ============================================================ REMOTE -->
     <h2 id="remote">3. Remote basics</h2>
@@ -356,10 +357,34 @@
       <tr><td>Check for updates</td><td>Shows your version. OK looks for a newer one, downloads it and installs it over the current app. The first time, Android may ask you to allow WygTV to install apps: allow it, then press Back and the install continues.</td></tr>
       <tr><td>Back up playlists</td><td>Saves playlists, favorites, channel groups, My List, hidden items and every setting to <code>Download/WygTV/WygTV-backup-YYYY-MM-DD_HH-MM.json</code>. The file holds your logins, so keep it private.</td></tr>
       <tr><td>Restore from a backup</td><td>Lists backups it finds; or <b>Choose a file from another folder…</b>, or <b>Restore an online backup with a code…</b>.</td></tr>
-      <tr><td>☁ Online backup</td><td>Saves the same backup online and gives you a 12-character code (like <code>K7QM-4XHT-9RPB</code>). On another TV, family or friends pick <b>Restore with a code</b> and type it; they can also back up to the same code again. The backup is locked with the code on your TV before it is sent, so the server never sees your logins. Anyone with the code can restore it, so only share it with people you trust. <b>Delete this online backup</b> removes it for everyone.</td></tr>
+      <tr><td>☁ Online backup</td><td>Saves the same backup online and gives you a 12-character code (like <code>K7QM-4XHT-9RPB</code>). On another TV, family or friends pick <b>Restore with a code</b> and type it; they can also back up to the same code again. The backup is locked with the code on your TV before it is sent, so the server never sees your logins. Anyone with the code can restore it, so only share it with people you trust. <b>Delete this online backup</b> removes it for everyone. <a href="#online-backup">Step by step</a>.</td></tr>
       <tr><td>Look for updates at start-up</td><td>On (default) offers new versions when WygTV opens.</td></tr>
       <tr><td>About</td><td>The WygTV version.</td></tr>
     </table>
+
+    <h3 id="online-backup">☁ Online backup <small>(in Manage app)</small></h3>
+    <p>Online backup saves your whole setup (playlists, favorites, channel groups, My List, hidden items and settings) online and gives you a code. Anyone you give the code to can set up their TV the same way in a minute, without typing logins with the remote. It's on the Android app: Android TV, Google TV, Fire TV, tablets and phones.</p>
+    <p><b>Make a backup and get a code</b></p>
+    <ol class="steps">
+      <li>Open <b>Settings → Manage app → ☁ Online backup</b>.</li>
+      <li>Choose <b>Make a new online backup (gives you a code)</b>.</li>
+      <li>Give it a name so people know whose it is, like <i>Smith family</i>, and press <b>Back up</b>.</li>
+      <li>WygTV shows your 12-character code, like <code>K7QM-4XHT-9RPB</code>. Write it down or take a photo of it. You can see it again any time with <b>Show the code to share</b>.</li>
+    </ol>
+    <p><b>Restore it on another TV</b></p>
+    <ol class="steps">
+      <li>On a new install, pick <b>↺ Restore from a backup</b> on the first screen. Already set up? Go to <b>Settings → Manage app → ☁ Online backup → Restore with a code</b>, or <b>Restore from a backup</b> and pick <b>Restore an online backup with a code…</b> at the bottom of the list.</li>
+      <li>Type the code. Dashes and capital letters don't matter.</li>
+      <li>WygTV shows the backup's name and date. Confirm, and everything comes back.</li>
+    </ol>
+    <p><b>Keep it up to date</b></p>
+    <ul>
+      <li><b>Back up now to</b> your code saves your latest changes over the same code, so everyone who restores later gets the new setup. Family and friends who restored with the code can back up to it too.</li>
+      <li><b>Restore or switch to a different code</b> uses someone else's code instead; <b>Make a new code</b> starts a fresh one.</li>
+      <li><b>Stop using this code on this TV</b> forgets the code here but leaves the backup online.</li>
+      <li><b>Delete this online backup</b> removes it from the server, and the code stops working for everyone. What's on your TV stays as it is.</li>
+    </ul>
+    <div class="tip"><b>Keep the code private.</b> Your TV locks (encrypts) the backup with the code before sending it, so the server only ever stores scrambled data and never sees your logins. But anyone who has the code can restore it, logins included, and back up over it. Only share it with family and friends you trust. If a code gets out, delete that online backup and make a new one.</div>
 
     <!-- ============================================================ TROUBLE -->
     <h2 id="trouble">12. Troubleshooting</h2>
