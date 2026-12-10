@@ -67,6 +67,7 @@ final class Menus {
         TextView xtream = a.homeTile("⚙", "Xtream Codes\nserver + username", tiles, () -> xtreamForm(a, null, null));
         a.homeTile("☰", "M3U link\nplaylist URL", tiles, () -> m3uForm(a, null));
         a.homeTile("📡", "HDHomeRun\nantenna TV tuner", tiles, () -> hdhrForm(a, null));
+        a.homeTile("🌐", "Free TV\nIPTV-org (GitHub)", tiles, () -> FreeTv.add(a, () -> { if (!a.library.isEmpty()) a.firstScreen(); }));
         a.homeTile("↺", "Restore\nfrom a backup", tiles, () -> Backup.restore(a));
         for (int i = 0; i < tiles.getChildCount(); i++) ((TextView) tiles.getChildAt(i)).setTextSize(21);
         xtream.requestFocus();
@@ -85,7 +86,7 @@ final class Menus {
         View focus = null;
         for (int i = 0; i < all.length(); i++) {
             JSONObject p = all.optJSONObject(i);
-            if (p == null || Library.isHdhr(p)) continue; // tuners are managed in Settings > HDHomeRun antenna TV
+            if (p == null || Library.isSeparate(p)) continue; // tuners and Free TV lists are managed in Settings
             boolean on = a.library.isOn(p);
             String updated = on ? AutoRefresh.playlistLine(a, p) : "";
             TextView row = a.button((on ? "☑  " : "☐  ") + p.optString("title", "Playlist") + (on ? "" : "   (off)") + "\n      " + describe(p) + (updated.isEmpty() ? "" : "  •  " + updated), list, () -> playlistActions(a, p));
@@ -181,6 +182,16 @@ final class Menus {
         AutoRefresh.updateOne(a, p, () -> { if (tuner) backToTuners(a); else playlists(a); });
     }
 
+    /**
+     * After a playlist sent from the phone is saved and loaded: Manage channels opens on it, to hide or show its
+     * categories; OK on Save (or leaving the page) goes on to the first screen.
+     */
+    private static void afterPhoneAdd(MainActivity a, JSONObject p) {
+        if (a.isFinishing() || a.isDestroyed()) return;
+        Toast.makeText(a, "Saved. Hide or show its categories, then press OK on Save.", Toast.LENGTH_LONG).show();
+        Manage.categories(a, p, a::firstScreen);
+    }
+
     // ------------------------------------------------------------------ add / edit forms
 
     /** Xtream login form. {@code prefill} = {server, user, pass} from a pasted get.php link. */
@@ -189,13 +200,15 @@ final class Menus {
         a.shell(existing == null ? "ADD XTREAM CODES LOGIN" : "EDIT PLAYLIST");
         LinearLayout form = column(a);
         form.setPadding(a.dp(80), a.dp(4), a.dp(80), 0);
+        LinearLayout phoneSlot = phoneSlot(a, form); // "Type it on your phone" goes first, at the top
         EditText title = a.field(form, "Playlist name (e.g. Living room)", existing == null ? "" : existing.optString("title"));
         EditText host = a.field(form, "Server URL (http://host:port) or a full get.php link", prefill != null ? prefill[0] : existing == null ? "" : existing.optString("host"));
         EditText user = a.field(form, "Username", prefill != null ? prefill[1] : existing == null ? "" : existing.optString("user"));
         EditText pass = a.field(form, "Password", prefill != null ? prefill[2] : existing == null ? "" : existing.optString("pass"));
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the provider's", existing == null ? "" : existing.optString("epg"));
-        a.button("Save & connect", form, () -> {
+        final boolean[] fromPhone = {false};
+        TextView save = a.button("Save & connect", form, () -> {
             String h = host.getText().toString().trim();
             String[] fromLink = M3u.xtreamLogin(h);
             if (fromLink != null) { h = fromLink[0]; user.setText(fromLink[1]); pass.setText(fromLink[2]); host.setText(h); }
@@ -218,11 +231,28 @@ final class Menus {
                 a.library.put(p);
                 a.switchPlaylist(p);
                 Toast.makeText(a, "Connected to " + p.optString("title"), Toast.LENGTH_SHORT).show();
-                AutoRefresh.added(a, p, a::firstScreen);
+                AutoRefresh.added(a, p, fromPhone[0] ? () -> afterPhoneAdd(a, p) : a::firstScreen);
             }, "Connection failed");
         });
+        TextView phone = a.button("📱  Type it on your phone", phoneSlot, () -> PhoneEntry.open(a, "Xtream Codes login",
+                "The server can also be a full get.php link: the username and password are then taken from it.",
+                new PhoneEntry.Field[]{
+                        new PhoneEntry.Field("title", "Playlist name (e.g. Living room)", title.getText().toString(), "text"),
+                        new PhoneEntry.Field("host", "Server URL (http://host:port) or a full get.php link", host.getText().toString(), "url"),
+                        new PhoneEntry.Field("user", "Username", user.getText().toString(), "text"),
+                        new PhoneEntry.Field("pass", "Password", "", "password"),
+                        new PhoneEntry.Field("epg", "TV guide (XMLTV) link, optional", epg.getText().toString(), "url")},
+                v -> {
+                    fillFromPhone(title, v.get("title"));
+                    fillFromPhone(host, v.get("host"));
+                    fillFromPhone(user, v.get("user"));
+                    fillFromPhone(pass, v.get("pass"));
+                    fillFromPhone(epg, v.get("epg"));
+                    fromPhone[0] = true;
+                    filledFromPhone(a, save);
+                }));
         a.button("Cancel", form, () -> a.leaveForm());
-        (existing == null ? title : host).requestFocus();
+        (existing == null ? phone : host).requestFocus();
     }
 
     static void m3uForm(MainActivity a, JSONObject existing) {
@@ -230,12 +260,14 @@ final class Menus {
         a.shell(existing == null ? "ADD M3U PLAYLIST" : "EDIT PLAYLIST");
         LinearLayout form = column(a);
         form.setPadding(a.dp(80), a.dp(4), a.dp(80), 0);
+        LinearLayout phoneSlot = phoneSlot(a, form);
         EditText title = a.field(form, "Playlist name (e.g. Free channels)", existing == null ? "" : existing.optString("title"));
         EditText url = a.field(form, "M3U / M3U8 link (http://…)", existing == null ? "" : existing.optString("url"));
         url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the playlist's own", existing == null ? "" : existing.optString("epg"));
         note(a, form, "M3U playlists give you Live TV, grouped the way the playlist groups them.");
-        a.button("Save & load", form, () -> {
+        final boolean[] fromPhone = {false};
+        TextView save = a.button("Save & load", form, () -> {
             String link = url.getText().toString().trim();
             if (!(link.startsWith("http://") || link.startsWith("https://"))) { alert(a, "Enter a link that starts with http:// or https://."); return; }
             String[] xt = M3u.xtreamLogin(link);
@@ -243,17 +275,29 @@ final class Menus {
                 new Dialogs.Builder(a).setTitle("This is an Xtream Codes link")
                         .setMessage("Adding it as Xtream Codes also gives you Movies, Series and the provider's TV guide.")
                         .setPositiveButton("Add as Xtream", (d, w) -> xtreamForm(a, null, xt))
-                        .setNegativeButton("Keep as M3U", (d, w) -> loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim()))
+                        .setNegativeButton("Keep as M3U", (d, w) -> loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim(), fromPhone[0]))
                         .show();
                 return;
             }
-            loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim());
+            loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim(), fromPhone[0]);
         });
+        TextView phone = a.button("📱  Type it on your phone", phoneSlot, () -> PhoneEntry.open(a, "M3U playlist", "",
+                new PhoneEntry.Field[]{
+                        new PhoneEntry.Field("title", "Playlist name (e.g. Free channels)", title.getText().toString(), "text"),
+                        new PhoneEntry.Field("url", "M3U / M3U8 link (http://…)", url.getText().toString(), "url"),
+                        new PhoneEntry.Field("epg", "TV guide (XMLTV) link, optional", epg.getText().toString(), "url")},
+                v -> {
+                    fillFromPhone(title, v.get("title"));
+                    fillFromPhone(url, v.get("url"));
+                    fillFromPhone(epg, v.get("epg"));
+                    fromPhone[0] = true;
+                    filledFromPhone(a, save);
+                }));
         a.button("Cancel", form, () -> a.leaveForm());
-        (existing == null ? title : url).requestFocus();
+        (existing == null ? phone : url).requestFocus();
     }
 
-    private static void loadM3u(MainActivity a, JSONObject existing, String name, String link, String epg) {
+    private static void loadM3u(MainActivity a, JSONObject existing, String name, String link, String epg, boolean fromPhone) {
         a.status.setText("Downloading playlist…");
         Toast.makeText(a, "Downloading playlist…", Toast.LENGTH_SHORT).show();
         final int gen = a.screenGeneration;
@@ -275,9 +319,29 @@ final class Menus {
                 a.library.put(p);
                 a.switchPlaylist(p);
                 Toast.makeText(a, loaded.channels.size() + " channels in " + loaded.groups.size() + " groups", Toast.LENGTH_LONG).show();
-                AutoRefresh.added(a, p, a::firstScreen);
+                AutoRefresh.added(a, p, fromPhone ? () -> afterPhoneAdd(a, p) : a::firstScreen);
             });
         }).start();
+    }
+
+    /** An empty row at the top of a form, filled in later with the "Type it on your phone" button. */
+    private static LinearLayout phoneSlot(MainActivity a, LinearLayout form) {
+        LinearLayout slot = new LinearLayout(a);
+        slot.setOrientation(LinearLayout.VERTICAL);
+        form.addView(slot, new LinearLayout.LayoutParams(-1, -2));
+        return slot;
+    }
+
+    /** A value sent from the phone; an empty one leaves what is already typed on the TV. */
+    private static void fillFromPhone(EditText field, String value) {
+        if (value != null && !value.trim().isEmpty()) field.setText(field.getInputType() == (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD) ? value : value.trim());
+    }
+
+    /** Saves and loads right away; if something is missing or the login fails, the form stays open to fix it. */
+    private static void filledFromPhone(MainActivity a, TextView save) {
+        save.requestFocus();
+        Toast.makeText(a, "Got it from your phone. Saving and loading…", Toast.LENGTH_SHORT).show();
+        save.performClick();
     }
 
     // ------------------------------------------------------------------ HDHomeRun tuners
@@ -489,6 +553,14 @@ final class Menus {
                     ? "not added  •  press OK to add your tuner. Its channels show in Live TV as " + Antenna.DEFAULT_NAME
                     : (tuners.size() == 1 ? describe(tuners.get(0)) : tuners.size() + " tuners") + "  •  press OK to add, edit, refresh or remove",
                     () -> { if (tuners.isEmpty()) hdhrForm(a, null); else tunerList(a); });
+            final int freeRow = list.getChildCount();
+            if (!Brand.OTA) {
+                java.util.List<JSONObject> free = Antenna.freeLists(a, a.library.all());
+                row(a, list, "Free TV (IPTV-org)", free.isEmpty()
+                        ? "not added  •  press OK to add free channels by country, language or category from iptv-org on GitHub"
+                        : (free.size() == 1 ? Antenna.nameOf(free.get(0)) : free.size() + " lists") + "  •  press OK to add, refresh, manage or remove",
+                        () -> FreeTv.manage(a, () -> settings(a, freeRow)));
+            }
             final int catsRow = list.getChildCount();
             row(a, list, "Manage channels", Manage.categorySummary(a) + "  •  press OK to tick the categories to show, playlist by playlist",
                     () -> Manage.categories(a, () -> settings(a, catsRow)));
@@ -649,15 +721,13 @@ final class Menus {
             final int omdbRow = list.getChildCount();
             if (!Brand.OTA) keyRow(a, list, "IMDb ratings (OMDb)", Omdb.PREF_KEY, Omdb.builtInKey(), "OMDb", "IMDb, Rotten Tomatoes and Metacritic ratings, plus plots and cast", omdbRow);
         } else {
+            // Check for updates comes first on Manage app (the Galaxy Store / Play builds update through the store, so they have no update rows).
+            if (!Brand.STORE) row(a, list, "Check for updates", Brand.NAME + " " + Updater.installedName(a) + "  •  press OK to look for a newer version and install it over this one", () -> Updater.check(a, true));
             subEntryRow = list.getChildCount();
             row(a, list, groupIcon(GROUP_APPEARANCE) + "  " + groupTitle(GROUP_APPEARANCE), "theme, app mode, main screen, start-up screen, side menu order, Exit button, guide rows, channel order, live preview, movie and series info, IMDb ratings  •  press OK to open", () -> settingsGroup(a, GROUP_APPEARANCE));
             row(a, list, "Back up playlists", "save playlists, favorites, your categories, My List, hidden items and all settings to a dated " + Brand.NAME + " backup file", () -> Backup.backup(a));
-            row(a, list, "Restore from a backup", "reload everything from a " + Brand.NAME + " backup file" + (NetDrive.configured(a.prefs) ? ", on this device or the network drive" : ""), () -> Backup.restore(a));
-            // Row 3: NetDrive.back() returns focus here.
-            row(a, list, "Network drive", NetDrive.summary(a.prefs), () -> NetDrive.form(a));
-            // The Galaxy Store build updates through the store, so it has no update rows.
+            row(a, list, "Restore from a backup", "reload everything from a " + Brand.NAME + " backup file", () -> Backup.restore(a));
             if (!Brand.STORE) {
-                row(a, list, "Check for updates", Brand.NAME + " " + Updater.installedName(a) + "  •  press OK to look for a newer version and install it over this one", () -> Updater.check(a, true));
                 final int autoRow = list.getChildCount();
                 boolean auto = a.prefs.getBoolean(Updater.PREF_AUTO, true);
                 row(a, list, "Look for updates at start-up", auto ? "On  •  offers new versions when " + Brand.NAME + " opens" : "Off", () -> {

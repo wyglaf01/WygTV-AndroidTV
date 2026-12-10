@@ -12,6 +12,11 @@ def galaxy = System.getenv('GALAXY_STORE') == '1'
 // The GitHub / sideloaded builds keep targetSdk 28 until the newer target is tested on real TVs.
 def play = System.getenv('GOOGLE_PLAY') == '1'
 def store = galaxy || play
+// OMDB_API_KEY: Gradle property (-P or ~/.gradle/gradle.properties), then env var, then local.properties.
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) localPropsFile.withInputStream { localProps.load(it) }
+def omdbKey = (project.findProperty('OMDB_API_KEY') ?: System.getenv('OMDB_API_KEY') ?: localProps.getProperty('OMDB_API_KEY') ?: '').toString()
 android { namespace 'com.wygtv.tv'; compileSdk(play ? 36 : 35)
     defaultConfig { applicationId wygota ? 'com.wygtv.ota' : System.getenv('WYGTV_BETA') == '1' ? 'com.wygtv.tv.beta' : 'com.wygtv.tv'; minSdk 23; targetSdk(play ? 36 : 28); versionCode((System.getenv('WYGTV_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName "1.0.${System.getenv('WYGTV_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
         // Beta builds (WYGTV_BETA=1) are labelled "WygTV Beta" and use the burnt-orange icons in src/beta/res.
@@ -23,8 +28,10 @@ android { namespace 'com.wygtv.tv'; compileSdk(play ? 36 : 35)
         buildConfigField 'boolean', 'PLAY', play ? 'true' : 'false'
         // Optional TMDb key for movie/series details, from the GitHub secret TMDB_API_KEY (Settings can override it).
         buildConfigField 'String', 'TMDB_API_KEY', "\"${(System.getenv('TMDB_API_KEY') ?: '').replaceAll('[^A-Za-z0-9._-]', '')}\""
-        // Eddie's OMDb key is the default (a GitHub secret OMDB_API_KEY replaces it; Settings overrides both).
-        buildConfigField 'String', 'OMDB_API_KEY', "\"${(System.getenv('OMDB_API_KEY') ?: '5b5c4d64').replaceAll('[^A-Za-z0-9._-]', '')}\"" }
+        // Optional OMDb key for ratings. No key is committed: it comes from the Gradle property or env var
+        // OMDB_API_KEY (CI uses the GitHub secret), or OMDB_API_KEY= in local.properties. Empty = OMDb off
+        // unless the user enters a key in Settings.
+        buildConfigField 'String', 'OMDB_API_KEY', "\"${omdbKey.replaceAll('[^A-Za-z0-9._-]', '')}\"" }
     buildFeatures { buildConfig true }
     if (galaxy) { sourceSets { release { manifest.srcFile 'src/galaxy/AndroidManifest.xml' } } }
     if (play) { sourceSets { release { manifest.srcFile 'src/play/AndroidManifest.xml' } } }
@@ -59,15 +66,11 @@ android { namespace 'com.wygtv.tv'; compileSdk(play ? 36 : 35)
         }
         buildTypes { release { signingConfig signingConfigs.wygotaUpload } }
     }
-    // jcifs-ng brings BouncyCastle, a multi-release jar whose extra manifests would clash when packaging.
-    packaging { resources { excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF', 'META-INF/versions/**/module-info.class'] } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 dependencies { testImplementation 'junit:junit:4.13.2'; testImplementation 'org.json:json:20231013'; implementation 'androidx.media3:media3-exoplayer:1.9.0'; implementation 'androidx.media3:media3-ui:1.9.0'
     // HLS (.m3u8): Settings > Live stream format and M3U playlists use it, and it carries its own subtitles and captions.
     implementation 'androidx.media3:media3-exoplayer-hls:1.9.0'
     // FFmpeg audio decoders (AC-3 / E-AC-3 for over-the-air TV from HDHomeRun tuners), built for Media3 1.9 by Jellyfin (1.9 brings many CEA-608/708 closed-caption fixes for live TV).
-    implementation 'org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1'
-    // Settings > Backup & update > Network drive: backups to a shared folder on a PC, Mac or NAS (Windows file sharing / SMB 1-3).
-    implementation 'eu.agno3.jcifs:jcifs-ng:2.1.10' }
+    implementation 'org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1' }
 

@@ -23,7 +23,7 @@ public class BackupTest {
         p.edit()
                 .putString("playlists", "[{\"id\":\"a\",\"type\":\"xtream\"},{\"id\":\"b\",\"type\":\"m3u\"}]")
                 .putString("active_playlist", "a")
-                .putString("theme", "green")
+                .putString("theme", "cyan")
                 .putBoolean("live_only", true)
                 .putString("start_screen", "guide")
                 .putString("live_format", "m3u8")

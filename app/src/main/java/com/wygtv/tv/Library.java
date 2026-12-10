@@ -196,6 +196,15 @@ final class Library {
     boolean activeIsHdhr() { return activeIsM3u() && isTunerUrl(prefs.getString("m3u_url", "")); }
 
     /** An antenna tuner: an HDHomeRun, saved as an M3U playlist whose link is its lineup.json. It shows in Live TV as its own 📡 category. */
+    /** A Free TV list from iptv-org on GitHub (countries, languages, categories): kept apart like a tuner. */
+    static boolean isFree(JSONObject p) {
+        String u = p == null ? "" : p.optString("url");
+        return M3U.equals(p == null ? "" : p.optString("type")) && (u.startsWith("https://iptv-org.github.io/iptv/") || u.startsWith("http://iptv-org.github.io/iptv/"));
+    }
+
+    /** Tuners and Free TV lists: shown as their own 📡 / 🌐 entries, not in the playlist lists. */
+    static boolean isSeparate(JSONObject p) { return isHdhr(p) || isFree(p); }
+
     static boolean isHdhr(JSONObject p) { return p != null && M3U.equals(p.optString("type")) && isTunerUrl(p.optString("url")); }
 
     static boolean isTunerUrl(String url) { return Hdhr.isLineupUrl(url); }

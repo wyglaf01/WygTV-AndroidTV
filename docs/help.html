@@ -38,6 +38,8 @@
     <a href="#setup">2. First-time setup</a>
     <a class="l2" href="#setup-xtream">Xtream Codes</a>
     <a class="l2" href="#setup-m3u">M3U link</a>
+    <a class="l2" href="#setup-phone">Type it on your phone</a>
+    <a class="l2" href="#setup-free">Free TV (IPTV-org)</a>
     <a class="l2" href="#setup-hdhr">HDHomeRun antenna</a>
     <a class="l2" href="#setup-restore">Restore a backup</a>
     <a href="#remote">3. Remote basics</a>
@@ -47,6 +49,7 @@
     <a href="#player">7. Watching (the player)</a>
     <a href="#vod">8. Movies &amp; Series</a>
     <a href="#mine">9. Favorites, groups, hiding</a>
+    <a class="l2" href="#parental">Parental controls</a>
     <a href="#playlists">10. Playlists</a>
     <a href="#settings">11. Settings</a>
     <a class="l2" href="#set-playlists">Manage playlists</a>
@@ -102,7 +105,7 @@
 
     <!-- ============================================================ SETUP -->
     <h2 id="setup">2. First-time setup</h2>
-    <p>The first time WygTV opens it shows <b>Welcome to WygTV · Add your first playlist</b> with four choices. Pick the one that matches what your provider gave you. You can add more later from <a href="#playlists">Playlists</a>.</p>
+    <p>The first time WygTV opens it shows <b>Welcome to WygTV · Add your first playlist</b> with five choices. Pick the one that matches what your provider gave you. You can add more later from <a href="#playlists">Playlists</a>.</p>
 
     <h3 id="setup-xtream">⚙ Xtream Codes (server + username)</h3>
     <p>Use this if your provider gave you a <b>server address, username and password</b>. It gives you Live TV, Movies, Series and the provider's TV guide.</p>
@@ -118,6 +121,30 @@
     <h3 id="setup-m3u">☰ M3U link (playlist URL)</h3>
     <p>Use this for an <code>.m3u</code> or <code>.m3u8</code> link. M3U playlists give you Live TV, grouped the way the playlist groups them. Enter a name, the link, and optionally a TV guide (XMLTV) link, then <b>Save &amp; load</b>.</p>
     <div class="tip"><b>Tip:</b> if the link you paste is really an Xtream Codes link (<code>get.php</code>), WygTV asks whether to add it as Xtream instead, which also gives you Movies, Series and the provider's guide.</div>
+
+    <h3 id="setup-phone">📱 Type it on your phone (QR code)</h3>
+    <p>Typing a long server address and password with a TV remote is slow. Both the Xtream Codes and the M3U form start with a <b>📱 Type it on your phone</b> button at the top (it is highlighted when you add a new playlist), so you can type on your phone instead.</p>
+    <ol>
+      <li>On the TV, open the Xtream Codes or M3U form (first-time setup, or <b>☰ Playlists → + Add…</b>) and press <b>📱 Type it on your phone</b>.</li>
+      <li>A QR code appears. Point your phone's camera at it and tap the link that pops up. No camera? Type the address shown under the QR code (like <code>http://192.168.1.23:8642/p/…</code>) into your phone's browser.</li>
+      <li>Fill in the form on your phone: playlist name, server or M3U link, username and password, and an optional TV guide link. You can also paste a whole <code>get.php</code> link into the server box.</li>
+      <li>Tap <b>Send to TV</b>. The TV saves the playlist and loads it by itself.</li>
+      <li>When it's loaded, <b>Manage channels</b> opens on the new playlist. Hide the categories you don't want, then press OK on <b>Save</b> (or Back to skip) and WygTV carries on to your start screen.</li>
+    </ol>
+    <p>If a box is missing or the provider rejects the login, the form stays open on the TV with what you sent, so you can fix it there or send it again.</p>
+    <div class="tip"><b>Your phone and the TV must be on the same home network</b> (the same Wi-Fi, or the TV on Ethernet with the phone on that router's Wi-Fi). Guest Wi-Fi networks often keep devices apart. If your phone says the page can't be reached, switch it to the main Wi-Fi and turn off its VPN, and check the TV is connected.</div>
+    <div class="tip"><b>Safe by design:</b> nothing goes over the internet. The TV serves the form itself on your home network, only while the QR code is on screen (at most 15 minutes), on a new random link each time, and it stops after one send. The phone form never shows a saved password.</div>
+
+    <h3 id="setup-free">🌐 Free TV (IPTV-org on GitHub)</h3>
+    <p>Free, publicly listed channels collected by the <a href="https://github.com/iptv-org/iptv">iptv-org</a> project on GitHub, with no account needed. Choose <b>🌐 Free TV</b> in first-time setup, or later in <span class="path">Settings → Free TV (IPTV-org)</span>, then pick one of:</p>
+    <ul>
+      <li><b>Choose countries or languages</b>: tick as many countries and languages as you like from iptv-org's current list, then <b>Add</b>.</li>
+      <li><b>U.S. Free TV</b>: the United States list.</li>
+      <li><b>Worldwide by category</b>: every channel, grouped into categories like News, Sports and Kids.</li>
+    </ul>
+    <p>Free TV works like an antenna tuner: each list is kept <b>separate from your playlists</b>. It gets its own <b>🌐</b> entry in the side menu, on Home and in the TV Guide's <b>☰ Showing</b> list, and it isn't in the Playlists screen. Its full TV guide opens from that 🌐 entry, where <b>⊘ Hide / show categories</b> trims it down. Search and Favorites include its channels.</p>
+    <p>In <span class="path">Settings → Free TV (IPTV-org)</span>, press OK on a list to <b>Watch</b> it, <b>Turn it off</b> or on, <b>Refresh now</b>, <b>Hide / show categories</b> or <b>Remove</b> it. <b>+ Add more Free TV</b> adds more lists.</p>
+    <div class="tip"><b>About these channels:</b> iptv-org only lists links that broadcasters publish openly; WygTV doesn't host or check them. Some links stop working now and then, and the list changes over time. <b>Refresh now</b> picks up the latest version.</div>
 
     <h3 id="setup-hdhr">📡 HDHomeRun (antenna TV tuner)</h3>
     <p>Watch free over-the-air channels from a SiliconDust HDHomeRun tuner on your home network.</p>
@@ -147,9 +174,9 @@
 
     <!-- ============================================================ HOME -->
     <h2 id="home">4. Home &amp; the side menu</h2>
-    <p><b>Main screen.</b> WygTV opens on <b>option 1</b>: rows of <b>popular movies</b> and <b>popular series</b> right now, from public lists that need no key or account (Rotten Tomatoes' popular movies at home and popular TV; if those don't answer, Apple's top movies chart and TVmaze's most popular shows airing now). The rows don't depend on your playlists. Scroll with ◀ ▶, move between rows with ▲ ▼; the top of the screen shows the highlighted title's year and scores. Press OK on a poster and WygTV looks for it in your playlists, then lists each playlist (and each copy, like HD or 4K) that has it: pick one to open its details page, the same as in Movies and Series. The list always offers <b>Watch the trailer</b> (on YouTube; no key needed), and <b>Where else to watch it</b> when a TMDb key is set. The chips beside the title pick which titles the rows show: <b>★ Popular</b>, <b>↗ Trending</b> (this week) or <b>✦ New</b> (new movies to watch at home, new series and seasons). Each poster card says where you can watch it: <b>▶ In your playlists</b> when one of your switched-on playlists has it (checked against the movie and series lists already on your device), otherwise the official streaming service that offers it in your country and how: subscription, free, free with ads, rent or buy (from JustWatch, via TMDb; needs a TMDb key), with the service's logo on the poster. On the details page, <b>◎ Where to watch</b> lists them all; choosing a service opens that service's own app if it's on your TV. WygTV doesn't play their titles itself. Above the rows is a row of shortcuts with everything the classic Home had: <b>▣ Live TV, ▦ TV Guide, ▶ Movies, ▤ Series, ⌕ Search</b>, a <b>📡</b> tile for each antenna tuner, <b>☰ Playlists, ⚙ Settings</b> and <b>⏻ Exit</b>; <b>Live TV</b> is highlighted when the screen opens, and ▼ goes down to the posters. They're in the side menu too. To go back to the classic Home with tiles (option 2), choose Settings → Manage app → Appearance → <b>Main screen</b>.</p>
-    <p>The classic <b>Home</b> (option 2) has four big tiles: <b>▣ Live TV</b>, <b>▦ TV Guide</b>, <b>▶ Movies</b> and <b>▤ Series</b>. Below them are shortcuts: <b>⌕ Search</b> and a <b>📡</b> tile for each antenna tuner. Home also has buttons for <b>☰ Playlists</b> and <b>⚙ Settings</b>, and a small <b>⏻ Exit</b> at the bottom right.</p>
-    <p>The <b>side menu</b> slides out from the left edge. Press <b>◀</b> at the left edge of a screen, or <b>Back</b>, to open it; it hides again as soon as you move back into the screen. It lists <b>⌂ Home, ▦ TV Guide, ▣ Live TV, ▶ Movies, ▤ Series</b> (Movies and Series show whenever any switched-on playlist has them), a <b>📡</b> entry for each antenna tuner, <b>⌕ Search, ☰ Playlists</b> and <b>⚙ Settings</b>, with a small <b>⏻ Exit</b> at the very bottom. Change the order in Settings → Manage app → Appearance → Side menu order. Your ★ Favorites and ◆ channel groups are not in the side menu: they are inside Live TV, right under ⌕ Search channels. On the Live TV screen the side menu leaves out ⌕ Search, because <b>⌕ Search channels</b> is the first entry of the Live TV menu.</p>
+    <p><b>Main screen.</b> WygTV opens on <b>option 1</b>: rows of <b>popular movies</b> and <b>popular series</b> right now, from public lists that need no key or account (Rotten Tomatoes' popular movies at home and popular TV; if those don't answer, Apple's top movies chart and TVmaze's most popular shows airing now). The rows don't depend on your playlists. Scroll with ◀ ▶, move between rows with ▲ ▼; the top of the screen shows the highlighted title's year and scores. Press OK on a poster and WygTV looks for it in your playlists, then lists each playlist (and each copy, like HD or 4K) that has it: pick one to open its details page, the same as in Movies and Series. The list always offers <b>Watch the trailer</b> (on YouTube; no key needed), and <b>Where else to watch it</b> when a TMDb key is set. The chips beside the title pick which titles the rows show: <b>★ Popular</b>, <b>↗ Trending</b> (this week) or <b>✦ New</b> (new movies to watch at home, new series and seasons). Each poster card says where you can watch it: <b>▶ In your playlists</b> when one of your switched-on playlists has it (checked against the movie and series lists already on your device), otherwise the official streaming service that offers it in your country and how: subscription, free, free with ads, rent or buy (from JustWatch, via TMDb; needs a TMDb key), with the service's logo on the poster. On the details page, <b>◎ Where to watch</b> lists them all; choosing a service opens that service's own app if it's on your TV. WygTV doesn't play their titles itself. Above the rows is a row of shortcuts with everything the classic Home had: <b>▣ Live TV, ▦ TV Guide, ▶ Movies, ▤ Series, ⌕ Search</b>, a <b>📡</b> tile for each antenna tuner, <b>☰ Playlists, ⚙ Settings</b> and <b>⏻ Exit</b>; <b>Live TV</b> is highlighted when the screen opens, and ▼ goes down to the posters. They're in the side menu too. To go back to the classic Home with tiles (option 2), choose Settings → Manage app → Appearance → <b>Main screen</b>. The row of shortcuts along the top starts with <b>▦ TV Guide</b>, which is highlighted when the screen opens, then <b>▣ Live TV</b>, <b>▶ Movies</b>, <b>▤ Series</b>, <b>⌕ Search</b>, a 📡 or 🌐 entry for each tuner and Free TV list, <b>☰ Playlists</b> and <b>⚙ Settings</b>.</p>
+    <p>The classic <b>Home</b> (option 2) has four big tiles: <b>▣ Live TV</b>, <b>▦ TV Guide</b>, <b>▶ Movies</b> and <b>▤ Series</b>. Below them are shortcuts: <b>⌕ Search</b>, a <b>📡</b> tile for each antenna tuner and a <b>🌐</b> tile for each Free TV list. Home also has buttons for <b>☰ Playlists</b> and <b>⚙ Settings</b>, and a small <b>⏻ Exit</b> at the bottom right.</p>
+    <p>The <b>side menu</b> slides out from the left edge. Press <b>◀</b> at the left edge of a screen, or <b>Back</b>, to open it; it hides again as soon as you move back into the screen. It lists <b>⌂ Home, ▦ TV Guide, ▣ Live TV, ▶ Movies, ▤ Series</b> (Movies and Series show whenever any switched-on playlist has them), a <b>📡</b> entry for each antenna tuner, a <b>🌐</b> entry for each <a href="#setup-free">Free TV</a> list, <b>⌕ Search, ☰ Playlists</b> and <b>⚙ Settings</b>, with a small <b>⏻ Exit</b> at the very bottom. Change the order in Settings → Manage app → Appearance → Side menu order. Your ★ Favorites and ◆ channel groups are not in the side menu: they are inside Live TV, right under ⌕ Search channels. On the Live TV screen the side menu leaves out ⌕ Search, because <b>⌕ Search channels</b> is the first entry of the Live TV menu.</p>
     <p>On every screen the side menu is <b>hidden</b> while you use the screen. Press <kbd>◀</kbd> at the left edge (or <kbd>Back</kbd>) and it slides open, on the entry you last left it from; press <kbd>▶</kbd> or <kbd>Back</kbd> to go back to the same spot and it hides again. On the main screen and in the TV Guide, <kbd>Back</kbd> also moves the highlight into the side menu. Pressing <kbd>Back</kbd> again from the side menu (or choosing Exit) asks <b>Quit WygTV?</b> first, so you don't close the app by accident.</p>
     <p><b>Recently watched</b> lists the channels, movies and episodes you played, newest first, with how long ago. OK plays it again; hold OK to remove one; <b>Clear the list</b> empties it.</p>
     <div class="tip"><b>Live TV only mode</b> (Settings → Manage app → Appearance → App mode) hides Movies and Series. The app opens on the TV Guide and the side menu shows just TV Guide, Live TV and Settings; <b>⌕ Search channels</b> is the first entry of the Live TV menu.</div>
@@ -244,6 +271,18 @@
     <p>Your own categories that can mix channels from any playlist, like "Sports" or "Kids". Hold OK on a channel → <b>Add to channel group…</b> → pick a group or <b>New category…</b>. Groups appear in the Live TV menu and the TV Guide's ☰ Showing list. Rename or delete them by holding OK on the group, or in <a href="#set-playlists">Settings → Manage playlists → Channel groups</a>. Deleting a group never deletes the channels.</p>
     <h3>⊘ Hiding</h3>
     <p>Hide a category (◐ Hide / show categories, or hold OK on it → <b>Hide this category</b>). For an HDHomeRun antenna, open its TV guide (📡 in the side menu) and press <b>⊘ Hide / show channels</b> at the top: a channel you untick there is hidden everywhere in the app. For other playlists, to hide or show channels, hold OK on a category in the Live TV menu → <b>⊘ Hide / show channels…</b>: it lists only that category's channels, so ticks there only change that category. Hidden things disappear from lists, search, and channel up/down. To bring a channel back, open Search with nothing typed: hidden channels are listed there to unhide. To bring everything back at once: <span class="path">Settings → Manage playlists → Hidden categories and channels</span>.</p>
+    <p><b>⌕ Search in Manage channels.</b> Every hide / show page has a <b>⌕ Search</b> button on its top bar. Type part of a name (like <i>sports</i> or <i>kids</i>) and only the matching categories or channels are listed, also when you pick another list on the left. <b>Tick all</b> and <b>Untick all</b> then change just the matches. <b>Show all</b> in the same window ends the search. When <a href="#parental">parental controls</a> are on, <b>hold OK</b> on a row to lock or unlock it with the PIN (saved right away), and locked rows show 🔒.</p>
+
+    <h3 id="parental">🔒 Parental controls</h3>
+    <p>Lock categories or single channels behind a PIN. Open <b>Manage channels</b> (Settings, or OK on a playlist → <b>Manage categories</b>). It opens one playlist at a time, so you choose the playlist first if you have more than one. Press <b>🔒 Parental controls</b> on its top bar.</p>
+    <ol>
+      <li><b>Turn on parental controls</b> and choose a PIN of 4 to 8 digits, typed twice.</li>
+      <li><b>Lock categories</b>: tick the Live TV, Movies and Series categories that need the PIN, then <b>✓ Save</b>.</li>
+      <li><b>Lock channels</b>: pick a category on the left and tick single live channels, then <b>✓ Save</b>. <b>🔒 Locked channels</b> lists every channel you've locked.</li>
+    </ol>
+    <p>Locks belong to each playlist, so set them for every playlist that needs them. A locked category asks for the PIN when you open it. A locked channel, or anything in a locked category, asks when you play it, shows no live preview, and is skipped by channel up/down. Locked movies and series ask before their details open.</p>
+    <p>One correct PIN unlocks everything until WygTV is closed or you press the Home button, or until you choose <b>Lock again now</b>. The same menu has <b>Change PIN</b> and <b>Turn off parental controls</b>, and opening it needs the PIN.</p>
+    <div class="tip"><b>Keep the PIN somewhere safe.</b> WygTV only stores a scrambled copy of it (a salted hash), so it can't show it to you. Without it, the locks can only be removed by clearing WygTV's data in the device's app settings, which also removes your playlists.</div>
 
     <!-- ============================================================ PLAYLISTS -->
     <h2 id="playlists">10. Playlists</h2>
@@ -299,7 +338,7 @@
     <p>Open it from the first row of Manage app.</p>
     <table>
       <tr><th>Setting</th><th>Choices</th></tr>
-      <tr><td>Theme</td><td><b>Gunmetal &amp; gold</b> (default), Cobalt metal, Steampunk (copper &amp; brass), Teal metal, Emerald metal, Mahogany metal. Menus and buttons are floating brushed-metal plates in the theme colour. Changes right away.</td></tr>
+      <tr><td>Theme</td><td><b>Midnight blue</b> (easy to read, default), Gunmetal &amp; gold, Steampunk (copper &amp; brass), Teal metal, Mahogany metal, High contrast dark (easy to read) and Warm amber (low blue light, easy to read). Menus and buttons are floating plates in the theme colour. A theme that was removed (Daylight, Cobalt metal, Emerald metal) switches to Midnight blue. Changes right away.</td></tr>
       <tr><td>App mode</td><td><b>Full</b>, or <b>Live TV only</b>: opens on the TV guide and hides Movies and Series. Settings stays in the side menu so you can switch back.</td></tr>
       <tr><td>Open at start-up</td><td>Home, Live TV, TV Guide, <b>Last channel watched</b> (CH+/CH− then go through your Favorites), Favorites, or Recently watched. In Live TV only mode: TV Guide or Last channel.</td></tr>
       <tr><td>Side menu order</td><td>Press OK for a list of the side menu. OK picks an item up, ▲ ▼ move it, OK puts it down, then <b>Save</b>. <b>Reset</b> puts the menu back the way it came.</td></tr>
@@ -309,15 +348,14 @@
       <tr><td>IMDb ratings (OMDb)</td><td>IMDb, Rotten Tomatoes and Metacritic ratings. A key is built in; you can enter your own free key from omdbapi.com. Answers are saved for two weeks.</td></tr>
     </table>
 
-    <figure class="shot"><img src="img/screens/themes.jpg" alt="The six themes: Cobalt metal, Steampunk, Teal, Emerald, Mahogany, Gunmetal &amp; gold" loading="lazy" width="1600" height="1350"><figcaption>The six themes, left to right and top to bottom: Cobalt metal, Steampunk, Teal metal, Emerald metal, Mahogany metal, Gunmetal &amp; gold</figcaption></figure>
+    <figure class="shot"><img src="img/screens/themes.jpg" alt="Metal themes on the Settings screen (older screenshot)" loading="lazy" width="1600" height="1350"><figcaption>Metal themes (older screenshot: Cobalt metal and Emerald metal have since been removed, and Midnight blue is now the default)</figcaption></figure>
 
     <h3 id="set-backup">⟳ Manage app</h3>
     <table>
       <tr><th>Setting</th><th>What it does</th></tr>
+      <tr><td>Check for updates</td><td>Shows your version. OK looks for a newer one, downloads it and installs it over the current app. The first time, Android may ask you to allow WygTV to install apps: allow it, then press Back and the install continues.</td></tr>
       <tr><td>Back up playlists</td><td>Saves playlists, favorites, channel groups, My List, hidden items and every setting to <code>Download/WygTV/WygTV-backup-YYYY-MM-DD_HH-MM.json</code>. The file holds your logins, so keep it private.</td></tr>
       <tr><td>Restore from a backup</td><td>Lists backups it finds; or <b>Choose a file from another folder…</b>.</td></tr>
-      <tr><td>Network drive</td><td>Saves every backup to a shared folder on a Windows PC, Mac or NAS on your home network too (Windows file sharing / SMB). Press <b>Find computers on my network</b> or type the computer's name or IP address (you can paste <code>\\NAS\Backups</code>), press <b>Choose shared folder</b>, enter the computer's user name and password (empty for guest shares), then <b>Save &amp; test</b>. Backups go into a <code>WygTV</code> folder there, and <b>Restore from a backup</b> lists them as <i>(Network drive)</i>, which makes moving to a new TV easy. No extra permission is needed.</td></tr>
-      <tr><td>Check for updates</td><td>Shows your version. OK looks for a newer one, downloads it and installs it over the current app. The first time, Android may ask you to allow WygTV to install apps: allow it, then press Back and the install continues.</td></tr>
       <tr><td>Look for updates at start-up</td><td>On (default) offers new versions when WygTV opens.</td></tr>
       <tr><td>About</td><td>The WygTV version.</td></tr>
     </table>

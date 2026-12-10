@@ -149,11 +149,11 @@ final class NavRail {
                 entries.put("vod", () -> add("▶", "Movies", "vod", current, () -> a.browseVod("vod")));
                 entries.put("series", () -> add("▤", "Series", "series", current, () -> a.browseVod("series")));
             }
-            java.util.List<org.json.JSONObject> tuners = Antenna.tuners(a);
+            java.util.List<org.json.JSONObject> tuners = Antenna.sources(a);
             if (!tuners.isEmpty()) entries.put("antenna", () -> {
-                for (org.json.JSONObject t : tuners) { // each HDHomeRun tuner
+                for (org.json.JSONObject t : tuners) { // each HDHomeRun tuner, then each Free TV (IPTV-org) list
                     String id = Antenna.PREFIX + t.optString("id");
-                    add("📡", Antenna.nameOf(t), id, current, () -> a.showGuide(id, null, true)); // full TV guide of its channels
+                    add(Antenna.icon(t), Antenna.nameOf(t), id, current, () -> a.showGuide(id, null, true)); // full TV guide of its channels
                 }
             });
             // On Live TV, Search channels is the first entry of the Live TV menu, so the side menu doesn't repeat it.

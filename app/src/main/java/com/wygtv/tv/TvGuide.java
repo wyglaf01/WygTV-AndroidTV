@@ -142,7 +142,9 @@ final class TvGuide {
             final String src = a.category;
             final JSONObject tuner = a.library.find(src.substring(Antenna.PREFIX.length()));
             if (tuner != null) {
-                TextView hide = a.button("⊘  Hide / show channels", bar, () -> Manage.antennaChannels(a, tuner, () -> Antenna.openGuide(a, src, null, true)));
+                TextView hide = Library.isFree(tuner)
+                        ? a.button("⊘  Hide / show categories", bar, () -> Manage.categories(a, tuner, () -> Antenna.openGuide(a, src, null, true)))
+                        : a.button("⊘  Hide / show channels", bar, () -> Manage.antennaChannels(a, tuner, () -> Antenna.openGuide(a, src, null, true)));
                 hide.setTextSize(15);
                 hide.setSingleLine(true);
                 hide.setPadding(a.dp(14), 0, a.dp(14), 0);
@@ -743,6 +745,12 @@ final class TvGuide {
         if (MiniPlayer.active()) return; // the mini player is playing: no second stream (or tuner) for the preview
         String id = key(row);
         if (streamId(row).isEmpty() || (preview != null && id.equals(previewId))) return;
+        if (Parental.lockedItem(a, channels.optJSONObject(row), "live")) {
+            if (preview != null) preview.stop();
+            previewId = null;
+            previewError.setVisibility(View.VISIBLE);
+            return;
+        }
         String url = streamUrl(row);
         if (url == null) {
             // A channel from another M3U playlist: read that playlist first, then preview.

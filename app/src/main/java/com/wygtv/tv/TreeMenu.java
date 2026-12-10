@@ -82,7 +82,7 @@ final class TreeMenu {
         View.OnFocusChangeListener old = v.getOnFocusChangeListener();
         v.setOnFocusChangeListener((w, f) -> {
             if (old != null) old.onFocusChange(w, f);
-            if (!here) v.setTextColor(f ? 0xffffffff : Theme.MUTED);
+            if (!here) v.setTextColor(f ? Theme.bright() : Theme.MUTED);
         });
         return v;
     }

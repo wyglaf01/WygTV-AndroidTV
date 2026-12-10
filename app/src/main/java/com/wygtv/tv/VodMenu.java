@@ -37,7 +37,7 @@ final class VodMenu {
         TextView focusMe = null;
         for (int i = 0; i < pls.length(); i++) {
             JSONObject p = pls.optJSONObject(i);
-            if (p == null || Library.isHdhr(p)) continue;
+            if (p == null || Library.isSeparate(p)) continue;
             String pid = p.optString("id");
             boolean isActive = pid.equals(active);
             // M3U playlists have no movies or series; show one only while it is the playing playlist.
