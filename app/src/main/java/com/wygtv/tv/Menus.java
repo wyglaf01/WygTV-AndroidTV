@@ -867,7 +867,7 @@ final class Menus {
     /** Settings top page: "Update playlists and guides now" (downloads every switched-on playlist and guide again). */
     private static void updateNowRow(MainActivity a, LinearLayout list) {
         final int nowRow = list.getChildCount();
-        row(a, list, "⟳  Update playlists and guides now", AutoRefresh.summary(a), () -> {
+        row(a, list, "↻  Update playlists and guides now", AutoRefresh.summary(a), () -> {
             if (AutoRefresh.running()) { Toast.makeText(a, "Already updating. The status line at the bottom shows how it's going.", Toast.LENGTH_LONG).show(); return; }
             boolean wait = AutoRefresh.waits(a.prefs);
             AutoRefresh.updateAll(a, wait ? () -> settings(a, nowRow) : null);
@@ -885,7 +885,7 @@ final class Menus {
             JSONObject p = all.optJSONObject(i);
             if (p == null || Library.isFree(p)) continue;
             String link = p.optString("epg");
-            String own = Library.isHdhr(p) ? "HDHomeRun guide" : Library.M3U.equals(p.optString("type")) ? "the guide the playlist names" : "the provider's own guide";
+            String own = Library.isHdhr(p) ? "the HDHomeRun guide" : Library.M3U.equals(p.optString("type")) ? "the guide the playlist names" : "the provider's own guide";
             final int row = list.getChildCount();
             row(a, list, "▦  " + (Library.isHdhr(p) ? Antenna.nameOf(p) : p.optString("title", "Playlist")) + (a.library.isOn(p) ? "" : "   (off)"),
                     (link.isEmpty() ? "Uses " + own : "Own guide link  •  " + hostOf(link)) + "  •  press OK to set or change its TV guide (XMLTV) link",
