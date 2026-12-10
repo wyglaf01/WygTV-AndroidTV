@@ -738,6 +738,7 @@ final class Menus {
                         a.prefs.edit().putString(ReturnTo.PREF, ReturnTo.KEYS[i]).apply();
                         settings(a, returnRow);
                     }));
+            if (Support.shown()) row(a, list, "☕  Support " + Brand.NAME, "send a tip with PayPal  •  shows a QR code to scan with your phone", () -> Support.open(a));
             String version = Updater.installedName(a);
             final String about = Brand.NAME + " " + version + (Brand.OTA ? "  •  free antenna TV from your HDHomeRun tuner" : " for Android TV");
             row(a, list, "About", about + "  •  made by Wyglaf", () -> aboutDialog(a, about));
