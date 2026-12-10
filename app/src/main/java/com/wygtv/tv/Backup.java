@@ -94,31 +94,123 @@ final class Backup {
                 .put("created", new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(new Date())).put("prefs", values);
     }
 
+    // ------------------------------------------------------------------ Local backups menu
+
+    /** Settings → Manage app → Local backups row: how many backup files this device holds. */
+    static String localStatus(MainActivity a) {
+        int n = files(a).size();
+        return (n == 0 ? "None saved yet" : n == 1 ? "1 saved on this device" : n + " saved on this device")
+                + "  •  back up playlists, restore a local backup or delete old ones";
+    }
+
+    /** The Local backups list: back up now, restore, delete. {@code after} redraws Settings. */
+    static void localMenu(MainActivity a, Runnable after) {
+        String[] items = {"Back up playlists", "Restore a local backup", "Delete local backups"};
+        new Dialogs.Builder(a).setTitle("Local backups")
+                .setItems(items, (d, w) -> {
+                    if (w == 0) { backup(a); after.run(); }
+                    else if (w == 1) restoreLocal(a);
+                    else delete(a, after);
+                })
+                .setNegativeButton("Close", null).show();
+    }
+
+    /** Tick the backups to delete, then confirm. Removes both copies (Downloads and in-app) of each ticked backup. */
+    static void delete(MainActivity a, Runnable after) {
+        List<File> files = files(a);
+        if (files.isEmpty()) { Menus.alert(a, "There are no local backups on this device."); return; }
+        String[] labels = new String[files.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = label(files.get(i).getName()) + where(files.get(i));
+        boolean[] ticked = new boolean[labels.length];
+        AlertDialog dialog = new Dialogs.Builder(a).setTitle("Delete which local backups?")
+                .setMultiChoiceItems(labels, ticked, (d, which, on) -> ticked[which] = on)
+                .setPositiveButton("Delete", (d, w) -> {
+                    List<String> names = new ArrayList<>();
+                    for (int i = 0; i < ticked.length; i++) if (ticked[i]) names.add(files.get(i).getName());
+                    if (names.isEmpty()) { Toast.makeText(a, "Nothing ticked, nothing deleted", Toast.LENGTH_SHORT).show(); return; }
+                    confirmDelete(a, names, after);
+                })
+                .setNeutralButton("Tick all", null)
+                .setNegativeButton("Cancel", null).show();
+        // Tick all / Untick all without closing the pop-up.
+        android.widget.Button all = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        if (all != null) all.setOnClickListener(v -> {
+            boolean on = false;
+            for (boolean t : ticked) if (!t) { on = true; break; }
+            for (int i = 0; i < ticked.length; i++) { ticked[i] = on; dialog.getListView().setItemChecked(i, on); }
+            all.setText(on ? "Untick all" : "Tick all");
+        });
+    }
+
+    private static void confirmDelete(MainActivity a, List<String> names, Runnable after) {
+        String what = names.size() == 1 ? "the backup from " + label(names.get(0)) : names.size() + " backups";
+        new Dialogs.Builder(a).setTitle("Delete " + (names.size() == 1 ? "this backup" : names.size() + " backups") + "?")
+                .setMessage("This deletes " + what + " from this device. It can't be undone. Online backups are not touched.")
+                .setPositiveButton("Delete", (d, w) -> {
+                    int gone = 0, stuck = 0;
+                    for (String name : names) {
+                        boolean any = false, failed = false;
+                        for (File dir : new File[]{sharedDir(), privateDir(a)}) {
+                            File f = new File(dir, name);
+                            if (!f.exists()) continue;
+                            if (f.delete()) any = true; else failed = true;
+                        }
+                        if (failed) stuck++; else if (any) gone++;
+                    }
+                    after.run();
+                    if (stuck > 0) Menus.alert(a, (gone > 0 ? count(gone, "backup", "backups") + " deleted. " : "")
+                            + count(stuck, "backup", "backups") + " in Download/WygTV couldn't be deleted (made by an older install). Delete "
+                            + (stuck == 1 ? "it" : "them") + " with a file manager.");
+                    else Toast.makeText(a, count(gone, "backup", "backups") + " deleted", Toast.LENGTH_LONG).show();
+                })
+                .setNegativeButton("Cancel", null).show();
+    }
+
     // ------------------------------------------------------------------ restore
 
-    static void restore(MainActivity a) {
+    /** Where the restore list was opened from: the first screen also offers an online code, Local backups doesn't. */
+    private static boolean withOnline = true;
+
+    /** Restore list with every local backup, plus "Restore an online backup with a code" (first screen). */
+    static void restore(MainActivity a) { withOnline = true; restoreAgain(a); }
+
+    /** Settings → Manage app → Local backups → Restore a local backup: backup files only. */
+    static void restoreLocal(MainActivity a) { withOnline = false; restoreAgain(a); }
+
+    /** Also used after the storage permission answer, keeping the list the person opened. */
+    static void restoreAgain(MainActivity a) {
         if (needsPermission(a)) { a.requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_RESTORE); return; }
+        restoreList(a, files(a), withOnline);
+    }
+
+    /** Every backup file on this device (Download/WygTV and the in-app copy), newest first, one entry per name. */
+    private static List<File> files(MainActivity a) {
         List<File> files = new ArrayList<>();
         Set<String> names = new HashSet<>();
         for (File dir : new File[]{sharedDir(), privateDir(a)}) {
             File[] list = dir.listFiles();
             if (list == null) continue;
-            for (File f : list) if (f.getName().startsWith(PREFIX) && f.getName().endsWith(".json") && names.add(f.getName())) files.add(f);
+            for (File f : list) if (isBackup(f) && names.add(f.getName())) files.add(f);
         }
         java.util.Collections.sort(files, (x, y) -> y.getName().compareTo(x.getName()));
-        restoreList(a, files);
+        return files;
     }
 
-    private static void restoreList(MainActivity a, List<File> files) {
+    private static boolean isBackup(File f) { return f.isFile() && f.getName().startsWith(PREFIX) && f.getName().endsWith(".json"); }
+
+    private static String where(File f) { return f.getParentFile() != null && f.getParentFile().equals(sharedDir()) ? "   (Downloads)" : ""; }
+
+    private static void restoreList(MainActivity a, List<File> files, boolean online) {
         List<String> labels = new ArrayList<>();
-        for (File f : files) labels.add(label(f.getName()) + (f.getParentFile() != null && f.getParentFile().equals(sharedDir()) ? "   (Downloads)" : ""));
+        for (File f : files) labels.add(label(f.getName()) + where(f));
         Intent pick = pickIntent();
         boolean canPick = pick.resolveActivity(a.getPackageManager()) != null;
         if (canPick) labels.add("Choose a file from another folder…");
-        labels.add("☁  Restore an online backup with a code…");
-        new Dialogs.Builder(a).setTitle("Restore which backup?").setItems(labels.toArray(new String[0]), (d, w) -> {
+        if (online) labels.add("☁  Restore an online backup with a code…");
+        if (labels.isEmpty()) { Menus.alert(a, "There are no local backups on this TV yet. Use Back up playlists to make one."); return; }
+        new Dialogs.Builder(a).setTitle(online ? "Restore which backup?" : "Restore which local backup?").setItems(labels.toArray(new String[0]), (d, w) -> {
             int i = w;
-            if (i == labels.size() - 1) { OnlineBackup.askCode(a); return; }
+            if (online && i == labels.size() - 1) { OnlineBackup.askCode(a); return; }
             if (i >= files.size()) { a.startActivityForResult(pick, REQ_PICK); return; }
             File f = files.get(i);
             try (InputStream in = new FileInputStream(f)) { confirm(a, read(in), label(f.getName())); }
