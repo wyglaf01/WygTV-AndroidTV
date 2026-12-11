@@ -13,6 +13,11 @@ public class BrandTest {
             assertEquals("com.wygtv.ota", BuildConfig.APPLICATION_ID);
             assertEquals(Brand.OTA_RELEASE, Updater.RELEASE);
             assertEquals("wygota.apk", Updater.APK);
+        } else if (Brand.IPTV) {
+            assertEquals("WygIPTV", Brand.NAME);
+            assertEquals("com.wygtv.iptv", BuildConfig.APPLICATION_ID);
+            assertEquals(Brand.IPTV_RELEASE, Updater.RELEASE);
+            assertEquals("wygiptv.apk", Updater.APK);
         } else {
             assertEquals("WygTV", Brand.NAME);
             assertTrue(BuildConfig.APPLICATION_ID.startsWith("com.wygtv.tv"));

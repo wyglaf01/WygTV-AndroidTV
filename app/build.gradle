@@ -1,4 +1,5 @@
 plugins { id 'com.android.application' }
+// WygIPTV branch: the normal build is WygIPTV (com.wygtv.iptv), its own app with its own updates (wygiptv-latest).
 // WYGOTA=1 builds WygOTA instead of WygTV: the antenna-TV-only app (com.wygtv.ota), with the antenna
 // icons in src/wygota/res and the WygOTA name. It installs next to WygTV and WygTV Beta.
 def wygota = System.getenv('WYGOTA') == '1'
@@ -18,11 +19,11 @@ def localPropsFile = rootProject.file('local.properties')
 if (localPropsFile.exists()) localPropsFile.withInputStream { localProps.load(it) }
 def omdbKey = (project.findProperty('OMDB_API_KEY') ?: System.getenv('OMDB_API_KEY') ?: localProps.getProperty('OMDB_API_KEY') ?: '').toString()
 android { namespace 'com.wygtv.tv'; compileSdk(play ? 36 : 35)
-    defaultConfig { applicationId wygota ? 'com.wygtv.ota' : System.getenv('WYGTV_BETA') == '1' ? 'com.wygtv.tv.beta' : 'com.wygtv.tv'; minSdk 23; targetSdk(play ? 36 : 28); versionCode((System.getenv('WYGTV_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName "1.0.${System.getenv('WYGTV_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
+    defaultConfig { applicationId wygota ? 'com.wygtv.ota' : System.getenv('WYGTV_BETA') == '1' ? 'com.wygtv.tv.beta' : 'com.wygtv.iptv'; minSdk 23; targetSdk(play ? 36 : 28); versionCode((System.getenv('WYGTV_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName "1.0.${System.getenv('WYGTV_VERSION_CODE') ?: System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
         // Beta builds (WYGTV_BETA=1) are labelled "WygTV Beta" and use the burnt-orange icons in src/beta/res.
         // They are a separate app (com.wygtv.tv.beta), so the beta and the release can be installed side by side.
         // WygOTA has no posters or big playlists: it keeps the normal memory limit, so a 1-2 GB TV box isn't squeezed.
-        manifestPlaceholders = [appLabel: wygota ? 'WygOTA' : System.getenv('WYGTV_BETA') == '1' ? 'WygTV Beta' : 'WygTV', largeHeap: wygota ? 'false' : 'true']
+        manifestPlaceholders = [appLabel: wygota ? 'WygOTA' : System.getenv('WYGTV_BETA') == '1' ? 'WygTV Beta' : 'WygIPTV', largeHeap: wygota ? 'false' : 'true']
         buildConfigField 'boolean', 'OTA', wygota ? 'true' : 'false'
         buildConfigField 'boolean', 'STORE', store ? 'true' : 'false'
         buildConfigField 'boolean', 'PLAY', play ? 'true' : 'false'

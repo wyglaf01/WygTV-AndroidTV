@@ -1,3 +1,13 @@
+# WygIPTV (Android only)
+
+WygIPTV is a separate app made from WygTV. It installs next to WygTV (app ID `com.wygtv.iptv`), has its own name, and updates itself from its own release:
+
+**Download:** https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygiptv-latest/wygiptv.apk
+
+This branch is Android only. New WygTV features arrive by merging `app` into this branch. Backups use the same format and folder as WygTV, so a WygTV backup restores into WygIPTV.
+
+---
+
 # WygTv v2.0 — Four-option opening screen
 
 ## How WygTV started

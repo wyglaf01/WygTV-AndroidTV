@@ -10,8 +10,13 @@ final class Brand {
     static final boolean OTA = BuildConfig.OTA;
     /** True in the store builds (GALAXY_STORE=1 or GOOGLE_PLAY=1): the store installs updates, so the in-app updater is off. */
     static final boolean STORE = BuildConfig.STORE;
-    /** "WygTV" or "WygOTA", for anything the person reads. */
-    static final String NAME = OTA ? "WygOTA" : "WygTV";
+    /** True in WygIPTV (com.wygtv.iptv), the separate app built from the WygIPTV branch. */
+    static final boolean IPTV = "com.wygtv.iptv".equals(BuildConfig.APPLICATION_ID);
+    /** "WygTV", "WygIPTV" or "WygOTA", for anything the person reads. */
+    static final String NAME = OTA ? "WygOTA" : IPTV ? "WygIPTV" : "WygTV";
+    /** Where WygIPTV updates from: every CI build on its branch publishes wygiptv.apk and version.json there. */
+    static final String IPTV_RELEASE = "https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygiptv-latest/";
+    static final String IPTV_APK = "wygiptv.apk";
     /** Where WygOTA updates from: every CI build on `app` publishes wygota.apk and version.json there. */
     static final String OTA_RELEASE = "https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/";
     static final String OTA_APK = "wygota.apk";
