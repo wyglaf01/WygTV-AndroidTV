@@ -28,7 +28,7 @@ import java.util.concurrent.Executors;
 
 /**
  * The movie / series details screen: poster, backdrop, year, runtime, rating, age rating, genres, plot, director and
- * cast, with Play (or Episodes), Favorite and My List. It shows the list's own info at once, then the provider's
+ * cast, with three buttons: Play (or Episodes for a series), My List and Trailer. It shows the list's own info at once, then the provider's
  * get_vod_info / get_series_info, then TMDb's when a key is set (see {@link Tmdb}).
  */
 final class Details {
@@ -40,20 +40,30 @@ final class Details {
 
     private Details() { }
 
+    /** Low memory: forget the posters held in memory (they're still on disk). */
+    static void clearImages() { IMAGES.evictAll(); }
+
     /**
      * Opens the details of a movie ("vod") or series row. {@code category} and {@code list} are where it was picked,
      * so Back (and the player's Back) return to the same row.
      */
-    static void open(MainActivity a, String type, JSONObject item, String category, JSONArray list) {
+    static void open(MainActivity a, String type, JSONObject item, String category, JSONArray list) { open(a, type, item, category, list, null); }
+
+    /** Same, but Back goes to {@code back} (e.g. the master Search) instead of the movie/series list. */
+    static void open(MainActivity a, String type, JSONObject item, String category, JSONArray list, Runnable back) {
+        if (Parental.lockedItem(a, item, type.equals("series") ? "series" : "vod")) {
+            Parental.guard(a, item.optString("name", "This title"), () -> open(a, type, item, category, list, back));
+            return;
+        }
         boolean series = type.equals("series");
         String id = item.optString(series ? "series_id" : "stream_id");
         String name = item.optString("name", "Untitled");
         String ext = item.optString("container_extension", "mp4");
-        Runnable reopen = () -> open(a, type, item, category, list);
+        Runnable reopen = () -> open(a, type, item, category, list, back);
 
         a.detailsType = type;
         a.mode = "details";
-        a.detailsBack = () -> { a.resumeCategory = category; a.resumeStreamId = id; a.browse(type); };
+        a.detailsBack = back != null ? back : () -> { a.resumeCategory = category; a.resumeStreamId = id; a.browse(type); };
         a.shell(series ? "SERIES" : "MOVIES");
         final int generation = a.screenGeneration;
 
@@ -98,15 +108,19 @@ final class Details {
             a.zapList = list;
             a.play("vod", id, ext, name);
         });
-        TextView[] fav = new TextView[1], mine = new TextView[1];
-        fav[0] = action(a, buttons, favLabel(a, type, id), () -> {
-            a.toggleFavorite(type, id, name, ext);
-            fav[0].setText(favLabel(a, type, id));
-        });
+        TextView[] mine = new TextView[1];
         mine[0] = action(a, buttons, listLabel(a, type, id), () -> {
             boolean added = a.toggleMyList(type, item);
             mine[0].setText(listLabel(a, type, id));
             Toast.makeText(a, added ? "Added to My List" : "Removed from My List", Toast.LENGTH_SHORT).show();
+        });
+        JSONObject[] shown = {Tmdb.fromProvider(item, null)};
+        action(a, buttons, "▷  Trailer", () -> trailer(a, shown[0], name));
+        // Like the main screen's posters: where else it's streaming (needs the optional TMDb key).
+        if (!Tmdb.key(a).isEmpty()) action(a, buttons, "◎  Where to watch", () -> {
+            JSONObject m = shown[0], p = new JSONObject();
+            try { p.put("_title", m.optString("title", Tmdb.cleanTitle(name)[0])).put("_year", m.optString("year")).put("_tmdb", m.optString("tmdb_id")); } catch (org.json.JSONException ignored) { }
+            Showcase.whereToWatch(a, series, p);
         });
 
         TextView tagline = text(a, col, 17, Theme.ACCENT);
@@ -122,9 +136,8 @@ final class Details {
         TextView source = text(a, col, 13, Theme.HINT);
         source.setPadding(a.dp(8), a.dp(14), a.dp(8), a.dp(10));
 
-        JSONObject[] provider = {Tmdb.fromProvider(item, null)};
+        JSONObject[] provider = {shown[0]};
         Runnable[] render = new Runnable[1];
-        JSONObject[] shown = {provider[0]};
         render[0] = () -> {
             JSONObject m = shown[0];
             title.setText(m.optString("title", name));
@@ -176,18 +189,48 @@ final class Details {
         return android.text.TextUtils.join("   •   ", parts);
     }
 
-    private static String sourceLine(MainActivity a, JSONObject m) {
+    static String sourceLine(MainActivity a, JSONObject m) {
         boolean tmdb = "TMDb".equals(m.optString("source")), omdb = m.has("omdb");
         if (tmdb || omdb) return "Details from " + (tmdb ? "TMDb" : "") + (tmdb && omdb ? ", " : "") + (omdb ? "OMDb (IMDb ratings)" : "") + " and your provider.";
         if (!Tmdb.enabled(a)) return "Details from your provider.  Add a free TMDb or OMDb API key in Settings for posters, plots, cast and IMDb ratings.";
         return "Details from your provider.";
     }
 
-    private static String favLabel(MainActivity a, String type, String id) { return a.isFavorite(type, id) ? "★  Favorite" : "☆  Add Favorite"; }
+    /**
+     * Plays the trailer in the YouTube app (Android TV's, else the phone one), else a browser. With no trailer
+     * known (no TMDb key, nothing from the provider) it opens a YouTube search for "title year trailer".
+     */
+    static void trailer(MainActivity a, JSONObject m, String rawName) {
+        String key = m.optString("trailer");
+        String title = m.optString("title", Tmdb.cleanTitle(rawName)[0]), year = m.optString("year");
+        String query = (title + " " + year).trim() + " trailer";
+        java.util.List<android.content.Intent> tries = new ArrayList<>();
+        if (!key.isEmpty()) {
+            for (String pkg : new String[]{"com.google.android.youtube.tv", "com.google.android.youtube", null}) {
+                android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + key));
+                if (pkg != null) i.setPackage(pkg);
+                tries.add(i);
+            }
+        } else {
+            for (String pkg : new String[]{"com.google.android.youtube.tv", "com.google.android.youtube"}) {
+                android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEARCH);
+                i.setPackage(pkg);
+                i.putExtra(android.app.SearchManager.QUERY, query);
+                i.putExtra("query", query);
+                tries.add(i);
+            }
+            tries.add(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/results?search_query=" + android.net.Uri.encode(query))));
+        }
+        for (android.content.Intent i : tries) {
+            try { a.startActivity(i); return; }
+            catch (android.content.ActivityNotFoundException | SecurityException ignored) { }
+        }
+        Toast.makeText(a, "Install YouTube to watch trailers.", Toast.LENGTH_LONG).show();
+    }
 
     private static String listLabel(MainActivity a, String type, String id) { return a.inMyList(type, id) ? "✓  My List" : "＋  My List"; }
 
-    private static TextView action(MainActivity a, LinearLayout parent, String label, Runnable r) {
+    static TextView action(MainActivity a, LinearLayout parent, String label, Runnable r) {
         TextView v = a.button(label, parent, r);
         v.setTextSize(19);
         v.setGravity(Gravity.CENTER);
@@ -198,7 +241,7 @@ final class Details {
         return v;
     }
 
-    private static TextView text(MainActivity a, LinearLayout parent, int size, int color) {
+    static TextView text(MainActivity a, LinearLayout parent, int size, int color) {
         TextView t = a.label("", size);
         t.setTextColor(color);
         t.setGravity(Gravity.START);
@@ -207,7 +250,7 @@ final class Details {
         return t;
     }
 
-    private static void show(TextView t, String s) {
+    static void show(TextView t, String s) {
         t.setText(s);
         t.setVisibility(s == null || s.isEmpty() ? View.GONE : View.VISIBLE);
     }

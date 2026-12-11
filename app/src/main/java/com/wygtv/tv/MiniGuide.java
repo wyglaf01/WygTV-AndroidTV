@@ -72,7 +72,8 @@ final class MiniGuide {
         for (int i = from; i < limit; i++) {
             JSONObject item = items.optJSONObject(i);
             if (item == null) continue;
-            View row = addRow(a, list, item, ok, more);
+            View row = addRow(a, list, item, it -> { if (!LivePreview.previewOnOk(a, it)) ok.run(it); }, more);
+            OPEN.put(row, ok);
             rows.add(row);
             data.add(item);
         }
@@ -84,6 +85,12 @@ final class MiniGuide {
                 Row r = ROWS.get(row);
                 if (r != null) render(r, f);
                 if (!f) return;
+                if (touched != null && touched != row) {
+                    touched.setBackground(rowBg(a, false));
+                    Row old = ROWS.get(touched);
+                    if (old != null) render(old, false);
+                }
+                touched = null;
                 showDetails(a, data.get(at));
                 LivePreview.show(a, data.get(at));
                 for (int k = Math.max(0, at - 2); k < Math.min(rows.size(), at + AHEAD); k++) request(a, data.get(k));
@@ -91,6 +98,34 @@ final class MiniGuide {
         }
         for (int k = 0; k < Math.min(rows.size(), AHEAD); k++) request(a, data.get(k));
         startTicker();
+    }
+
+    /** The row last tapped by its channel name (touch screens have no focus highlight). */
+    private static View touched;
+    /** What OK on each row does (open full screen), for a tap on a show. */
+    private static final Map<View, ItemAction> OPEN = new WeakHashMap<>();
+
+    private static void openRow(MainActivity a, JSONObject item) {
+        for (Map.Entry<View, Row> e : ROWS.entrySet()) {
+            if (e.getValue().item == item) { ItemAction ok = OPEN.get(e.getKey()); if (ok != null) ok.run(item); return; }
+        }
+    }
+
+    /** Tap on a channel name: highlight the row and preview it straight away. */
+    private static void touchPreview(View row) {
+        Row r = ROWS.get(row);
+        if (r == null) return;
+        if (touched != null && touched != row) {
+            touched.setBackground(rowBg(r.a, false));
+            Row old = ROWS.get(touched);
+            if (old != null) render(old, false);
+        }
+        touched = row;
+        row.setBackground(rowBg(r.a, true));
+        render(r, true);
+        showDetails(r.a, r.item);
+        LivePreview.previewNow(r.a, r.item);
+        request(r.a, r.item);
     }
 
     /** The channel a guide row shows, or null for any other view. */
@@ -112,18 +147,46 @@ final class MiniGuide {
         if (header == null) return;
         header.removeAllViews();
         DateFormat tf = android.text.format.DateFormat.getTimeFormat(a);
-        TextView today = a.label("Today", 15);
+        TextView today = a.label("Today", 13);
         today.setTextColor(Theme.MUTED);
-        header.addView(today, new LinearLayout.LayoutParams(a.dp(CHANNEL_DP - 6), -1));
+        today.setSingleLine(true);
+        header.addView(today, new LinearLayout.LayoutParams(0, -1, NAME_WEIGHT));
+        // The times line up over the program blocks: same 1/3 : 2/3 split as the rows below.
+        LinearLayout times = new LinearLayout(a);
         for (long t = winStart; t < winStart + WINDOW; t += EpgGrid.SLOT) {
-            TextView v = a.label(tf.format(new Date(t)), 15);
+            TextView v = a.label(tf.format(new Date(t)), 13);
             v.setTextColor(Theme.ACCENT);
             v.setTypeface(null, Typeface.BOLD);
-            header.addView(v, new LinearLayout.LayoutParams(0, -1, 1));
+            v.setSingleLine(true);
+            v.setPadding(a.dp(4), 0, 0, 0);
+            times.addView(v, new LinearLayout.LayoutParams(0, -1, 1));
         }
+        header.addView(times, new LinearLayout.LayoutParams(0, -1, gridWeight));
     }
 
-    private static final int CHANNEL_DP = 200, ROW_DP = 48, HEADER_DP = 30;
+    private static final int ROW_DP = 48, HEADER_DP = 30;
+    /**
+     * Each row: the channel takes 1/3 of the width and the timeline 2/3 while the category menu is open; once the
+     * menu shrinks to icons (focus in the guide) the channel takes 1/5 and the timeline 4/5, like the full TV guide.
+     */
+    private static final float NAME_WEIGHT = 1f;
+    private static float gridWeight = 2f;
+
+    /** The category menu shrank to icons (wide guide) or opened again: re-split every row on screen. */
+    static void setWide(boolean wide) {
+        float g = wide ? 4f : 2f;
+        if (g == gridWeight) return;
+        gridWeight = g;
+        if (header != null && header.getChildCount() > 1) setWeight(header.getChildAt(1), g);
+        for (View row : ROWS.keySet()) if (row instanceof ViewGroup && ((ViewGroup) row).getChildCount() > 1) setWeight(((ViewGroup) row).getChildAt(1), g);
+    }
+
+    private static void setWeight(View v, float w) {
+        if (!(v.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) v.getLayoutParams();
+        lp.weight = w;
+        v.setLayoutParams(lp);
+    }
 
     /** Height in dp of the guide area showing this many channel rows. */
     static int height(int rows) { return HEADER_DP + Math.max(3, Math.min(5, rows)) * (ROW_DP + 4) + 6; }
@@ -139,14 +202,34 @@ final class MiniGuide {
         row.setTag(item.optString("stream_id"));
         row.setOnClickListener(v -> ok.run(item));
         row.setOnLongClickListener(v -> { more.run(item); return true; });
-        TextView name = a.label(starred(a, item) + title, 15);
+        // Touch: tapping the channel name previews it; tapping a show opens it full screen. Hold either for options.
+        View.OnLongClickListener hold = v -> { more.run(item); return true; };
+        // The channel's logo, its name and (small, underneath) its category.
+        boolean hiddenCh = GuideOptions.isHidden(a, item);
+        String top = starred(a, item) + title, sub = hiddenCh ? "Hidden" : categoryOf(a, item);
+        TextView name = a.label(top, 13);
         name.setMaxLines(2);
+        if (!sub.isEmpty()) {
+            android.text.SpannableString two = new android.text.SpannableString(top + "\n" + sub);
+            two.setSpan(new android.text.style.RelativeSizeSpan(.75f), top.length() + 1, two.length(), 0);
+            two.setSpan(new android.text.style.ForegroundColorSpan(Theme.MUTED), top.length() + 1, two.length(), 0);
+            two.setSpan(new android.text.style.StyleSpan(Typeface.NORMAL), top.length() + 1, two.length(), 0);
+            name.setLineSpacing(0, .9f);
+            name.setText(two);
+        }
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setTypeface(null, Typeface.BOLD);
-        ChannelIcons.attach(name, item.optString("stream_icon"), title, 28);
-        row.addView(name, new LinearLayout.LayoutParams(a.dp(CHANNEL_DP - 6), -1));
+        ChannelIcons.attach(name, item.optString("stream_icon"), title, 24);
+        if (hiddenCh) name.setAlpha(.45f);
+        name.setClickable(true);
+        name.setOnClickListener(v -> touchPreview(row));
+        name.setOnLongClickListener(hold);
+        row.addView(name, new LinearLayout.LayoutParams(0, -1, NAME_WEIGHT));
         LinearLayout cells = new LinearLayout(a);
-        row.addView(cells, new LinearLayout.LayoutParams(0, -1, 1));
+        cells.setClickable(true);
+        cells.setOnClickListener(v -> openRow(a, item));
+        cells.setOnLongClickListener(hold);
+        row.addView(cells, new LinearLayout.LayoutParams(0, -1, gridWeight));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, a.dp(ROW_DP));
         lp.setMargins(a.dp(5), a.dp(2), a.dp(5), a.dp(2));
         list.addView(row, lp);
@@ -156,7 +239,19 @@ final class MiniGuide {
         return row;
     }
 
+    /** The category this channel belongs to in its playlist, or "" when it isn't known here. */
+    private static String categoryOf(MainActivity a, JSONObject item) {
+        String pid = item.optString("playlist"), cid = item.optString("category_id");
+        if (cid.isEmpty() || !(pid.isEmpty() || pid.equals(a.library.activeId()))) return "";
+        for (int k = 0; k < a.categories.length(); k++) {
+            JSONObject c = a.categories.optJSONObject(k);
+            if (c != null && cid.equals(c.optString("category_id"))) return c.optString("category_name");
+        }
+        return "";
+    }
+
     private static String starred(MainActivity a, JSONObject item) {
+        if ("fav".equals(a.category)) return ""; // Showing Favorites: every row is one.
         String pid = item.optString("playlist");
         boolean fav = (pid.isEmpty() || pid.equals(a.library.activeId())) && a.isFavorite("live", item.optString("stream_id"));
         return fav ? "★ " : "";
@@ -186,7 +281,7 @@ final class MiniGuide {
                     if (e == null) continue;
                     long start = EpgGrid.parseTime(e.optString("start_timestamp"), e.optString("start"), tz);
                     long end = EpgGrid.parseTime(e.optString("stop_timestamp"), e.optString("end", e.optString("stop")), tz);
-                    progs.add(new EpgGrid.Program(start, end, a.epgText(e.optString("title")), ""));
+                    progs.add(new EpgGrid.Program(start, end, a.epgText(e.optString("title")), a.epgText(e.optString("description"))));
                 }
             } catch (Exception ignored) {
                 // No guide for this channel; the row says so and the channel still plays.
@@ -197,7 +292,7 @@ final class MiniGuide {
                 CACHE.put(id, new Entry(clean, System.currentTimeMillis()));
                 for (Map.Entry<View, Row> r : new ArrayList<>(ROWS.entrySet())) {
                     if (!id.equals(r.getValue().key) || !r.getKey().isAttachedToWindow()) continue;
-                    render(r.getValue(), r.getKey().hasFocus());
+                    render(r.getValue(), r.getKey().hasFocus() || r.getKey() == touched);
                     if (r.getKey().hasFocus()) showDetails(r.getValue().a, r.getValue().item);
                 }
             });
@@ -223,20 +318,33 @@ final class MiniGuide {
         for (EpgGrid.Cell c : EpgGrid.cells(e.programs, winStart, winEnd)) {
             boolean airing = c.program != null && c.contains(now);
             String t = c.program == null ? "" : (c.program.title.isEmpty() ? "Untitled" : c.program.title);
-            r.cells.addView(cell(a, t, airing, focused), cellLp(a, (int) Math.max(1, (c.end - c.start) / EpgGrid.MINUTE)));
+            TextView v = cell(a, t, airing, focused);
+            if (c.program != null) {
+                // Title on top, its times underneath (smaller), like the full TV guide.
+                DateFormat tf = android.text.format.DateFormat.getTimeFormat(a);
+                String when = tf.format(new Date(c.program.start)) + " – " + tf.format(new Date(c.program.end));
+                android.text.SpannableString two = new android.text.SpannableString(t + "\n" + when);
+                two.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, t.length(), 0);
+                two.setSpan(new android.text.style.RelativeSizeSpan(.8f), t.length() + 1, two.length(), 0);
+                v.setText(two);
+            }
+            r.cells.addView(v, cellLp(a, (int) Math.max(1, (c.end - c.start) / EpgGrid.MINUTE)));
         }
     }
 
     private static TextView cell(MainActivity a, String text, boolean airing, boolean rowFocused) {
-        TextView v = a.label(text, 14);
-        v.setSingleLine(true);
+        // The timeline is narrower now (2/3 of the right half): smaller text, and a long title wraps to two lines.
+        TextView v = a.label(text, 13);
+        v.setMaxLines(2);
+        v.setLineSpacing(0, .9f);
         v.setEllipsize(TextUtils.TruncateAt.END);
-        v.setPadding(a.dp(8), 0, a.dp(6), 0);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setPadding(a.dp(5), 0, a.dp(4), 0);
         GradientDrawable g = new GradientDrawable();
         int base = airing ? Theme.AIRING : Theme.PANEL;
-        g.setColor(Theme.alpha(rowFocused ? Theme.mix(base, Theme.FOCUS, 0.45f) : base, 0xe6));
-        g.setCornerRadius(a.dp(6));
-        g.setStroke(a.dp(1), airing ? Theme.mix(Theme.STROKE, Theme.ACCENT, 0.4f) : Theme.STROKE);
+        g.setColor(Theme.pane(Theme.alpha(rowFocused ? Theme.mix(base, Theme.FOCUS, 0.45f) : base, 0xe6)));
+        g.setCornerRadius(0);
+        g.setStroke(a.dp(1), airing ? Theme.mix(Theme.STROKE, Theme.ACCENT, 0.4f) : Theme.edge(false));
         v.setBackground(g);
         return v;
     }
@@ -249,14 +357,111 @@ final class MiniGuide {
 
     private static GradientDrawable rowBg(MainActivity a, boolean focused) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(focused ? Theme.alpha(Theme.FOCUS, 0xd0) : Theme.alpha(Theme.mix(Theme.BG, Theme.PANEL, 0.4f), 0xe0));
-        g.setCornerRadius(a.dp(8));
-        g.setStroke(a.dp(focused ? 2 : 1), focused ? Theme.STROKE_FOCUS : Theme.mix(Theme.STROKE, Theme.BG, 0.3f));
+        g.setColor(Theme.pane(focused ? Theme.alpha(Theme.FOCUS, 0xd0) : Theme.alpha(Theme.mix(Theme.BG, Theme.PANEL, 0.4f), 0xe0)));
+        g.setCornerRadius(0);
+        g.setStroke(a.dp(focused ? 2 : 1), focused ? Theme.STROKE_FOCUS : Theme.edge(false));
         return g;
     }
 
-    /** "Now" and "Next" for the focused channel in the status line under the guide. */
+    /** The program info beside the preview, laid out like the full TV guide's: channel, source, title, time, description, next. */
+    private static TextView infoChannel, infoSource, infoNow, infoTime, infoLeft, infoDesc, infoNext;
+    private static android.widget.ProgressBar infoProgress;
+
+    private static TextView text(MainActivity a, int size, int color, boolean bold) {
+        TextView v = a.label("", size);
+        v.setTextColor(color);
+        if (bold) v.setTypeface(null, Typeface.BOLD);
+        return v;
+    }
+
+    static View buildInfo(MainActivity a) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(a.dp(16), a.dp(10), a.dp(16), a.dp(10));
+        box.setBackground(a.bg(a.PANEL));
+        infoChannel = text(a, 12, Theme.MUTED, false);
+        infoChannel.setLetterSpacing(.12f);
+        infoChannel.setSingleLine(true);
+        infoChannel.setEllipsize(TextUtils.TruncateAt.END);
+        box.addView(infoChannel);
+        infoSource = text(a, 12, Theme.ACCENT, false);
+        infoSource.setSingleLine(true);
+        infoSource.setEllipsize(TextUtils.TruncateAt.END);
+        box.addView(infoSource);
+        infoNow = text(a, 20, Theme.TEXT, true);
+        infoNow.setMaxLines(2);
+        infoNow.setEllipsize(TextUtils.TruncateAt.END);
+        box.addView(infoNow);
+        LinearLayout timeRow = new LinearLayout(a);
+        timeRow.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(timeRow, new LinearLayout.LayoutParams(-1, a.dp(24)));
+        infoTime = text(a, 13, Theme.ACCENT, false);
+        infoTime.setSingleLine(true);
+        timeRow.addView(infoTime);
+        infoProgress = new android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
+        infoProgress.setMax(100);
+        infoProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(Theme.COPPER));
+        infoProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Theme.alpha(Theme.TEXT, 0x40)));
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, a.dp(6), 1);
+        pp.setMargins(a.dp(10), 0, a.dp(10), 0);
+        timeRow.addView(infoProgress, pp);
+        infoLeft = text(a, 13, Theme.MUTED, false);
+        infoLeft.setSingleLine(true);
+        timeRow.addView(infoLeft);
+        infoDesc = text(a, 13, Theme.TEXT, false);
+        infoDesc.setGravity(Gravity.TOP);
+        infoDesc.setEllipsize(TextUtils.TruncateAt.END);
+        infoDesc.setLineSpacing(0, 1.1f);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, 0, 1);
+        dl.topMargin = a.dp(6);
+        box.addView(infoDesc, dl);
+        infoNext = text(a, 12, Theme.MUTED, false);
+        infoNext.setSingleLine(true);
+        infoNext.setEllipsize(TextUtils.TruncateAt.END);
+        box.addView(infoNext);
+        // Show only as many description lines as fit.
+        infoDesc.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int lh = infoDesc.getLineHeight();
+            int fit = lh <= 0 ? 1 : Math.max(1, (b - t) / lh);
+            if (infoDesc.getMaxLines() != fit) v.post(() -> infoDesc.setMaxLines(fit));
+        });
+        return box;
+    }
+
+    private static void showInfo(MainActivity a, JSONObject item, EpgGrid.Program cur, EpgGrid.Program next, long now, DateFormat tf, boolean loading) {
+        if (infoChannel == null || !infoChannel.isAttachedToWindow()) return;
+        String name = item.optString("name", "Untitled");
+        infoChannel.setText(name.toUpperCase(java.util.Locale.getDefault()));
+        ChannelIcons.attach(infoChannel, item.optString("stream_icon"), name, 22);
+        String pid = item.optString("playlist");
+        String source = Library.sourceLabel(a.library.find(pid.isEmpty() ? a.library.activeId() : pid));
+        infoSource.setText(source.isEmpty() ? "" : "Source  " + source);
+        infoSource.setVisibility(source.isEmpty() ? View.GONE : View.VISIBLE);
+        if (cur == null) {
+            infoNow.setText(name);
+            infoTime.setText(loading ? "Loading guide…" : "No guide information");
+            infoProgress.setVisibility(View.GONE);
+            infoLeft.setText("");
+            infoDesc.setText("");
+        } else {
+            infoNow.setText(cur.title.isEmpty() ? "Untitled" : cur.title);
+            infoTime.setText(tf.format(new Date(cur.start)) + " – " + tf.format(new Date(cur.end)));
+            infoProgress.setVisibility(View.VISIBLE);
+            infoProgress.setProgress(EpgGrid.progressPercent(cur, now));
+            infoLeft.setText(EpgGrid.minutesLeft(cur, now) + " min left");
+            infoDesc.setText(cur.description);
+        }
+        infoNext.setText(next == null ? "" : "Next at " + tf.format(new Date(next.start)) + " · " + (next.title.isEmpty() ? "Untitled" : next.title));
+    }
+
+    /** "Now" and "Next" for the focused channel, beside the preview and in the status line under the guide. */
     private static void showDetails(MainActivity a, JSONObject item) {
+        DateFormat tf0 = android.text.format.DateFormat.getTimeFormat(a);
+        Entry e0 = CACHE.get(key(a, item));
+        long now0 = System.currentTimeMillis();
+        EpgGrid.Program cur0 = e0 == null ? null : EpgGrid.at(e0.programs, now0), next0 = null;
+        if (e0 != null) for (EpgGrid.Program p : e0.programs) if (p.start >= (cur0 == null ? now0 : cur0.end)) { next0 = p; break; }
+        showInfo(a, item, cur0, next0, now0, tf0, e0 == null);
         if (a.status == null) return;
         String name = item.optString("name", "Untitled");
         Entry e = CACHE.get(key(a, item));
@@ -287,7 +492,7 @@ final class MiniGuide {
                     if (!r.getKey().isAttachedToWindow()) continue;
                     if (!any && moved && header != null && header.isAttachedToWindow()) drawHeader(r.getValue().a);
                     any = true;
-                    render(r.getValue(), r.getKey().hasFocus());
+                    render(r.getValue(), r.getKey().hasFocus() || r.getKey() == touched);
                     Entry e = CACHE.get(r.getValue().key);
                     if (e != null && runOut(e, System.currentTimeMillis()) && r.getKey().hasFocus()) request(r.getValue().a, r.getValue().item);
                 }

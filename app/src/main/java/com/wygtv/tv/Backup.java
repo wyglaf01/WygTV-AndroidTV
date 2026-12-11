@@ -34,11 +34,15 @@ import java.util.Set;
  * Settings → Back up / Restore. A backup is one JSON file, "WygTV-backup-YYYY-MM-DD_HH-MM.json", holding every
  * saved preference: playlists, favorites (every playlist), your own Live TV categories, My List, hidden items,
  * Recently watched and all settings (theme, app mode, start-up, guide choice). It is written to Download/WygTV
- * (so it can be copied off the TV) and also kept inside the app.
+ * (so it can be copied off the TV) and kept inside the app.
  */
 final class Backup {
     static final int REQ_BACKUP = 41, REQ_RESTORE = 42, REQ_PICK = 43;
     private static final String PREFIX = "WygTV-backup-";
+    /** Settings of the network drive option, which was removed: old backups may still carry them, they are skipped. */
+    static final String OLD_NETDRIVE = "netdrive_";
+    /** This TV's online backup code and name (OnlineBackup): never copied into a backup, kept when one is restored. */
+    static final String ONLINE = "online_";
 
     private Backup() { }
 
@@ -54,12 +58,18 @@ final class Backup {
         File shared = new File(sharedDir(), name);
         boolean outside = false;
         if (canUseShared(a)) { File dir = sharedDir(); dir.mkdirs(); outside = dir.isDirectory() && write(shared, bytes); }
-        if (!inApp && !outside) { Menus.alert(a, "Couldn't save the backup."); return; }
         String what;
         try { what = summary(new JSONObject(text).getJSONObject("prefs")); } catch (Exception e) { what = "Everything"; }
+        final String local = outside ? "File: " + shared.getAbsolutePath() : inApp ? "Saved inside the app as " + name + " (storage permission was not given, so it isn't in Downloads)." : "";
+        final String summary = what;
+        final boolean savedHere = inApp || outside;
+        if (!savedHere) { Menus.alert(a, "Couldn't save the backup."); return; }
+        saved(a, summary, local);
+    }
+
+    private static void saved(MainActivity a, String what, String local) {
         new Dialogs.Builder(a).setTitle("Backup saved")
-                .setMessage(what + ".\n\n"
-                        + (outside ? "File: " + shared.getAbsolutePath() : "Saved inside the app as " + name + " (storage permission was not given, so it isn't in Downloads).")
+                .setMessage(what + ".\n\n" + local
                         + "\n\nThe file contains your playlist logins, so keep it private.")
                 .setPositiveButton("OK", null).show();
     }
@@ -68,6 +78,7 @@ final class Backup {
     static JSONObject export(SharedPreferences prefs) throws Exception {
         JSONObject values = new JSONObject();
         for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
+            if (e.getKey().startsWith(OLD_NETDRIVE) || e.getKey().startsWith(ONLINE)) continue;
             Object v = e.getValue();
             JSONObject item = new JSONObject();
             if (v instanceof String) item.put("t", "s").put("v", v);
@@ -83,27 +94,125 @@ final class Backup {
                 .put("created", new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(new Date())).put("prefs", values);
     }
 
+    // ------------------------------------------------------------------ Local backups menu
+
+    /** Settings → Manage app → Local backups row: how many backup files this device holds. */
+    static String localStatus(MainActivity a) {
+        int n = files(a).size();
+        return (n == 0 ? "None saved yet" : n == 1 ? "1 saved on this device" : n + " saved on this device")
+                + "  •  back up playlists, restore a local backup or delete old ones";
+    }
+
+    /** The Local backups list: back up now, restore, delete. {@code after} redraws Settings. */
+    static void localMenu(MainActivity a, Runnable after) {
+        String[] items = {"Back up playlists", "Restore a local backup", "Delete local backups"};
+        new Dialogs.Builder(a).setTitle("Local backups")
+                .setItems(items, (d, w) -> {
+                    if (w == 0) { backup(a); after.run(); }
+                    else if (w == 1) restoreLocal(a);
+                    else delete(a, after);
+                })
+                .setNegativeButton("Close", null).show();
+    }
+
+    /** Tick the backups to delete, then confirm. Removes both copies (Downloads and in-app) of each ticked backup. */
+    static void delete(MainActivity a, Runnable after) {
+        List<File> files = files(a);
+        if (files.isEmpty()) { Menus.alert(a, "There are no local backups on this device."); return; }
+        String[] labels = new String[files.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = label(files.get(i).getName()) + where(files.get(i));
+        boolean[] ticked = new boolean[labels.length];
+        AlertDialog dialog = new Dialogs.Builder(a).setTitle("Delete which local backups?")
+                .setMultiChoiceItems(labels, ticked, (d, which, on) -> ticked[which] = on)
+                .setPositiveButton("Delete", (d, w) -> {
+                    List<String> names = new ArrayList<>();
+                    for (int i = 0; i < ticked.length; i++) if (ticked[i]) names.add(files.get(i).getName());
+                    if (names.isEmpty()) { Toast.makeText(a, "Nothing ticked, nothing deleted", Toast.LENGTH_SHORT).show(); return; }
+                    confirmDelete(a, names, after);
+                })
+                .setNeutralButton("Tick all", null)
+                .setNegativeButton("Cancel", null).show();
+        // Tick all / Untick all without closing the pop-up.
+        android.widget.Button all = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        if (all != null) all.setOnClickListener(v -> {
+            boolean on = false;
+            for (boolean t : ticked) if (!t) { on = true; break; }
+            for (int i = 0; i < ticked.length; i++) { ticked[i] = on; dialog.getListView().setItemChecked(i, on); }
+            all.setText(on ? "Untick all" : "Tick all");
+        });
+    }
+
+    private static void confirmDelete(MainActivity a, List<String> names, Runnable after) {
+        String what = names.size() == 1 ? "the backup from " + label(names.get(0)) : names.size() + " backups";
+        new Dialogs.Builder(a).setTitle("Delete " + (names.size() == 1 ? "this backup" : names.size() + " backups") + "?")
+                .setMessage("This deletes " + what + " from this device. It can't be undone. Online backups are not touched.")
+                .setPositiveButton("Delete", (d, w) -> {
+                    int gone = 0, stuck = 0;
+                    for (String name : names) {
+                        boolean any = false, failed = false;
+                        for (File dir : new File[]{sharedDir(), privateDir(a)}) {
+                            File f = new File(dir, name);
+                            if (!f.exists()) continue;
+                            if (f.delete()) any = true; else failed = true;
+                        }
+                        if (failed) stuck++; else if (any) gone++;
+                    }
+                    after.run();
+                    if (stuck > 0) Menus.alert(a, (gone > 0 ? count(gone, "backup", "backups") + " deleted. " : "")
+                            + count(stuck, "backup", "backups") + " in Download/WygTV couldn't be deleted (made by an older install). Delete "
+                            + (stuck == 1 ? "it" : "them") + " with a file manager.");
+                    else Toast.makeText(a, count(gone, "backup", "backups") + " deleted", Toast.LENGTH_LONG).show();
+                })
+                .setNegativeButton("Cancel", null).show();
+    }
+
     // ------------------------------------------------------------------ restore
 
-    static void restore(MainActivity a) {
+    /** Where the restore list was opened from: the first screen also offers an online code, Local backups doesn't. */
+    private static boolean withOnline = true;
+
+    /** Restore list with every local backup, plus "Restore an online backup with a code" (first screen). */
+    static void restore(MainActivity a) { withOnline = true; restoreAgain(a); }
+
+    /** Settings → Manage app → Local backups → Restore a local backup: backup files only. */
+    static void restoreLocal(MainActivity a) { withOnline = false; restoreAgain(a); }
+
+    /** Also used after the storage permission answer, keeping the list the person opened. */
+    static void restoreAgain(MainActivity a) {
         if (needsPermission(a)) { a.requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_RESTORE); return; }
+        restoreList(a, files(a), withOnline);
+    }
+
+    /** Every backup file on this device (Download/WygTV and the in-app copy), newest first, one entry per name. */
+    private static List<File> files(MainActivity a) {
         List<File> files = new ArrayList<>();
         Set<String> names = new HashSet<>();
         for (File dir : new File[]{sharedDir(), privateDir(a)}) {
             File[] list = dir.listFiles();
             if (list == null) continue;
-            for (File f : list) if (f.getName().startsWith(PREFIX) && f.getName().endsWith(".json") && names.add(f.getName())) files.add(f);
+            for (File f : list) if (isBackup(f) && names.add(f.getName())) files.add(f);
         }
         java.util.Collections.sort(files, (x, y) -> y.getName().compareTo(x.getName()));
+        return files;
+    }
+
+    private static boolean isBackup(File f) { return f.isFile() && f.getName().startsWith(PREFIX) && f.getName().endsWith(".json"); }
+
+    private static String where(File f) { return f.getParentFile() != null && f.getParentFile().equals(sharedDir()) ? "   (Downloads)" : ""; }
+
+    private static void restoreList(MainActivity a, List<File> files, boolean online) {
         List<String> labels = new ArrayList<>();
-        for (File f : files) labels.add(label(f.getName()) + (f.getParentFile() != null && f.getParentFile().equals(sharedDir()) ? "   (Downloads)" : ""));
+        for (File f : files) labels.add(label(f.getName()) + where(f));
         Intent pick = pickIntent();
         boolean canPick = pick.resolveActivity(a.getPackageManager()) != null;
         if (canPick) labels.add("Choose a file from another folder…");
-        if (labels.isEmpty()) { Menus.alert(a, "No backups found. Put a " + PREFIX + "….json file in Download/WygTV, or make one with Back up."); return; }
-        new Dialogs.Builder(a).setTitle("Restore which backup?").setItems(labels.toArray(new String[0]), (d, w) -> {
-            if (w >= files.size()) { a.startActivityForResult(pick, REQ_PICK); return; }
-            File f = files.get(w);
+        if (online) labels.add("☁  Restore an online backup with a code…");
+        if (labels.isEmpty()) { Menus.alert(a, "There are no local backups on this TV yet. Use Back up playlists to make one."); return; }
+        new Dialogs.Builder(a).setTitle(online ? "Restore which backup?" : "Restore which local backup?").setItems(labels.toArray(new String[0]), (d, w) -> {
+            int i = w;
+            if (online && i == labels.size() - 1) { OnlineBackup.askCode(a); return; }
+            if (i >= files.size()) { a.startActivityForResult(pick, REQ_PICK); return; }
+            File f = files.get(i);
             try (InputStream in = new FileInputStream(f)) { confirm(a, read(in), label(f.getName())); }
             catch (Exception e) { Menus.alert(a, "Couldn't read that backup."); }
         }).setNegativeButton("Cancel", null).show();
@@ -118,12 +227,18 @@ final class Backup {
     private static void confirm(MainActivity a, String text, String label) {
         JSONObject backup;
         try { backup = new JSONObject(text); } catch (Exception e) { Menus.alert(a, "That file isn't a WygTV backup."); return; }
+        confirm(a, backup, label, null);
+    }
+
+    /** Asks, then restores {@code backup} (an {@link #export} object); {@code before} runs just before the reload. */
+    static void confirm(MainActivity a, JSONObject backup, String label, Runnable before) {
         JSONObject values = backup.optJSONObject("prefs");
-        if (!"WygTV".equals(backup.optString("app")) || values == null) { Menus.alert(a, "That file isn't a WygTV backup."); return; }
+        if (!"WygTV".equals(backup.optString("app")) || values == null) { Menus.alert(a, "That isn't a WygTV backup."); return; }
         new Dialogs.Builder(a).setTitle("Restore " + label + "?")
                 .setMessage("This replaces what is on this TV with the backup: " + summary(values) + ".")
                 .setPositiveButton("Restore", (d, w) -> {
                     try { apply(a.prefs, values); } catch (Exception e) { Menus.alert(a, "Restore failed. Nothing was changed."); return; }
+                    if (before != null) before.run();
                     a.afterRestore();
                     Toast.makeText(a, "Backup restored", Toast.LENGTH_LONG).show();
                 }).setNegativeButton("Cancel", null).show();
@@ -131,9 +246,13 @@ final class Backup {
 
     /** Replaces every preference with the backup's (validated first, so a bad file changes nothing). */
     static void apply(SharedPreferences prefs, JSONObject values) throws Exception {
+        Map<String, ?> keep = new java.util.HashMap<>(prefs.getAll());
         SharedPreferences.Editor e = prefs.edit().clear();
+        for (Map.Entry<String, ?> k : keep.entrySet()) if (k.getKey().startsWith(ONLINE) && k.getValue() instanceof String) e.putString(k.getKey(), (String) k.getValue());
         for (Iterator<String> it = values.keys(); it.hasNext(); ) {
             String k = it.next();
+            // Backups made while the (removed) network drive option was set carry its address and sign-in: leave them out.
+            if (k.startsWith(OLD_NETDRIVE) || k.startsWith(ONLINE)) continue;
             JSONObject item = values.getJSONObject(k);
             switch (item.getString("t")) {
                 case "s": e.putString(k, item.getString("v")); break;
@@ -152,6 +271,13 @@ final class Backup {
             }
         }
         e.commit();
+    }
+
+    /** Forgets the address and sign-in the removed network drive option saved on this device (run at start-up). */
+    static void forgetNetworkDrive(SharedPreferences prefs) {
+        SharedPreferences.Editor e = null;
+        for (String k : prefs.getAll().keySet()) if (k.startsWith(OLD_NETDRIVE)) { if (e == null) e = prefs.edit(); e.remove(k); }
+        if (e != null) e.apply();
     }
 
     // ------------------------------------------------------------------ helpers
@@ -204,15 +330,21 @@ final class Backup {
     }
 
     private static boolean needsPermission(MainActivity a) {
-        return Build.VERSION.SDK_INT >= 23 && a.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        return !scopedStorage(a) && Build.VERSION.SDK_INT >= 23 && a.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
                 && !a.prefs.getBoolean("storage_permission_asked", false) && markAsked(a);
     }
 
     /** Ask once; after that, carry on with the in-app copy if storage stays off. */
     private static boolean markAsked(MainActivity a) { a.prefs.edit().putBoolean("storage_permission_asked", true).apply(); return true; }
 
+    /** Android 11+ with a target SDK of 30+ (the Google Play build): no storage permission exists any more,
+     *  and the app may write its own files in Download without one. */
+    static boolean scopedStorage(android.content.Context a) {
+        return Build.VERSION.SDK_INT >= 30 && a.getApplicationInfo().targetSdkVersion >= 30;
+    }
+
     private static boolean canUseShared(MainActivity a) {
-        return Build.VERSION.SDK_INT < 23 || a.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+        return scopedStorage(a) || Build.VERSION.SDK_INT < 23 || a.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
     }
 
     @SuppressWarnings("deprecation")

@@ -21,14 +21,20 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * In-app updates. Every CI build on `app` publishes wygtv.apk plus version.json to the
- * "latest" GitHub release. WygIPTV compares that versionCode with its own and, when newer,
+ * In-app updates. Each promoted release (Release WygTV workflow) publishes wygtv.apk plus version.json to the
+ * "latest" GitHub release. WygTV compares that versionCode with its own and, when newer,
  * downloads the APK and hands it to the system installer, which installs it over the old one
  * (playlists, favourites and settings are kept).
  */
 final class Updater {
-    static final String RELEASE = "https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygiptv-latest/";
+    /** The beta is its own app (com.wygtv.tv.beta) and updates from the beta; the release updates from the latest release. */
+    static final boolean BETA = BuildConfig.APPLICATION_ID.endsWith(".beta");
+    static final String RELEASE = Brand.OTA ? Brand.OTA_RELEASE : BETA ? "https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygtv-beta/"
+            : "https://github.com/wyglaf01/WygTV-AndroidTV/releases/latest/download/";
+    static final String APK = Brand.OTA ? Brand.OTA_APK : BETA ? "wygtv-beta.apk" : "wygtv.apk";
     static final String PREF_AUTO = "update_check_startup";
+    /** versionCode WygTV had when it started installing an update; read again on the next start. */
+    static final String PREF_FROM = "update_from";
 
     private Updater() { }
 
@@ -42,25 +48,39 @@ final class Updater {
         try { return a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
     }
 
+    /** Called once at start-up, before the update check: says "Updated to …" after an in-app update and tidies up. */
+    static void afterUpdate(MainActivity a) {
+        if (Brand.STORE) return;
+        int from = a.prefs.getInt(PREF_FROM, -1);
+        if (from < 0) return;
+        int now = installedCode(a);
+        if (now <= from) return; // the install was cancelled or failed; the download is kept for next time
+        a.prefs.edit().remove(PREF_FROM).remove("update_downloaded").apply();
+        try { ApkProvider.file(a).delete(); } catch (Exception ignored) { }
+        Toast.makeText(a, Brand.NAME + " updated to " + installedName(a) + ". Welcome back!", Toast.LENGTH_LONG).show();
+    }
+
     /** Called once at start-up: quietly offers an update when there is one. */
     static void checkAtStartup(MainActivity a) {
+        if (Brand.STORE) return;
         if (a.prefs.getBoolean(PREF_AUTO, true)) check(a, false);
     }
 
-    /** Looks for a newer WygIPTV. When {@code manual}, also says so when it is already up to date or the check fails. */
+    /** Looks for a newer WygTV. When {@code manual}, also says so when it is already up to date or the check fails. */
     static void check(MainActivity a, boolean manual) {
-        if (manual) Toast.makeText(a, "Checking for a WygIPTV update…", Toast.LENGTH_SHORT).show();
+        if (Brand.STORE) return;
+        if (manual) Toast.makeText(a, "Checking for a " + Brand.NAME + " update…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             JSONObject info = null;
             try { info = new JSONObject(new String(fetch(RELEASE + "version.json"), "UTF-8")); } catch (Exception ignored) { }
             final JSONObject latest = info;
             a.runOnUiThread(() -> {
                 if (a.isFinishing()) return;
-                if (latest == null) { if (manual) Menus.alert(a, "Couldn't reach the WygIPTV update page. Check the internet connection and try again."); return; }
+                if (latest == null) { if (manual) Menus.alert(a, "Couldn't reach the " + Brand.NAME + " update page. Check the internet connection and try again."); return; }
                 int code = latest.optInt("versionCode", -1), mine = installedCode(a);
                 String name = latest.optString("versionName", String.valueOf(code));
-                if (!isNewer(code, mine)) { if (manual) Toast.makeText(a, "WygIPTV " + installedName(a) + " is the latest version.", Toast.LENGTH_LONG).show(); return; }
-                new Dialogs.Builder(a).setTitle("WygIPTV update available")
+                if (!isNewer(code, mine)) { if (manual) Toast.makeText(a, Brand.NAME + " " + installedName(a) + " is the latest version.", Toast.LENGTH_LONG).show(); return; }
+                new Dialogs.Builder(a).setTitle(Brand.NAME + " update available")
                         .setMessage("Version " + name + " is ready (you have " + installedName(a) + ").\n\nIt installs over this one, and your playlists, favourites and settings are kept.")
                         .setPositiveButton("Update now", (d, w) -> download(a, name, code))
                         .setNegativeButton("Later", null).show();
@@ -72,13 +92,13 @@ final class Updater {
         // Already downloaded (e.g. the person went to allow installs first): go straight to installing.
         if (ApkProvider.file(a).exists() && a.prefs.getInt("update_downloaded", -1) == code) { install(a); return; }
         a.prefs.edit().remove("update_downloaded").apply();
-        AlertDialog progress = new Dialogs.Builder(a).setTitle("Downloading WygIPTV " + name).setMessage("Starting…").setCancelable(false).show();
+        AlertDialog progress = new Dialogs.Builder(a).setTitle("Downloading " + Brand.NAME + " " + name).setMessage("Starting…").setCancelable(false).show();
         new Thread(() -> {
             File apk = ApkProvider.file(a);
             String error = null;
             try {
                 apk.getParentFile().mkdirs();
-                HttpURLConnection c = open(RELEASE + "wygiptv.apk");
+                HttpURLConnection c = open(RELEASE + APK);
                 int total = c.getContentLength();
                 try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
                     byte[] buf = new byte[64 * 1024];
@@ -106,18 +126,30 @@ final class Updater {
         }).start();
     }
 
-    /** True while WygIPTV waits for the person to allow "install unknown apps"; the install carries on when they come back. */
+    /** True while WygTV waits for the person to allow "install unknown apps"; the install carries on when they come back. */
     private static boolean waitingForPermission;
 
     static boolean canInstall(MainActivity a) {
         return Build.VERSION.SDK_INT < 26 || a.getPackageManager().canRequestPackageInstalls();
     }
 
-    /** Installs the downloaded APK, first sending the person to "install unknown apps" when WygIPTV isn't allowed yet. */
+    /** Installs the downloaded APK, first sending the person to "install unknown apps" when WygTV isn't allowed yet. */
     static void install(MainActivity a) {
         if (!canInstall(a)) { askPermission(a); return; }
         waitingForPermission = false;
-        Toast.makeText(a, "Installing the WygIPTV update…", Toast.LENGTH_SHORT).show();
+        // Android always closes an app while it installs a new version of it, so say so first
+        // instead of WygTV just vanishing from the screen.
+        new Dialogs.Builder(a).setTitle(Brand.NAME + " will close to update")
+                .setMessage("Android closes " + Brand.NAME + " while the new version installs. That's normal, nothing has crashed.\n\n"
+                        + "After you choose Install on the next screen, " + Brand.NAME + " reopens by itself when it's done. "
+                        + "If it doesn't, open " + Brand.NAME + " again from the Home screen. Your playlists, favourites and settings are kept.")
+                .setPositiveButton("Install now", (d, w) -> startInstall(a))
+                .setNegativeButton("Later", null).show();
+    }
+
+    private static void startInstall(MainActivity a) {
+        a.prefs.edit().putInt(PREF_FROM, installedCode(a)).commit();
+        Toast.makeText(a, "Installing the " + Brand.NAME + " update…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             String error = null;
             try { installWithSession(a); } catch (Exception e) { error = e.getMessage(); }
@@ -129,11 +161,12 @@ final class Updater {
 
     /** Called from MainActivity.onStart: carries on with the install after the permission screen. */
     static void onReturn(MainActivity a) {
+        if (Brand.STORE) return;
         if (!waitingForPermission || !ApkProvider.file(a).exists()) return;
         if (canInstall(a)) { install(a); return; }
         waitingForPermission = false;
-        new Dialogs.Builder(a).setTitle("WygIPTV still can't install updates")
-                .setMessage("The update is downloaded. Allow WygIPTV to install apps, then press Back and it installs straight away.")
+        new Dialogs.Builder(a).setTitle(Brand.NAME + " still can't install updates")
+                .setMessage("The update is downloaded. Allow " + Brand.NAME + " to install apps, then press Back and it installs straight away.")
                 .setPositiveButton("Open setting", (d, w) -> askPermission(a))
                 .setNegativeButton("Cancel", null).show();
     }
@@ -142,14 +175,14 @@ final class Updater {
         waitingForPermission = true;
         try {
             a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName())));
-            Toast.makeText(a, "Turn on \"Allow from this source\" for WygIPTV, then press Back. The update installs right away.", Toast.LENGTH_LONG).show();
+            Toast.makeText(a, "Turn on \"Allow from this source\" for " + Brand.NAME + ", then press Back. The update installs right away.", Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             waitingForPermission = false;
-            Menus.alert(a, "Allow WygIPTV to install apps: Settings > Apps > Special app access > Install unknown apps (on Fire TV: Settings > My Fire TV > Developer options > Install unknown apps). Then choose Update again; the download is kept.");
+            Menus.alert(a, "Allow " + Brand.NAME + " to install apps: Settings > Apps > Special app access > Install unknown apps (on Fire TV: Settings > My Fire TV > Developer options > Install unknown apps). Then choose Update again; the download is kept.");
         }
     }
 
-    /** PackageInstaller session: the system shows its own "Install" confirmation, then replaces WygIPTV. */
+    /** PackageInstaller session: the system shows its own "Install" confirmation, then replaces WygTV. */
     private static void installWithSession(MainActivity a) throws Exception {
         PackageInstaller pi = a.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -186,7 +219,7 @@ final class Updater {
         switch (status) {
             case PackageInstaller.STATUS_FAILURE_CONFLICT:
             case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE:
-                return "This update can't install over the WygIPTV you have, because it was signed differently. Back up in Settings, uninstall WygIPTV once, install it again from the Downloader code, then restore.";
+                return "This update can't install over the " + Brand.NAME + " you have, because it was signed differently. Back up in Settings, uninstall " + Brand.NAME + " once, install it again from the Downloader code, then restore.";
             case PackageInstaller.STATUS_FAILURE_STORAGE:
                 return "There isn't enough space on this TV for the update.";
             case PackageInstaller.STATUS_FAILURE_ABORTED:
@@ -201,12 +234,12 @@ final class Updater {
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
         c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "WygIPTV");
+        c.setRequestProperty("User-Agent", Brand.NAME);
         if (c.getResponseCode() != 200) { c.disconnect(); throw new Exception("HTTP " + c.getResponseCode()); }
         return c;
     }
 
-    private static byte[] fetch(String url) throws Exception {
+    static byte[] fetch(String url) throws Exception {
         HttpURLConnection c = open(url + "?t=" + System.currentTimeMillis());
         try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();

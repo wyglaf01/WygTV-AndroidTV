@@ -12,6 +12,12 @@ public class RecoveryTest {
         assertEquals(8000, Recovery.delayMs(3));
         assertEquals(8000, Recovery.delayMs(7));
     }
+    @Test public void liveKeepsTryingEveryThirtySeconds() {
+        assertEquals(1000, Recovery.liveDelayMs(0));
+        assertEquals(8000, Recovery.liveDelayMs(Recovery.MAX_TRIES - 1));
+        assertEquals(30_000, Recovery.liveDelayMs(Recovery.MAX_TRIES));
+        assertEquals(30_000, Recovery.liveDelayMs(500));
+    }
     @Test public void retriesNetworkAndBehindLive() {
         assertTrue(Recovery.retryable(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, false));
         assertTrue(Recovery.retryable(PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW, false));
@@ -34,5 +40,12 @@ public class RecoveryTest {
         assertTrue(b[0] >= 20_000 && b[1] > b[0] && b[3] >= b[2]);
         assertEquals(Players.BUFFER_KEYS.length, Players.BUFFER_LABELS.length);
         assertEquals(Players.DECODER_KEYS.length, Players.DECODER_LABELS.length);
+    }
+    @Test public void ffmpegFallbackErrors() {
+        assertTrue(Players.decoderError(androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED));
+        assertTrue(Players.decoderError(androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED));
+        assertTrue(Players.decoderError(androidx.media3.common.PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED));
+        assertFalse(Players.decoderError(androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED));
+        assertFalse(Players.decoderError(androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW));
     }
 }

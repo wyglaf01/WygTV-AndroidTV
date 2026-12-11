@@ -23,7 +23,6 @@ import org.json.JSONObject;
  * screen changes, a channel opens full screen or the app goes to the background.
  */
 final class LivePreview {
-    private static final int DELAY_MS = 700;
     private static final Handler UI = new Handler(Looper.getMainLooper());
 
     private static PlayerView view;
@@ -38,10 +37,22 @@ final class LivePreview {
     /** Builds the preview window into the given column (top half) and returns it. */
     static View build(MainActivity a) {
         release();
-        FrameLayout frame = new FrameLayout(a);
+        // The preview is always a standard 16:9 TV picture, so the video fills it with no black bars. It takes the
+        // full height of the top area and sits on the right; the program info fills the space to its left.
+        FrameLayout frame = new FrameLayout(a) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int padH = getPaddingLeft() + getPaddingRight(), padV = getPaddingTop() + getPaddingBottom();
+                // At most 60% of the width, so the program info always has room on the left (the menu may be open).
+                int h = MeasureSpec.getSize(heightSpec), maxW = MeasureSpec.getSize(widthSpec) * 60 / 100;
+                int w = (h - padV) * 16 / 9 + padH;
+                if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED && w > maxW) { w = maxW; h = (w - padH) * 9 / 16 + padV; }
+                super.onMeasure(MeasureSpec.makeMeasureSpec(Math.max(0, w), MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(Math.max(0, h), MeasureSpec.EXACTLY));
+            }
+        };
         GradientDrawable border = new GradientDrawable();
         border.setColor(0xff000000);
-        border.setCornerRadius(a.dp(10));
+        border.setCornerRadius(0);
         border.setStroke(a.dp(3), Theme.STROKE_FOCUS);
         frame.setBackground(border);
         frame.setPadding(a.dp(3), a.dp(3), a.dp(3), a.dp(3));
@@ -55,29 +66,63 @@ final class LivePreview {
             @Override public void onViewAttachedToWindow(View v) { }
             @Override public void onViewDetachedFromWindow(View v) { if (view == mine) release(); }
         });
-        label = a.label("Highlight a channel to preview it", 14);
+        label = a.label(frame.isInTouchMode() ? "Tap a channel name to preview it" : "Highlight a channel to preview it", 14);
         label.setTextColor(Theme.MUTED);
         label.setGravity(Gravity.CENTER);
         frame.addView(label, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1);
-        lp.setMargins(a.dp(5), a.dp(5), a.dp(5), a.dp(8));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -1);
+        lp.gravity = Gravity.TOP;
+        lp.setMargins(a.dp(12), a.dp(5), a.dp(5), a.dp(8));
         frame.setLayoutParams(lp);
         return frame;
     }
 
-    /** The guide's focused channel changed: preview it shortly. */
+    /** The guide's focused channel changed: preview it after the delay chosen in Settings (not at all for OK only). */
     static void show(MainActivity a, JSONObject item) {
         if (view == null || !view.isAttachedToWindow()) return;
         wanted = item;
         if (pending != null) UI.removeCallbacks(pending);
+        pending = null;
+        // The first channel after the screen opens previews right away; the Settings delay (or OK only) is for later changes.
+        int delay = player == null ? 0 : PreviewDelay.ms(a.prefs);
+        if (delay < 0) return;
         pending = () -> { if (wanted == item) start(a, item); };
-        UI.postDelayed(pending, DELAY_MS);
+        UI.postDelayed(pending, delay);
+    }
+
+    /**
+     * OK on a guide row. In "OK only" mode, a channel that isn't in the preview yet starts previewing and this
+     * returns true (OK is used up); OK on the channel already previewing returns false so it opens full screen.
+     */
+    static boolean previewOnOk(MainActivity a, JSONObject item) {
+        if (!PreviewDelay.okOnly(a.prefs) || view == null || !view.isAttachedToWindow()) return false;
+        if (player != null && keyOf(a, item).equals(playingKey)) return false;
+        wanted = item;
+        start(a, item);
+        return true;
+    }
+
+    /** Tap on a channel name (touch screens): preview it now, whatever the Settings delay. */
+    static void previewNow(MainActivity a, JSONObject item) {
+        if (view == null || !view.isAttachedToWindow()) return;
+        if (pending != null) UI.removeCallbacks(pending);
+        pending = null;
+        wanted = item;
+        start(a, item);
+    }
+
+    private static String keyOf(MainActivity a, JSONObject item) {
+        String pid = item.optString("playlist");
+        return (pid.isEmpty() ? a.library.activeId() : pid) + "|" + item.optString("stream_id");
     }
 
     private static void start(MainActivity a, JSONObject item) {
         if (view == null || !view.isAttachedToWindow()) return;
+        // The mini player is playing: no preview, so it doesn't take a second tuner or play sound over it.
+        if (MiniPlayer.active()) { stopPlayer(); label.setText("Preview is off while the mini player plays"); label.setVisibility(View.VISIBLE); return; }
+        if (Parental.lockedItem(a, item, "live")) { stopPlayer(); label.setText("🔒 Locked: press OK and enter the PIN to watch"); label.setVisibility(View.VISIBLE); return; }
         String pid = item.optString("playlist"), sid = item.optString("stream_id");
-        String key = (pid.isEmpty() ? a.library.activeId() : pid) + "|" + sid;
+        String key = keyOf(a, item);
         if (player != null && key.equals(playingKey)) return;
         String ext = item.optString("container_extension", "ts");
         if (ext.isEmpty()) ext = "ts";
@@ -89,17 +134,17 @@ final class LivePreview {
         label.setText("Loading " + item.optString("name", "") + "…");
         label.setVisibility(View.VISIBLE);
         if (player == null) {
-            player = new ExoPlayer.Builder(a).build();
+            player = Players.create(a);
             view.setPlayer(player);
             player.addListener(new Player.Listener() {
                 @Override public void onPlayerError(PlaybackException error) {
+                    if (player != null && Players.useFfmpegAudio(player, error)) { player.prepare(); return; }
                     if (label != null) { label.setText("Preview unavailable"); label.setVisibility(View.VISIBLE); }
                 }
                 @Override public void onRenderedFirstFrame() { if (label != null) label.setVisibility(View.GONE); }
             });
         }
-        player.setMediaItem(MediaItem.fromUri(url));
-        player.prepare();
+        Players.switchTo(player, MediaItem.fromUri(url)); // a fresh decoder for each channel (see Players.switchTo)
         player.play();
     }
 

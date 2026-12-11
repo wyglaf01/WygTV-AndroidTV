@@ -41,9 +41,21 @@ final class PosterGrid {
     }
 
     /** The info panel and poster grid for these items, added to box (the right-hand pane, or under the search bar). */
-    static void showIn(MainActivity a, LinearLayout box, JSONArray items, boolean takeFocus) {
+    static void showIn(MainActivity a, LinearLayout box, JSONArray all, boolean takeFocus) {
         boolean series = a.mode.equals("series");
         String type = a.mode, key = series ? "series_id" : "stream_id";
+        // Settings > Watched series: Hide leaves out every series whose episodes are all watched.
+        int hiddenWatched = 0;
+        JSONArray keep = all;
+        if (series && Watch.hideWatched(a)) {
+            keep = new JSONArray();
+            for (int i = 0; i < all.length(); i++) {
+                JSONObject it = all.optJSONObject(i);
+                if (it != null && Watch.complete(a, it.optString(key))) hiddenWatched++;
+                else keep.put(it);
+            }
+        }
+        final JSONArray items = keep;
         // Posters are added in chunks as you scroll down, so a big category opens fast and scrolls to the end.
         int want = PAGE;
         if (a.resumeStreamId != null) {
@@ -64,7 +76,8 @@ final class PosterGrid {
         TextView facts = line(a, info, 15, Theme.ACCENT, 1);
         TextView plot = line(a, info, 15, Theme.MUTED, 4);
         title.setText(items.length() == 0 ? "Nothing here yet" : series ? "Series" : "Movies");
-        facts.setText(items.length() == 0 ? "" : items.length() + (series ? " series" : " movies") + "  •  scroll with the arrows, press OK on a poster for details");
+        facts.setText((items.length() == 0 ? "" : items.length() + (series ? " series" : " movies") + "  •  scroll with the arrows, press OK on a poster for details")
+                + (hiddenWatched > 0 ? (items.length() == 0 ? "" : "  •  ") + hiddenWatched + " watched series hidden (Settings > Manage player)" : ""));
 
         ScrollView sv = new ScrollView(a);
         sv.setSmoothScrollingEnabled(true);
@@ -148,8 +161,10 @@ final class PosterGrid {
         art.addView(poster, new FrameLayout.LayoutParams(-1, -1));
         Details.image(poster, m.optString("poster"), a.dp(140), generation, a);
 
-        boolean fav = a.isFavorite(type, id);
-        TextView label = a.label((fav ? "★ " : "") + name, 14);
+        JSONObject home = otherPlaylist(a, item);
+        String pre = home == null ? a.accountPrefix() : Library.prefixOf(home);
+        boolean mine = a.inMyListIn(pre, type, id), watched = series && Watch.complete(a, id);
+        TextView label = a.label((mine ? "☰ " : "") + (watched ? "✓ " : "") + name, 14);
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
         label.setPadding(a.dp(2), a.dp(5), a.dp(2), 0);
@@ -160,7 +175,13 @@ final class PosterGrid {
             if (!m.optString("year").isEmpty()) b.append(m.optString("year"));
             if (!m.optString("rating").isEmpty()) b.append(b.length() > 0 ? "   ★ " : "★ ").append(m.optString("rating"));
             sub = b.toString();
-        } else sub = "▶ " + sub;
+        } else if (!sub.startsWith("✓")) sub = "▶ " + sub;
+        // Search results from several playlists say which playlist each one is in.
+        // My List always names the playlist; it goes first so a long year/rating line can't cut it off.
+        if (!item.optString("playlist").isEmpty() && (a.library.inUse().length() > 1 || "mylist".equals(a.category))) {
+            String from = Library.nameOf(a.library.find(item.optString("playlist")));
+            sub = sub.isEmpty() ? from : from + "  ·  " + sub;
+        }
         TextView under = a.label(sub.isEmpty() ? " " : sub, 12);
         under.setTextColor(Theme.MUTED);
         under.setSingleLine(true);
@@ -168,10 +189,23 @@ final class PosterGrid {
         t.addView(under, new LinearLayout.LayoutParams(-1, -2));
 
         t.setTag(id);
-        t.setOnClickListener(v -> a.select(item));
+        t.setOnClickListener(v -> {
+            if (home == null) { a.select(item); return; }
+            // A Search result from another playlist: switch to that playlist first, keeping the results to come back to.
+            JSONArray same = new JSONArray(), shown = a.items;
+            String pid = item.optString("playlist"), cat = a.category;
+            for (int i = 0; shown != null && i < shown.length(); i++) {
+                JSONObject o = shown.optJSONObject(i);
+                if (o != null && o.optString("playlist").equals(pid)) same.put(o);
+            }
+            a.switchPlaylist(home);
+            a.category = cat;
+            a.items = shown;
+            Details.open(a, type, item, cat, same);
+        });
         // Hold OK (or Menu): add to / remove from My List without opening the details.
         t.setOnLongClickListener(v -> {
-            boolean added = a.toggleMyList(type, item);
+            boolean added = a.toggleMyListIn(pre, type, item);
             Toast.makeText(a, (added ? "Added to My List: " : "Removed from My List: ") + name, Toast.LENGTH_SHORT).show();
             if (!added && "mylist".equals(a.category)) a.showMyList();
             return true;
@@ -183,7 +217,8 @@ final class PosterGrid {
     private static void describe(MainActivity a, String type, JSONObject item, String id, TextView title, TextView facts, TextView plot,
                                  String[] focused, int generation, int list) {
         boolean series = type.equals("series");
-        String cacheKey = a.accountPrefix() + type + id;
+        JSONObject home = otherPlaylist(a, item);
+        String cacheKey = (home == null ? a.accountPrefix() : Library.prefixOf(home)) + type + id;
         Runnable[] render = new Runnable[1];
         JSONObject[] meta = {META.containsKey(cacheKey) ? META.get(cacheKey) : Tmdb.fromProvider(item, null)};
         render[0] = () -> {
@@ -192,12 +227,18 @@ final class PosterGrid {
             title.setText(m.optString("title", item.optString("name")));
             String f = Details.facts(m, series), g = m.optString("genres");
             if (series) { String w = Watch.summary(Watch.load(a, id)); if (!w.isEmpty()) f = f + (f.isEmpty() ? "" : "   •   ") + "▶ " + w; }
-            facts.setText(g.isEmpty() ? f : f.isEmpty() ? g : f + "   •   " + g);
+            String line = g.isEmpty() ? f : f.isEmpty() ? g : f + "   •   " + g;
+            if (!item.optString("playlist").isEmpty()) {
+                String from = "From " + Library.nameOf(a.library.find(item.optString("playlist")));
+                line = line.isEmpty() ? from : from + "   •   " + line;
+            }
+            facts.setText(line);
             String p = m.optString("plot");
             plot.setText(p.isEmpty() ? (m.has("source") || m.has("fetched") ? "No description." : "") : p);
         };
         render[0].run();
-        if (META.containsKey(cacheKey) || a.library.activeIsM3u()) return;
+        // Details come from the playing playlist's server, so a title from another playlist shows its list data here.
+        if (META.containsKey(cacheKey) || a.library.activeIsM3u() || home != null) return;
         a.apiQuiet((series ? "get_series_info&series_id=" : "get_vod_info&vod_id=") + a.enc(id), answer -> {
             JSONObject provider = Tmdb.fromProvider(item, answer);
             try { provider.put("fetched", true); } catch (Exception ignored) { }
@@ -213,6 +254,13 @@ final class PosterGrid {
                 });
             });
         });
+    }
+
+    /** The playlist a Search result comes from when it isn't the playing one; null otherwise (or when it was removed). */
+    static JSONObject otherPlaylist(MainActivity a, JSONObject item) {
+        String pid = item.optString("playlist");
+        if (pid.isEmpty() || pid.equals(a.library.activeId())) return null;
+        return a.library.find(pid);
     }
 
     private static TextView line(MainActivity a, LinearLayout parent, int size, int color, int lines) {
