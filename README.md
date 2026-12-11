@@ -1,14 +1,7 @@
-# WygTVorg (Android only)
-
-WygTVorg is a separate app made from WygTV, with the **built-in Free TV playlist** (public iptv-org US channels) turned on out of the box. It installs next to WygTV (app ID `com.wygtv.org`), has its own name and TV banner, and updates itself from its own release:
-
-**Download:** https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygtvorg-latest/wygtvorg.apk
-
-This branch is Android only (no WygDesktop, Mac or iOS builds). Backups use the same file format and folder as WygTV, so a WygTV backup restores into WygTVorg.
-
----
-
 # WygTv v2.0 — Four-option opening screen
+
+## How WygTV started
+WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a full IPTV player, so your Xtream Codes and M3U playlists sit right alongside your antenna channels in one place. It was first built for Android TVs and tablets, and it has since come to Windows and Ubuntu as well.
 
 Opens directly to a glass-themed Home dashboard with Manage / Login to Playlist, Live TV, Movies and Series. Live TV, Movies and Series use the selected saved playlist or offer a playlist picker; credentials are not requested on every startup. Existing cascading menus, themes and launcher icon remain.
 
@@ -40,3 +33,25 @@ WygTV can watch free over-the-air channels from a SiliconDust HDHomeRun network 
 - Each playing channel uses one of the tuner's tuners; the TV guide's preview window uses one too. When every tuner is busy the app says so.
 - The tuner is saved by its IP address, so give it a fixed address (DHCP reservation) in your router.
 - **Where it lives:** add, edit, refresh or remove tuners in **Settings → HDHomeRun antenna TV**. Each tuner shows in Live TV as its own category, **📡 Antenna TV** (new tuners get that name automatically; rename it in Settings), next to Favorites and your own categories. Playing an antenna channel uses the tuner; Home, Movies and Series switch back to your main playlist automatically.
+
+## WygOTA — antenna TV only (Android TV, tablets and Ubuntu)
+**WygOTA** is a second app built from this repository that does only live over-the-air TV from an HDHomeRun tuner: no IPTV playlists, movies or series.
+
+**Requirement:** to use WygOTA you need an HDHomeRun or comparable network TV tuner, connected to an antenna and installed and working on your home network. WygOTA has no channels without one.
+ It installs next to WygTV (its own app id `com.wygtv.ota`, name and antenna icon).
+
+- **Android TV and tablets:** `app/` built with `WYGOTA=1` (the same way `WYGTV_BETA=1` makes the beta). It shares all of WygTV's antenna code: first run goes straight to adding the tuner (`hdhomerun.local`, *Find tuners*, or an IP address), it opens on the TV guide of the tuner's channels, and Settings has no playlist, app-mode, TMDb or OMDb rows. Updates come from WygOTA's own release.
+- **Ubuntu (desktop Linux):** `desktop/` is a small Java (Swing) app that compiles the same `Hdhr.java` from the Android app, so tuners, lineups, sub-channel groups and the 12-hour HDHomeRun guide work the same way. Video plays through VLC (libVLC), which handles MPEG-2, H.264 and AC-3 natively, with deinterlacing for 1080i/480i. Keys: ▲▼ pick, Enter play, Page Up/Down change channel, type a number like `4.1` to jump, F full screen, M mute.
+- **Downloads** (rebuilt on every push to `app`):
+  - Android: https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota.apk
+  - Ubuntu 22.04 or newer: https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygota-latest/wygota_amd64.deb — install with `sudo apt install ./wygota_amd64.deb` (this also installs VLC), then open **WygOTA** from the app menu.
+- Build locally: `WYGOTA=1 gradle :app:assembleDebug` for Android, `gradle -p desktop installDist` then `desktop/build/install/wygota/bin/wygota` for Linux.
+
+## OMDb API key (optional)
+
+No OMDb key is stored in this repository. WygTV works without one: the IMDb / Rotten Tomatoes / Metacritic ratings are simply skipped, and users can enter their own free key (omdbapi.com) in Settings.
+
+- **Local Android builds:** supply `OMDB_API_KEY` in any one of these ways (checked in this order):
+  `./gradlew :app:assembleDebug -POMDB_API_KEY=your_key`, a line `OMDB_API_KEY=your_key` in `~/.gradle/gradle.properties`, the environment variable (`OMDB_API_KEY=your_key ./gradlew ...`), or a line `OMDB_API_KEY=your_key` in `local.properties` (not committed). It ends up in `BuildConfig.OMDB_API_KEY`; empty means no built-in key.
+- **GitHub Actions:** add the key as the repository secret `OMDB_API_KEY` (Settings → Secrets and variables → Actions → New repository secret). The beta, release, Galaxy Store and Google Play workflows pass it to the Android build.
+- The desktop, iOS, Tizen and web apps ship with no built-in key; users enter their own in Settings → Movie info.

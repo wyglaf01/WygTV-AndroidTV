@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * HDHomeRun tuners as a category. A tuner is added in Settings and saved like a playlist (see {@link Hdhr}),
+ * Antenna tuners (HDHomeRun) as a category. A tuner is added in Settings and saved like a playlist (see {@link Hdhr}),
  * but it shows in Live TV as its own category, "📡 Antenna TV" (or the name you give the tuner), next to Favorites and your categories, instead
  * of in the playlist list. Its channels play the same way a favorite from another playlist does: the tuner
  * becomes the active source while it plays, and Home, Movies and Series switch back to your main playlist.
@@ -27,6 +27,23 @@ final class Antenna {
     /** Switched-on tuners, in the order they were added (side menu, Home, guides). */
     static List<JSONObject> tuners(MainActivity a) { return tuners(a, a.library.inUse()); }
 
+    /** Switched-on tuners, then switched-on Free TV (IPTV-org) lists: each gets its own 📡 / 🌐 entry. */
+    static List<JSONObject> sources(MainActivity a) {
+        List<JSONObject> out = tuners(a);
+        out.addAll(freeLists(a, a.library.inUse()));
+        return out;
+    }
+
+    /** Free TV (IPTV-org) lists, switched off or not when {@code all} is library.all(). */
+    static List<JSONObject> freeLists(MainActivity a, JSONArray all) {
+        List<JSONObject> out = new ArrayList<>();
+        for (int i = 0; i < all.length(); i++) { JSONObject p = all.optJSONObject(i); if (Library.isFree(p)) out.add(p); }
+        return out;
+    }
+
+    /** "🌐" for a Free TV list, "📡" for a tuner. */
+    static String icon(JSONObject source) { return Library.isFree(source) ? "🌐" : "📡"; }
+
     /** Every saved tuner, switched off or not (Settings > HDHomeRun antenna TV). */
     static List<JSONObject> allTuners(MainActivity a) { return tuners(a, a.library.all()); }
 
@@ -42,27 +59,22 @@ final class Antenna {
     /** The tuner's name with its first letter capitalized, or "Antenna TV" for tuners that were left with no name or the device's own name. */
     static String nameOf(JSONObject tuner) {
         String t = tuner == null ? "" : tuner.optString("title").trim();
+        if (Library.isFree(tuner)) return t.isEmpty() ? "Free TV" : t;
         if (t.isEmpty() || t.startsWith("HDHomeRun")) return DEFAULT_NAME;
         return t.substring(0, 1).toUpperCase(java.util.Locale.getDefault()) + t.substring(1); // "local" shows as "Local"
     }
 
+    /** "HDHomeRun": the kind of tuner, for messages. */
+    static String kindOf(JSONObject tuner) { return Library.isFree(tuner) ? "IPTV-org Free TV list" : "HDHomeRun"; }
+
     /** "📡 Antenna TV", or whatever name the tuner was given. */
     static String label(MainActivity a, JSONObject tuner) {
-        return "📡 " + nameOf(tuner);
-    }
-
-    /** Adds the Antenna TV entries to the first tier of the Live TV menu. */
-    static void addMenuEntries(MainActivity a) {
-        for (JSONObject t : tuners(a)) {
-            String id = PREFIX + t.optString("id");
-            // Highlighting it previews its channels; OK opens its full guide with only the side menu (collapsed) on the left.
-            LiveMenu.pick(a, label(a, t), id).setOnClickListener(w -> a.showGuide(id, null, true));
-        }
+        return icon(tuner) + " " + nameOf(tuner);
     }
 
     /** Adds each tuner ("📡 Antenna TV") to the TV guide's "Showing" choices. */
     static void addGuideChoices(MainActivity a, List<String> ids, List<String> names) {
-        for (JSONObject t : tuners(a)) { ids.add(PREFIX + t.optString("id")); names.add(label(a, t)); }
+        for (JSONObject t : sources(a)) { ids.add(PREFIX + t.optString("id")); names.add(label(a, t)); }
     }
 
     /** Opens the full TV guide on a tuner's channels. Falls back to all channels when the tuner is gone or can't be reached. */
@@ -70,7 +82,7 @@ final class Antenna {
         JSONObject tuner = a.library.find(src.substring(PREFIX.length()));
         if (tuner == null) { a.showGuide("all", focusId, false); return; }
         final int ticket = ++a.listGeneration;
-        if (a.status != null) a.status.setText("Loading antenna channels…");
+        if (a.status != null) a.status.setText(Library.isFree(tuner) ? "Loading Free TV channels…" : "Loading antenna channels…");
         new Thread(() -> {
             JSONArray list;
             try { list = a.library.liveChannelsOf(tuner); } catch (Exception e) { list = null; }
@@ -78,7 +90,7 @@ final class Antenna {
             a.runOnUiThread(() -> {
                 if (a.isFinishing() || a.isDestroyed() || ticket != a.listGeneration) return;
                 if (got == null || got.length() == 0) {
-                    Toast.makeText(a, got == null ? "Couldn't reach the HDHomeRun at " + Menus.hostOf(tuner.optString("url")) + ". Showing all channels."
+                    Toast.makeText(a, got == null ? (Library.isFree(tuner) ? "Couldn't load " + nameOf(tuner) + "." : "Couldn't reach the " + kindOf(tuner) + " at " + Menus.hostOf(tuner.optString("url"))) + " Showing all channels."
                             : nameOf(tuner) + " has no channels. Showing all channels.", Toast.LENGTH_LONG).show();
                     a.showGuide("all", focusId, false);
                     return;
@@ -98,7 +110,7 @@ final class Antenna {
         if (tuner == null) { a.loadItems("fav"); return; }
         final int ticket = ++a.listGeneration;
         a.category = categoryId;
-        if (a.status != null) a.status.setText("Loading antenna channels…");
+        if (a.status != null) a.status.setText(Library.isFree(tuner) ? "Loading Free TV channels…" : "Loading antenna channels…");
         new Thread(() -> {
             JSONArray list;
             try { list = a.library.liveChannelsOf(tuner); } catch (Exception e) { list = null; }
@@ -107,8 +119,9 @@ final class Antenna {
                 if (a.isFinishing() || a.isDestroyed() || ticket != a.listGeneration) return;
                 a.updateStatus();
                 if (got == null) {
-                    Menus.alert(a, "Couldn't reach the HDHomeRun at " + Menus.hostOf(tuner.optString("url"))
-                            + ". Check it's on, or change its address in Settings > HDHomeRun antenna TV.");
+                    Menus.alert(a, Library.isFree(tuner) ? "Couldn't load " + nameOf(tuner) + " from iptv-org on GitHub. Check your internet connection, or refresh it in Settings > Free TV (IPTV-org)."
+                            : "Couldn't reach the " + kindOf(tuner) + " at " + Menus.hostOf(tuner.optString("url"))
+                            + ". Check it's on, or change its address in Settings > " + kindOf(tuner) + " antenna TV.");
                     a.items = new JSONArray();
                 } else a.items = got;
                 a.showItems();
@@ -145,7 +158,7 @@ final class Antenna {
 
     /** Remembers the last non-tuner playlist the app switched to. */
     static void remember(MainActivity a, JSONObject p) {
-        if (p != null && !Library.isHdhr(p)) a.prefs.edit().putString(MAIN_PLAYLIST, p.optString("id")).apply();
+        if (p != null && !Library.isSeparate(p)) a.prefs.edit().putString(MAIN_PLAYLIST, p.optString("id")).apply();
     }
 
     /**
@@ -153,12 +166,12 @@ final class Antenna {
      * playlist. Nothing changes when the tuner is the only source.
      */
     static void restoreMain(MainActivity a) {
-        if (!a.library.activeIsHdhr()) return;
+        if (!a.library.activeIsHdhr() && !Library.isFree(a.library.find(a.library.activeId()))) return;
         JSONObject main = a.library.find(a.prefs.getString(MAIN_PLAYLIST, ""));
         if (main != null && !a.library.isOn(main)) main = null;
         if (main == null) {
             JSONArray all = a.library.inUse();
-            for (int i = 0; i < all.length() && main == null; i++) { JSONObject p = all.optJSONObject(i); if (p != null && !Library.isHdhr(p)) main = p; }
+            for (int i = 0; i < all.length() && main == null; i++) { JSONObject p = all.optJSONObject(i); if (p != null && !Library.isSeparate(p)) main = p; }
         }
         if (main != null) a.switchPlaylist(main);
     }

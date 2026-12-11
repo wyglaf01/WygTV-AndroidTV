@@ -2,6 +2,7 @@ package com.wygtv.tv;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -46,5 +47,8 @@ public class ChannelOrderTest {
         assertFalse(ExternalPlayer.usedFor("ask", "live", "series"));
         assertTrue(ExternalPlayer.usedFor("ask", "vod", "series"));
         assertFalse(ExternalPlayer.usedFor("ask", "vod", "live"));
+        assertEquals("org.videolan.vlc", ExternalPlayer.pick(java.util.Arrays.asList("com.other.player", "org.videolan.vlc")));
+        assertEquals("com.other.player", ExternalPlayer.pick(java.util.Arrays.asList("com.other.player")));
+        assertNull(ExternalPlayer.pick(new java.util.ArrayList<>()));
     }
 }

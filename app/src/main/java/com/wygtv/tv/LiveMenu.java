@@ -26,7 +26,8 @@ final class LiveMenu {
         a.request("get_live_categories", o -> {
             a.categories = o.optJSONArray("list");
             if (a.categories == null) a.categories = new JSONArray();
-            if (tier.equals(CATEGORIES)) a.showCategories(); else top(a);
+            tier = TOP; // categories now open under their playlist in the one menu
+            top(a);
         }, "Unable to load categories");
     }
 
@@ -46,51 +47,279 @@ final class LiveMenu {
         a.browse("live");
     }
 
-    /** First tier: Favorites, Search, added categories, added playlists. */
+    /** First tier: Search channels, added categories, added playlists. The full guide and antenna tuners are on the side rail (▦, 📡). */
     static void top(MainActivity a) {
         tier = TOP;
+        lastHeader = null;
         hideParent();
         picks.clear();
         a.side.removeAllViews();
-        a.button(a.liveOnly() ? "← TV Guide" : "← Home", a.side, a::home);
+        // This column starts with Search channels and ★ Favorites, then your own channel groups and the playlists
+        // (Favorites and the groups are only here, not in the side menu).
+        a.sideFixed = 0;
+        a.button("⌕ Search channels", a.side, () -> a.searchLive());
+        // Live TV only (WygOTA): the side menu has no 📡 tuner entries, so each tuner's full channel list is listed
+        // here first, as "▦ All channels" (one tuner) or "📡 <tuner name>" (several).
+        String allChannels = null;
+        if (a.liveOnly()) {
+            java.util.List<JSONObject> tuners = Antenna.tuners(a);
+            for (JSONObject t : tuners) {
+                String tid = Antenna.PREFIX + t.optString("id");
+                pick(a, tuners.size() == 1 ? "▦ All channels" : Antenna.label(a, t), tid);
+                if (allChannels == null) allChannels = tid;
+            }
+        }
         pick(a, "★ Favorites", "fav");
-        a.sideFixed = 1;
-        a.button("⌕ Search", a.side, a::searchLive);
-        a.button("▦ Full TV guide", a.side, () -> a.openGuide(null));
-        Antenna.addMenuEntries(a);
-        if (AirTv.isOn(a.prefs)) a.button("📡 " + AirTv.nameOf(a.prefs), a.side, () -> AirTv.open(a)); // opens Sling (AirTV has no open channel list)
         JSONArray mine = VirtualCategories.all(a);
         for (int i = 0; i < mine.length(); i++) {
             JSONObject c = mine.optJSONObject(i);
             if (c == null) continue;
             String vid = c.optString("id");
             String vname = c.optString("name");
+            // Hold OK: add / remove channels, rename or delete the group.
             pick(a, "◆ " + vname, vid).setOnLongClickListener(w -> {
-                new Dialogs.Builder(a).setTitle(vname).setItems(new String[]{"Rename", "Delete", "Cancel"}, (d, which) -> {
-                    if (which == 0) VirtualCategories.rename(a, vid, () -> { a.resumeCategory = vid; top(a); });
-                    else if (which == 1) VirtualCategories.delete(a, vid, () -> { a.resumeCategory = ""; top(a); });
+                new Dialogs.Builder(a).setTitle(vname).setItems(VirtualCategories.GROUP_ACTIONS, (d, which) ->
+                        VirtualCategories.groupAction(a, vid, which, () -> groupChanged(a, vid), () -> openAt(a, "fav", false))).show();
+                return true;
+            });
+        }
+        // Make a new channel group: name it, tick its channels, and it shows here (and in the side menu).
+        a.button("＋ New channel group", a.side, () -> VirtualCategories.createAndPick(a, id -> groupChanged(a, id)));
+        String resume = a.resumeCategory;
+        a.resumeCategory = null;
+        String active = a.library.activeId();
+        boolean resumeHere = resume != null && isActiveCategory(a, resume);
+        // Coming back to one of its categories: show it open, unless it was just closed on purpose.
+        if (resumeHere && !closedOnPurpose) open.add(active);
+        closedOnPurpose = false;
+        JSONArray pls = a.library.inUse();
+        android.widget.TextView header = null;
+        for (int i = 0; i < pls.length(); i++) {
+            JSONObject p = pls.optJSONObject(i);
+            if (p == null || Library.isSeparate(p)) continue; // tuners and Free TV lists have their own 📡 / 🌐 entries
+            String pid = p.optString("id");
+            boolean on = pid.equals(active);
+            boolean expanded = open.contains(pid);
+            // Every switched-on playlist works the same: OK opens its categories right under it; OK again closes them.
+            android.widget.TextView head = a.button((expanded ? "▼  " : "▶  ") + Library.nameOf(p), a.side, () -> togglePlaylist(a, p));
+            head.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            head.setTextColor(Theme.ACCENT);
+            if (pid.equals(focusHeader)) { header = head; lastHeader = head; }
+            if (expanded) { if (on) categoriesUnder(a); else otherCategoriesUnder(a, p); }
+        }
+        // Start in the menu (Favorites highlighted) unless coming back from a channel, which re-focuses that channel.
+        a.previewOnly = a.resumeStreamId == null;
+        // The first entry after Search channels, so the menu doesn't open on Search.
+        if (a.previewOnly && a.side.getChildCount() > 0) a.side.getChildAt(a.side.getChildCount() > 1 ? 1 : 0).requestFocus();
+        // Nothing picked yet: Favorites, or every channel when there are no favorites (e.g. the first run).
+        String fallback = allChannels != null && a.favoriteLiveAll().length() == 0 ? allChannels : "fav";
+        a.loadItems(resume != null && (VirtualCategories.isVirtual(resume) || Antenna.isAntenna(resume) || resumeHere) ? resume : fallback);
+        android.widget.TextView want = focusOnOpen == null ? null : picks.get(focusOnOpen);
+        focusOnOpen = null;
+        if (want != null && a.resumeStreamId == null) want.requestFocus();
+        if (header != null && a.resumeStreamId == null) header.requestFocus();
+        focusHeader = null;
+        restyle(a);
+    }
+
+    /** Playlists whose categories are open under them in the menu; kept while the app runs. */
+    private static final java.util.Set<String> open = new java.util.HashSet<>();
+    /** Playlist heading to highlight once the menu is rebuilt (after opening or closing it). */
+    private static String focusHeader;
+
+    /** True for "All categories" ("") or one of the playing playlist's provider categories. */
+    private static boolean isActiveCategory(MainActivity a, String id) {
+        if (id.isEmpty()) return open.contains(a.library.activeId());
+        if (a.categories == null) return false;
+        for (int i = 0; i < a.categories.length(); i++) {
+            JSONObject c = a.categories.optJSONObject(i);
+            if (c != null && id.equals(c.optString("category_id"))) return true;
+        }
+        return false;
+    }
+
+    /** OK on a playlist heading: open or close its categories in place (switching to that playlist first if needed). */
+    private static void togglePlaylist(MainActivity a, JSONObject p) {
+        String pid = p.optString("id");
+        focusHeader = pid;
+        if (open.remove(pid)) closedOnPurpose = pid.equals(a.library.activeId()); else open.add(pid);
+        a.resumeCategory = a.category; // keep the guide on whatever it shows now
+        top(a);
+        focusLater(a);
+    }
+
+    /** Live categories of playlists other than the one whose channels are loaded, by playlist id (kept while the app runs). */
+    private static final java.util.Map<String, JSONArray> OTHER_CATS = new java.util.HashMap<>();
+    private static final java.util.Set<String> OTHER_LOADING = new java.util.HashSet<>();
+
+    /**
+     * The categories of another switched-on playlist, under its heading, so every playlist can be opened at any time.
+     * Picking one shows that category's channels (the app loads that playlist's channels behind the scenes).
+     */
+    private static void otherCategoriesUnder(MainActivity a, JSONObject p) {
+        String pid = p.optString("id");
+        JSONArray cats = OTHER_CATS.get(pid);
+        if (cats == null) {
+            a.button("      Loading…", a.side, () -> { });
+            fetchOther(a, p);
+            return;
+        }
+        java.util.Set<String> hidden = a.prefs.getStringSet(Library.prefixOf(p) + "hidden_categories_live", java.util.Collections.<String>emptySet());
+        a.button("      All categories", a.side, () -> openOther(a, p, ""));
+        for (int i = 0; i < cats.length(); i++) {
+            JSONObject c = cats.optJSONObject(i);
+            if (c == null) continue;
+            String id = c.optString("category_id"), title = c.optString("category_name", "Category");
+            if (hidden.contains(id)) continue; // hidden categories stay out
+            a.button("      › " + title, a.side, () -> openOther(a, p, id));
+        }
+        if (cats.length() == 0) a.button("      No categories", a.side, () -> { });
+    }
+
+    private static void openOther(MainActivity a, JSONObject p, String categoryId) {
+        Switching.show(a, p);
+        open.add(p.optString("id"));
+        tier = TOP;
+        a.switchPlaylist(p);
+        a.resumeCategory = categoryId;
+        a.browse("live");
+    }
+
+    /** Loads another playlist's live categories in the background (Xtream from the server, M3U from its saved copy). */
+    private static void fetchOther(MainActivity a, JSONObject p) {
+        String pid = p.optString("id");
+        if (!OTHER_LOADING.add(pid)) return;
+        new Thread(() -> {
+            JSONArray list = null;
+            try {
+                if (Library.M3U.equals(p.optString("type"))) {
+                    list = new JSONArray();
+                    for (String g : a.library.m3uOf(p).groups) list.put(new JSONObject().put("category_id", g).put("category_name", g));
+                } else {
+                    String text = Library.download(p.optString("host") + "/player_api.php?username=" + a.enc(p.optString("user"))
+                            + "&password=" + a.enc(p.optString("pass")) + "&action=get_live_categories", 30000).trim();
+                    list = text.startsWith("[") ? new JSONArray(text) : new JSONArray();
+                }
+            } catch (Throwable ignored) { }
+            final JSONArray got = list;
+            a.runOnUiThread(() -> {
+                OTHER_LOADING.remove(pid);
+                if (a.isFinishing() || a.isDestroyed()) return;
+                if (got == null) {
+                    android.widget.Toast.makeText(a, "Couldn't load " + Library.nameOf(p) + " categories", android.widget.Toast.LENGTH_LONG).show();
+                    open.remove(pid);
+                } else OTHER_CATS.put(pid, got);
+                if ("live".equals(a.mode) && tier.equals(TOP)) { a.resumeCategory = a.category; focusHeader = pid; top(a); }
+            });
+        }).start();
+    }
+
+    /** Forgets other playlists' categories (after playlists change). */
+    static void forgetOthers() { OTHER_CATS.clear(); }
+
+    /** The playing playlist's categories, indented under its heading. */
+    /** Closes the playing playlist's categories (as OK on the playlist does) and puts the focus back on the playlist. */
+    private static void collapse(MainActivity a) {
+        String pid = a.library.activeId();
+        open.remove(pid);
+        closedOnPurpose = true;
+        focusHeader = pid;
+        a.resumeCategory = a.category; // keep the guide on whatever it shows now
+        top(a);
+        focusLater(a);
+    }
+
+    /** Set while closing a playlist's categories, so the redraw doesn't open them again for the category on screen. */
+    private static boolean closedOnPurpose;
+    /** The playlist name the focus should be on after it was opened or closed. */
+    private static android.widget.TextView lastHeader;
+
+    /**
+     * Puts the focus on the playlist name once the screen has settled: a closing pop-up hands focus back to whatever
+     * had it before, which the redraw removed, so the name is focused again just after.
+     */
+    private static void focusLater(MainActivity a) {
+        android.widget.TextView h = lastHeader;
+        if (h == null) return;
+        h.requestFocus();
+        a.side.postDelayed(() -> { if (h.isAttachedToWindow() && h.isShown() && !h.isFocused()) h.requestFocus(); }, 150);
+    }
+
+    private static void categoriesUnder(MainActivity a) {
+        java.util.Set<String> hidden = a.hiddenCategories();
+        int hiddenCount = 0;
+        UNDER.clear();
+        UNDER.add(pick(a, "      All categories", ""));
+        for (int i = 0; i < a.categories.length(); i++) {
+            JSONObject c = a.categories.optJSONObject(i);
+            if (c == null) continue;
+            String id = c.optString("category_id"), title = c.optString("category_name", "Category");
+            if (hidden.contains(id)) { hiddenCount++; continue; }
+            android.widget.TextView cat = pick(a, "      › " + title, id);
+            UNDER.add(cat);
+            cat.setOnLongClickListener(w -> {
+                new Dialogs.Builder(a).setTitle(title).setItems(new String[]{"Hide this category", "⊘  Hide / show channels…", "▲  Collapse categories", "Cancel"}, (d, which) -> {
+                    // Ticks for this category's channels only; back in Live TV on this category afterwards.
+                    if (which == 1) { Manage.channelsIn(a, id, title, () -> { a.resumeCategory = id; a.browse("live"); }); return; }
+                    if (which == 2) { collapse(a); return; }
+                    if (which != 0) return;
+                    java.util.Set<String> h = a.hiddenCategories();
+                    h.add(id);
+                    a.saveHiddenCategories(h);
+                    a.resumeCategory = a.category;
+                    top(a);
                 }).show();
                 return true;
             });
         }
-        JSONArray pls = a.library.inUse();
-        String active = a.library.activeId();
-        for (int i = 0; i < pls.length(); i++) {
-            JSONObject p = pls.optJSONObject(i);
-            if (p == null || Library.isHdhr(p)) continue; // tuners show as Antenna TV above
-            boolean on = p.optString("id").equals(active);
-            a.button((on ? "▤ " : "▢ ") + Library.nameOf(p) + "  ›", a.side, () -> openPlaylist(a, p));
+        UNDER.add(a.button(hiddenCount == 0 ? "      ◐ Hide / show categories" : "      ◐ Hide / show categories (" + hiddenCount + " hidden)", a.side, a::manageCategories));
+    }
+
+    /** The entries listed under the open playlist (its categories), so Back on one of them steps out to the playlist. */
+    private static final java.util.Set<android.view.View> UNDER = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /** The menu entry the focus last left from (into the channels, guide or posters); ◀ and Back return to it. */
+    private static java.lang.ref.WeakReference<android.view.View> origin = new java.lang.ref.WeakReference<>(null);
+
+    /** The origin entry, if it is still in the menu now on screen. */
+    private static android.view.View originIn(android.view.View menu) {
+        android.view.View v = origin.get();
+        return v != null && v.isAttachedToWindow() && v.isFocusable() && inside(v, menu) ? v : null;
+    }
+
+    /** The column's screen is showing (the column itself may be hidden while focus is elsewhere). */
+    private static boolean onScreen(android.view.View v) {
+        if (!v.isAttachedToWindow()) return false;
+        android.view.ViewParent p = v.getParent();
+        return p instanceof android.view.View && ((android.view.View) p).isShown();
+    }
+
+    /** Focus a menu entry in a column that was just shown again (retried once it has been laid out). */
+    private static void focus(android.view.View v) {
+        if (!v.requestFocus()) v.post(() -> { if (v.isAttachedToWindow() && !v.hasFocus()) v.requestFocus(); });
+    }
+
+    /**
+     * Back on Live TV, Movies and Series. From the channels, guide or posters it returns to the menu entry you came
+     * from; on a category under an open playlist it closes the categories and goes back to the playlist.
+     * Returns true when the key was used.
+     */
+    static boolean backToMenu(MainActivity a) {
+        if (menuScroll == null || !onScreen(menuScroll)) return false;
+        android.view.View f = a.getCurrentFocus();
+        if (f == null) return false;
+        boolean inMenu = inside(f, menuScroll) || (parentOn && parentScroll != null && inside(f, parentScroll));
+        if (!inMenu && a.root != null && inside(f, a.root)) {
+            setCollapsed(a, false); // the menu is hidden while you're in the guide: bring it back first
+            android.view.View o = originIn(menuScroll);
+            if (o == null && a.side.getChildCount() > 0) o = a.side.getChildAt(0);
+            if (o != null) { focus(o); return true; }
         }
-        String resume = a.resumeCategory;
-        a.resumeCategory = null;
-        // Start in the menu (Favorites highlighted) unless coming back from a channel, which re-focuses that channel.
-        a.previewOnly = a.resumeStreamId == null;
-        if (a.previewOnly && a.side.getChildCount() > 1) a.side.getChildAt(1).requestFocus();
-        a.loadItems(resume != null && (VirtualCategories.isVirtual(resume) || Antenna.isAntenna(resume)) ? resume : "fav");
-        android.widget.TextView want = focusOnOpen == null ? null : picks.get(focusOnOpen);
-        focusOnOpen = null;
-        if (want != null && a.resumeStreamId == null) want.requestFocus();
-        restyle(a);
+        if ("live".equals(a.mode) && tier.equals(TOP) && UNDER.contains(f) && f.isAttachedToWindow()) {
+            collapse(a);
+            return true;
+        }
+        return false;
     }
 
     private static final android.os.Handler UI = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -124,7 +353,7 @@ final class LiveMenu {
         tier = CATEGORIES;
         if (p.optString("id").equals(a.library.activeId()) && a.categories.length() > 0) {
             a.showCategories();
-            if (a.side.getChildCount() > 1) a.side.getChildAt(1).requestFocus();
+            if (a.side.getChildCount() > 0) a.side.getChildAt(0).requestFocus();
             return;
         }
         a.switchPlaylist(p);
@@ -153,10 +382,13 @@ final class LiveMenu {
         parentScroll.setVisibility(android.view.View.GONE);
         parentCurrent = null;
         lastCategory = null;
+        parentCollapsed = false;
+        parentOn = false;
         return parentScroll;
     }
 
     private static void hideParent() {
+        parentOn = false;
         if (parentScroll != null) parentScroll.setVisibility(android.view.View.GONE);
         if (parentCol != null) parentCol.removeAllViews();
         parentCurrent = null;
@@ -172,15 +404,7 @@ final class LiveMenu {
         parentCol.removeAllViews();
         parentCurrent = null;
         lastCategory = null;
-        compact(a, "←", a.liveOnly() ? "TV Guide" : "Home", false, a::home);
         compact(a, "★", "Favorites", false, () -> backTo(a, "fav"));
-        compact(a, "⌕", "Search", false, a::searchLive);
-        compact(a, "▦", "TV guide", false, () -> a.openGuide(null));
-        for (JSONObject t : Antenna.tuners(a)) {
-            String id = Antenna.PREFIX + t.optString("id");
-            compact(a, "📡", Antenna.nameOf(t), false, () -> a.showGuide(id, null, true));
-        }
-        if (AirTv.isOn(a.prefs)) compact(a, "📡", AirTv.nameOf(a.prefs), false, () -> AirTv.open(a));
         JSONArray mine = VirtualCategories.all(a);
         for (int i = 0; i < mine.length(); i++) {
             JSONObject c = mine.optJSONObject(i);
@@ -192,14 +416,17 @@ final class LiveMenu {
         String active = a.library.activeId();
         for (int i = 0; i < pls.length(); i++) {
             JSONObject p = pls.optJSONObject(i);
-            if (p == null || Library.isHdhr(p)) continue;
+            if (p == null || Library.isSeparate(p)) continue;
             boolean on = p.optString("id").equals(active);
             android.widget.TextView v = compact(a, on ? "▤" : "▢", Library.nameOf(p), on, () -> {
                 if (on) toCategories(a); else openPlaylist(a, p);
             });
             if (on) parentCurrent = v;
         }
-        parentScroll.setVisibility(android.view.View.VISIBLE);
+        parentOn = true;
+        // Focus goes on into the categories, so this column starts hidden (it shows again when you move Left into it).
+        parentCollapsed = false;
+        setParentCollapsed(a, true);
         if (parentCurrent != null) {
             android.widget.TextView cur = parentCurrent;
             parentScroll.post(() -> parentScroll.requestChildRectangleOnScreen(parentCol,
@@ -224,10 +451,25 @@ final class LiveMenu {
         android.view.View.OnFocusChangeListener old = v.getOnFocusChangeListener();
         v.setOnFocusChangeListener((w, f) -> {
             if (old != null) old.onFocusChange(w, f);
-            if (!current) v.setTextColor(f ? 0xffffffff : Theme.MUTED);
+            if (!current) v.setTextColor(f ? Theme.bright() : Theme.MUTED);
         });
         return v;
     }
+
+    /** ★ Favorites in the side rail: the guide shows your favorite channels (opening Live TV first if needed). */
+    static void showFavorites(MainActivity a) {
+        if ("live".equals(a.mode) && a.side != null && a.side.isAttachedToWindow()) backTo(a, "fav");
+        else openAt(a, "fav", false);
+    }
+
+    /** One of your channel groups (side menu, or after making or changing it): the first tier with that group showing and highlighted. */
+    static void showGroup(MainActivity a, String id) {
+        if ("live".equals(a.mode) && a.side != null && a.side.isAttachedToWindow()) backTo(a, id);
+        else openAt(a, id, true);
+    }
+
+    /** After a group was made, renamed or changed: Live TV is built again (so the side menu lists it too) showing that group. */
+    static void groupChanged(MainActivity a, String id) { openAt(a, id, true); }
 
     /** OK on Favorites, an Antenna tuner or one of your categories in the compact column: back to the first tier on it. */
     private static void backTo(MainActivity a, String id) {
@@ -238,8 +480,9 @@ final class LiveMenu {
 
     /** Right from the compact column (or OK on the open playlist): back into the categories. */
     private static void toCategories(MainActivity a) {
-        if (lastCategory != null && lastCategory.getParent() == a.side && lastCategory.isShown()) lastCategory.requestFocus();
-        else if (a.side.getChildCount() > 1) a.side.getChildAt(1).requestFocus();
+        setCollapsed(a, false);
+        if (lastCategory != null && lastCategory.getParent() == a.side && lastCategory.isAttachedToWindow()) focus(lastCategory);
+        else if (a.side.getChildCount() > 0) focus(a.side.getChildAt(0));
     }
 
     /**
@@ -249,15 +492,16 @@ final class LiveMenu {
     static boolean sideways(MainActivity a, android.view.KeyEvent e) {
         int key = e.getKeyCode();
         if (key != android.view.KeyEvent.KEYCODE_DPAD_LEFT && key != android.view.KeyEvent.KEYCODE_DPAD_RIGHT) return false;
-        if (!"live".equals(a.mode) || !tier.equals(CATEGORIES) || parentScroll == null || !parentScroll.isShown()) return false;
+        if (!"live".equals(a.mode) || !tier.equals(CATEGORIES) || parentScroll == null || !parentOn) return false;
         android.view.View f = a.getCurrentFocus();
         if (f == null) return false;
         boolean left = key == android.view.KeyEvent.KEYCODE_DPAD_LEFT;
         if (left && f.getParent() == a.side) {
             if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
                 lastCategory = f;
-                if (parentCurrent != null) parentCurrent.requestFocus();
-                else if (parentCol.getChildCount() > 0) parentCol.getChildAt(0).requestFocus();
+                setParentCollapsed(a, false); // hidden while you were in the categories: show it again first
+                if (parentCurrent != null) focus(parentCurrent);
+                else if (parentCol.getChildCount() > 0) focus(parentCol.getChildAt(0));
             }
             return true;
         }
@@ -268,32 +512,59 @@ final class LiveMenu {
         return false;
     }
 
-    // ---------------------------------------------------------------- menu shrinks while you are in the guide
+    // ---------------------------------------------------------------- menus hide while you're past them, like the main menu
 
-    /** Width of a collapsed menu column (the compact first tier, and the menu while focus is in the guide). */
+    /** Width of the compact first-tier column while it has the focus. */
     static final int NARROW_DP = 150;
     private static android.view.View menuScroll;
-    private static boolean collapsed;
+    /** Whether the category menu / the compact first-tier column are hidden right now (focus is past them). */
+    private static boolean collapsed, parentCollapsed;
+    /** The compact first-tier column is in use (a playlist's categories are open), whether or not it is hidden. */
+    private static boolean parentOn;
 
     /**
-     * Called by browse() (Live TV, Movies and Series) with the menu column. Once you pick something and focus moves into the guide or the
-     * preview, the menu shrinks to a narrow column on the left (short one-line labels); moving back into it opens
-     * it to full width again.
+     * Called by browse() (Live TV, Movies and Series) with the menu column. Each menu column works like the main
+     * menu: while it has the focus it shows; once focus moves on (into the next menu, the guide, the preview or the
+     * posters) it disappears so the rest gets the full width, and Left at the edge or Back brings it back
+     * (backToMenu, sideways). Focus on the main menu itself leaves them as they are, since that menu opens over the screen.
      */
     static void watchFocus(MainActivity a, android.view.View categoryScroll) {
         menuScroll = categoryScroll;
         collapsed = false;
+        MiniGuide.setWide(false);
         String screen = a.mode; // Live TV, Movies or Series
+        android.view.View content = a.root;
         android.view.ViewTreeObserver.OnGlobalFocusChangeListener track = (oldFocus, newFocus) -> {
             if (newFocus == null || menuScroll != categoryScroll || !screen.equals(a.mode)) return;
-            if (inside(newFocus, categoryScroll)) setCollapsed(a, false);
-            else if (parentScroll == null || !inside(newFocus, parentScroll)) setCollapsed(a, true);
+            if (content != null && !inside(newFocus, content)) return; // the main menu, a dialog…
+            boolean inParent = parentOn && parentScroll != null && inside(newFocus, parentScroll);
+            boolean inMenu = inside(newFocus, categoryScroll);
+            if (oldFocus != null && oldFocus != newFocus) {
+                boolean wasInMenu = inside(oldFocus, categoryScroll);
+                if (wasInMenu && !inMenu && !inParent) origin = new java.lang.ref.WeakReference<>(oldFocus); // left the menu for the channels
+                else if (inMenu && !wasInMenu && inside(oldFocus, content)
+                        && !(parentScroll != null && inside(oldFocus, parentScroll))) {
+                    // Coming back from the channels (◀): land on the entry you left from, not the nearest one.
+                    android.view.View o = originIn(categoryScroll);
+                    if (o != null && o != newFocus) categoryScroll.post(o::requestFocus);
+                }
+            }
+            setCollapsed(a, !inMenu);
+            setParentCollapsed(a, !inParent);
         };
-        categoryScroll.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener() {
+        android.view.View.OnAttachStateChangeListener attach = new android.view.View.OnAttachStateChangeListener() {
             android.view.ViewTreeObserver observer;
-            @Override public void onViewAttachedToWindow(android.view.View v) { observer = v.getViewTreeObserver(); observer.addOnGlobalFocusChangeListener(track); }
+            @Override public void onViewAttachedToWindow(android.view.View v) {
+                if (observer != null && observer.isAlive()) return;
+                observer = v.getViewTreeObserver();
+                observer.addOnGlobalFocusChangeListener(track);
+            }
             @Override public void onViewDetachedFromWindow(android.view.View v) { if (observer != null && observer.isAlive()) observer.removeOnGlobalFocusChangeListener(track); observer = null; }
-        });
+        };
+        categoryScroll.addOnAttachStateChangeListener(attach);
+        // The column is usually on screen already by now (the window was showing another screen), and then the
+        // attach callback above never comes: start watching straight away.
+        if (categoryScroll.isAttachedToWindow()) attach.onViewAttachedToWindow(categoryScroll);
     }
 
     private static boolean inside(android.view.View v, android.view.View group) {
@@ -301,36 +572,23 @@ final class LiveMenu {
         return v == group;
     }
 
-    /** Shrinks the menu column to {@link #NARROW_DP} with short labels, or opens it back to its full width. */
+    /** Hides the category menu (the guide / posters take its space), or shows it again. */
     private static void setCollapsed(MainActivity a, boolean on) {
         if (collapsed == on || menuScroll == null) return;
         collapsed = on;
-        android.widget.LinearLayout.LayoutParams lp = (android.widget.LinearLayout.LayoutParams) menuScroll.getLayoutParams();
-        lp.width = on ? a.dp(NARROW_DP) : 0;
-        lp.weight = on ? 0 : 1;
-        menuScroll.setLayoutParams(lp);
-        for (int i = 0; i < a.side.getChildCount(); i++) {
-            if (!(a.side.getChildAt(i) instanceof android.widget.TextView)) continue;
-            android.widget.TextView v = (android.widget.TextView) a.side.getChildAt(i);
-            narrow(a, v, on);
-        }
+        menuScroll.setVisibility(on ? android.view.View.GONE : android.view.View.VISIBLE);
+        MiniGuide.setWide(on); // Live TV guide: narrower channel column, more timeline while the menu is hidden
     }
 
-    /** One menu entry in its narrow (one short line) or full look. */
-    private static void narrow(MainActivity a, android.widget.TextView v, boolean on) {
-        v.setTextSize(on ? 16 : 21);
-        v.setMaxLines(on ? 1 : Integer.MAX_VALUE);
-        v.setEllipsize(on ? android.text.TextUtils.TruncateAt.END : null);
-        if (on) v.setPadding(a.dp(10), a.dp(9), a.dp(6), a.dp(9));
-        else v.setPadding(a.dp(18), a.dp(13), a.dp(12), a.dp(13));
+    /** The same for the compact first-tier column (Live TV, while a playlist's categories are open). */
+    private static void setParentCollapsed(MainActivity a, boolean on) {
+        if (parentScroll == null) return;
+        parentCollapsed = on;
+        parentScroll.setVisibility(parentOn && !on ? android.view.View.VISIBLE : android.view.View.GONE);
     }
 
-    /** New entries added while the menu is narrow (the menu was rebuilt) get the narrow look too. */
-    static void restyle(MainActivity a) {
-        if (!collapsed) return;
-        for (int i = 0; i < a.side.getChildCount(); i++)
-            if (a.side.getChildAt(i) instanceof android.widget.TextView) narrow(a, (android.widget.TextView) a.side.getChildAt(i), true);
-    }
+    /** Called after a menu is rebuilt. Hidden menus stay hidden, so there is nothing to restyle now. */
+    static void restyle(MainActivity a) { }
 
     /** Back in Live TV: from the categories tier go up to the first tier. False when already at the top. */
     static boolean back(MainActivity a) {
@@ -360,7 +618,7 @@ final class LiveMenu {
             for (Map.Entry<String, ?> e : stored.entrySet()) {
                 if (!e.getKey().startsWith(head)) continue;
                 String id = e.getKey().substring(head.length()), title = String.valueOf(e.getValue());
-                if (title.isEmpty()) continue;
+                if (title.isEmpty() || a.library.hiddenAntenna(p.optString("id"), id)) continue; // hidden antenna channel
                 Object ext = stored.get(pre + "ext_live_" + id);
                 try {
                     JSONObject it = new JSONObject().put("stream_id", id).put("name", title)

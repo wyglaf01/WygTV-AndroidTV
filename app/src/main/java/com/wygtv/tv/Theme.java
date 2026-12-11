@@ -1,35 +1,42 @@
 package com.wygtv.tv;
 
 /**
- * Colour themes picked in Settings (Royal blue & bronze unless changed). Every theme follows the royal blue & bronze style:
+ * Colour themes picked in Settings (Midnight blue unless changed). Every theme is made of floating brushed-metal plates (see Skin):
  * a deep main colour for panels and focus, with bronze (or gold) trim, headings and focused tiles. Steampunk keeps the
- * original brass-on-leather artwork; the others wash the artwork in their own colour.
- * Settings > Appearance > Glass effect turns panels and buttons into frosted see-through glass (see {@link #glass}).
+ * original brass-on-leather artwork; the others float their plates on a plain near-black screen (SCREEN).
  */
 final class Theme {
-    static final String[] KEYS = {"royal", "steampunk", "cyan", "green", "brown", "gold"};
-    static final String[] LABELS = {"Royal blue & bronze (default)", "Steampunk (brass & leather)", "Teal & bronze", "Emerald & bronze", "Mahogany & bronze", "Black & gold"};
+    static final String[] KEYS = {"midnight", "gold", "steampunk", "cyan", "brown", "contrast", "amber"};
+    static final String[] LABELS = {"Midnight blue (easy to read, default)", "Gunmetal & gold", "Steampunk (copper & brass)", "Teal metal", "Mahogany metal",
+            "High contrast dark (easy to read)", "Warm amber (low blue light, easy to read)"};
 
     // The shared trim: Order STROKE, STROKE_FOCUS, ACCENT, HEADER, INK, TILE_A, TILE_B, TILE_STROKE, COPPER
     private static final int[] BRONZE = {0xffA8743A, 0xffF0C080, 0xffE6B070, 0xffD9A060, 0xff1A0F04, 0xffF0C88A, 0xffB0743A, 0xffFFE6BC, 0xffCD7F32};
     private static final int[] GOLD = {0xffB8913A, 0xffF5D488, 0xffEDC66E, 0xffE0B655, 0xff1A1404, 0xffF5D58E, 0xffB8893A, 0xffFFF0C4, 0xffD9A632};
     private static final int[] BRASS = {0xff8A6A3A, 0xffF0C878, 0xffEACB86, 0xffE8B86A, 0xff2A1708, 0xffF0D797, 0xffBA904A, 0xffFFF0C1, 0xffD9822B};
+    // Trims of the easy-to-read themes: a bright focus edge and bright focused tiles with very dark ink (WCAG AA or better, see ThemeTest).
+    private static final int[] HC_TRIM = {0xff9A8460, 0xffFFD400, 0xffFFD84D, 0xffFFE680, 0xff000000, 0xffFFE040, 0xffFFC400, 0xffFFFFFF, 0xffFFB000};
+    private static final int[] NIGHT_TRIM = {0xff9A8460, 0xffFFD466, 0xffFFD27A, 0xffFFE3A3, 0xff0A1020, 0xffFFDC80, 0xffF2BC50, 0xffFFFFFF, 0xffE6A848};
+    private static final int[] AMBER_TRIM = {0xffA07840, 0xffFFBE48, 0xffFFC468, 0xffFFD892, 0xff1A1006, 0xffFFD488, 0xffF5AE48, 0xffFFF3D6, 0xffE89438};
 
     // Each theme's own colours. Order: BG, PANEL, PANEL_END, FOCUS, TEXT, MUTED, HINT, AIRING
     private static final int[][] BASES = {
-            {0xff060C24, 0xff1A3480, 0xe60A1640, 0xff2D52C4, 0xffF4EFE6, 0xffC6CADD, 0xff8C93B8, 0xff23408F}, // royal blue
-            {0xff140B06, 0xff3A2414, 0xe61C100A, 0xff9C5B22, 0xffF5E8CA, 0xffD9BF94, 0xffB89F7C, 0xff6E3E1C}, // steampunk leather
-            {0xff04161A, 0xff0E4A52, 0xe6062428, 0xff168A96, 0xffEEF8F6, 0xffB6D3D2, 0xff7FA6A6, 0xff13606A}, // teal
-            {0xff04140C, 0xff0F4A2C, 0xe6062614, 0xff1E7A48, 0xffEEF8F0, 0xffB8D6C2, 0xff82A68E, 0xff145C36}, // emerald
-            {0xff160A08, 0xff5A2418, 0xe62A100A, 0xff8E3A26, 0xffF6ECE2, 0xffD9C2B2, 0xffA88E7E, 0xff6E2E1E}, // mahogany
-            {0xff0A0A0C, 0xff2A2A31, 0xe6141418, 0xff4C4C58, 0xffF5F1E8, 0xffCFCAC0, 0xff9A968E, 0xff3A3A44}, // black
+            {0xff07102A, 0xff14244C, 0xe60C1838, 0xff1F3B74, 0xffF2F5FF, 0xffCBD5EE, 0xffA8B6D8, 0xff203C74}, // midnight navy
+            {0xff0E0F12, 0xff4E5560, 0xe62A2E34, 0xff6E7684, 0xffF5F1E8, 0xffD4D0C8, 0xff9E9A94, 0xff3C424C}, // black: gunmetal steel plates, gold trim
+            {0xff1E1006, 0xff8E5424, 0xe6442A10, 0xffBA7A34, 0xffFFF4DE, 0xffE6CDA4, 0xffC2A47C, 0xff6E4418}, // steampunk: copper plates, brass trim
+            {0xff02303A, 0xff0A8C9C, 0xe6044A55, 0xff16B4C6, 0xffF2FBFA, 0xffBFE0DE, 0xff86B4B4, 0xff0A7480}, // teal
+            {0xff360C06, 0xffA8361E, 0xe6561A0E, 0xffD04E2E, 0xffFBF0E8, 0xffE6CABA, 0xffB89484, 0xff842A18}, // mahogany
+            {0xff000000, 0xff161616, 0xe60C0C0C, 0xff0A3480, 0xffF5F5F0, 0xffD6D6D0, 0xffB4B4AE, 0xff2E2E2E}, // high contrast: black, off-white text, yellow focus edge
+            {0xff181008, 0xff2E2112, 0xe622180C, 0xff4C3214, 0xffFFEBC8, 0xffF2D29E, 0xffD6B484, 0xff47321A}, // warm amber: no blue light
     };
-    private static final int[][] TRIMS = {BRONZE, BRASS, BRONZE, BRONZE, BRONZE, GOLD};
+    // The near-black screen behind everything (all themes but Steampunk), with a faint hint of the theme's colour.
+    private static final int[] SCREENS = {0xff040916, 0xff0A0B0D, 0xff1E1006, 0xff040F11, 0xff120705, 0xff000000, 0xff100A04};
+    private static final int[][] TRIMS = {NIGHT_TRIM, GOLD, BRASS, BRONZE, BRONZE, HC_TRIM, AMBER_TRIM};
 
     /** Used when no theme has been picked in Settings. */
-    static final String DEFAULT = "royal";
+    static final String DEFAULT = "midnight";
     static String key = DEFAULT;
-    static int BG, PANEL, PANEL_END, STROKE, STROKE_FOCUS, FOCUS, ACCENT, HEADER, TEXT, MUTED, HINT, INK, TILE_A, TILE_B, TILE_STROKE, COPPER, AIRING;
+    static int SCREEN, BG, PANEL, PANEL_END, STROKE, STROKE_FOCUS, FOCUS, ACCENT, HEADER, TEXT, MUTED, HINT, INK, TILE_A, TILE_B, TILE_STROKE, COPPER, AIRING;
 
     static { apply(DEFAULT); }
 
@@ -39,22 +46,28 @@ final class Theme {
         int i = indexOf(k);
         key = KEYS[i];
         int[] b = BASES[i], t = TRIMS[i];
+        SCREEN = SCREENS[i];
         BG = b[0]; PANEL = b[1]; PANEL_END = b[2]; FOCUS = b[3]; TEXT = b[4]; MUTED = b[5]; HINT = b[6]; AIRING = b[7];
         STROKE = t[0]; STROKE_FOCUS = t[1]; ACCENT = t[2]; HEADER = t[3]; INK = t[4]; TILE_A = t[5]; TILE_B = t[6]; TILE_STROKE = t[7]; COPPER = t[8];
     }
 
     static int indexOf(String k) {
         for (int i = 0; i < KEYS.length; i++) if (KEYS[i].equals(k)) return i;
-        return k.equals(DEFAULT) ? 0 : indexOf(DEFAULT);
+        for (int i = 0; i < KEYS.length; i++) if (KEYS[i].equals(DEFAULT)) return i;
+        return 0;
     }
 
-    /** Themes that were removed, and the theme their users move to. */
+    /**
+     * The saved theme to use: removed themes (Blue, Cobalt metal "royal", Emerald metal "green", Daylight) and anything
+     * unknown or empty move to the default, Midnight blue, so nobody is left on a theme that no longer exists.
+     */
     static String migrate(String k) {
-        return k == null || k.equals("blue") ? DEFAULT : k;
+        if (k == null) return DEFAULT;
+        for (String known : KEYS) if (known.equals(k)) return k;
+        return DEFAULT;
     }
 
-    /** Settings > Appearance > Glass effect: frosted see-through panels and buttons over a blurred backdrop. */
-    static final String PREF_GLASS = "glass_effect";
+    /** Frosted see-through glass look. No longer a setting: the app always uses the solid look (always false). */
     static boolean glass;
 
     /** Top and bottom fill of a button, row or panel: solid, or see-through glass with a light sheen on top. */
@@ -81,6 +94,9 @@ final class Theme {
     }
 
     static boolean steampunk() { return key.equals("steampunk"); }
+
+    /** The brightest text colour (every theme is dark, so plain white). */
+    static int bright() { return 0xffffffff; }
 
     /** The colour with its alpha replaced. */
     static int alpha(int color, int a) { return (color & 0x00ffffff) | (a << 24); }

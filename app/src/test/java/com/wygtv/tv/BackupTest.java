@@ -23,7 +23,7 @@ public class BackupTest {
         p.edit()
                 .putString("playlists", "[{\"id\":\"a\",\"type\":\"xtream\"},{\"id\":\"b\",\"type\":\"m3u\"}]")
                 .putString("active_playlist", "a")
-                .putString("theme", "green")
+                .putString("theme", "cyan")
                 .putBoolean("live_only", true)
                 .putString("start_screen", "guide")
                 .putString("live_format", "m3u8")
@@ -49,6 +49,18 @@ public class BackupTest {
         to.edit().putString("left_over", "x").commit();
         Backup.apply(to, new JSONObject(file).getJSONObject("prefs"));
         assertEquals(from.getAll(), to.getAll());
+    }
+
+    @Test public void onlineCodeStaysOnItsOwnTv() throws Exception {
+        FakePrefs from = sample();
+        from.edit().putString("online_code", "AAAA-BBBB-CCCC").commit();
+        JSONObject values = Backup.export(from).getJSONObject("prefs");
+        assertTrue(!values.has("online_code"));
+        FakePrefs to = new FakePrefs();
+        to.edit().putString("online_code", "DDDD-EEEE-FFFF").commit();
+        Backup.apply(to, values);
+        assertEquals("DDDD-EEEE-FFFF", to.getString("online_code", null));
+        assertEquals("cyan", to.getString("theme", null));
     }
 
     @Test public void summaryCountsWhatIsInside() throws Exception {

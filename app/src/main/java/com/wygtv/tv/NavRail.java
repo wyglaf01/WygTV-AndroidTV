@@ -30,20 +30,71 @@ final class NavRail {
     private final List<String[]> labels = new ArrayList<>();
     private boolean expanded;
     private View lastContentFocus;
+    private final List<String> keys = new ArrayList<>();
+    private String current;
+    /** The menu stays hidden until Left (or Back) opens it, and hides again when focus goes back into the screen. */
+    private boolean autoHide;
+    /** The menu entry focus last left from, so coming back with Left lands on it again. */
+    private TextView lastItem;
+    /** The rail on the screen now showing, so Back can open it (see {@link #open}). */
+    private static java.lang.ref.WeakReference<NavRail> showing = new java.lang.ref.WeakReference<>(null);
+
+    /**
+     * Opens the main menu on the left with this screen's entry highlighted. Back out of a screen's own menus lands
+     * here instead of on Home; Home opens only when it's picked from this menu. False when there's no menu showing.
+     */
+    static boolean open(MainActivity a) {
+        NavRail r = showing.get();
+        if (r == null || !r.usable() || r.items.isEmpty()) return false;
+        if (r.rail.hasFocus()) return true;
+        r.setExpanded(true); // a hidden menu (Home) has to show before it can take focus
+        View f = a.getCurrentFocus();
+        if (f != null && !r.inRail(f)) r.lastContentFocus = f;
+        TextView target = r.returnItem();
+        boolean moved = (target != null ? target : r.items.get(0)).requestFocus();
+        if (!moved) r.setExpanded(false);
+        return moved;
+    }
+
+    /**
+     * Back on a top screen (Home, or the TV Guide in Live TV only mode): the first press moves the highlight into the
+     * side menu; Back again from the side menu is what asks Quit WygTV?. True when the menu was opened by this press.
+     */
+    static boolean openFromScreen(MainActivity a) {
+        NavRail r = showing.get();
+        if (r == null || !r.usable() || r.rail.hasFocus()) return false;
+        return open(a);
+    }
 
     /** Wraps {@code content} in a frame with the rail on its left and returns the frame to show. */
     static FrameLayout wrap(MainActivity a, View content, String current) {
         FrameLayout frame = new FrameLayout(a);
+        // No icon strip down the side on any screen (Live TV too): the menu only shows while it has focus
+        // (Left at a screen's left edge, or Back), so the screen gets the full width.
+        boolean hide = true;
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1);
-        lp.leftMargin = a.dp(COLLAPSED_DP);
+        lp.leftMargin = hide ? 0 : a.dp(COLLAPSED_DP);
         frame.addView(content, lp);
         // Added after the content so the content's first item gets focus by default.
         NavRail r = new NavRail(a, current);
+        r.current = current;
+        r.autoHide = hide;
+        if (hide) r.rail.setVisibility(View.GONE);
+        showing = new java.lang.ref.WeakReference<>(r);
         frame.addView(r.rail, new FrameLayout.LayoutParams(a.dp(COLLAPSED_DP), -1, Gravity.START));
         // Remember where focus was in the screen, so Right (or OK on the current screen) goes back there.
         // Registered on the window while this screen is showing, and removed when it goes, so old screens don't pile up.
         android.view.ViewTreeObserver.OnGlobalFocusChangeListener track = (oldFocus, newFocus) -> {
-            if (oldFocus != null && newFocus != null && r.inRail(newFocus) && !r.inRail(oldFocus)) r.lastContentFocus = oldFocus;
+            if (oldFocus != null && newFocus != null && r.inRail(newFocus) && !r.inRail(oldFocus)) {
+                r.lastContentFocus = oldFocus;
+                // Coming in from the screen (◀): land on the entry for this screen, the one picked to get here,
+                // not whichever entry happens to be level with where the focus was.
+                TextView here = r.returnItem();
+                if (here != null && newFocus != here) r.rail.post(here::requestFocus);
+            }
+            // Leaving the menu for the screen: remember the entry, to come back to it with Left.
+            if (oldFocus != null && newFocus != null && r.inRail(oldFocus) && !r.inRail(newFocus) && oldFocus instanceof TextView && r.items.contains(oldFocus))
+                r.lastItem = (TextView) oldFocus;
         };
         frame.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             android.view.ViewTreeObserver observer;
@@ -60,6 +111,27 @@ final class NavRail {
         rail.setTag(FocusWrap.MENU); // Up/Down stay in the menu (FocusWrap.menuKey), wrapping at the ends
         rail.setPadding(a.dp(8), a.dp(16), a.dp(8), a.dp(12));
         rail.setBackground(background(false));
+        fill(current);
+    }
+
+    /**
+     * Builds the side menu again on the screen showing now, after your channel groups changed (made, renamed or
+     * deleted from a pop-up), so its ◆ entries are up to date without leaving the screen.
+     */
+    static void refresh(MainActivity a) {
+        NavRail r = showing.get();
+        if (r == null || r.a != a || !r.rail.isAttachedToWindow() || r.rail.hasFocus()) return;
+        r.rail.removeAllViews();
+        r.items.clear();
+        r.keys.clear();
+        r.labels.clear();
+        r.lastItem = null;
+        r.fill(r.current);
+        if (r.expanded) for (int i = 0; i < r.items.size(); i++) r.items.get(i).setText(r.labels.get(i)[0] + "   " + r.labels.get(i)[1]);
+    }
+
+    /** Adds the entries, in the saved Side menu order. */
+    private void fill(String current) {
         boolean vod = a.library.hasVod(); // any switched-on playlist with movies and series
         // Each movable entry under its Settings → Appearance → Side menu order key; laid out in the saved order.
         java.util.Map<String, Runnable> entries = new java.util.HashMap<>();
@@ -67,7 +139,7 @@ final class NavRail {
             // Live TV only (Settings → App mode): the guide is the main screen, plus Live TV and Settings.
             entries.put("guide", () -> add("▦", "TV Guide", "guide", current, () -> a.openGuide(null)));
             entries.put("live", () -> add("▣", "Live TV", "live", current, () -> a.browse("live")));
-            entries.put("msearch", () -> add("⌕", "Search channels", "search", current, () -> a.searchLive()));
+            // Search channels is the first entry of the Live TV menu, not in the side menu.
             entries.put("settings", () -> add("⚙", "Settings", "settings", current, () -> a.settings()));
         } else {
             entries.put("home", () -> add("⌂", "Home", "home", current, () -> a.home()));
@@ -77,16 +149,16 @@ final class NavRail {
                 entries.put("vod", () -> add("▶", "Movies", "vod", current, () -> a.browseVod("vod")));
                 entries.put("series", () -> add("▤", "Series", "series", current, () -> a.browseVod("series")));
             }
-            java.util.List<org.json.JSONObject> tuners = Antenna.tuners(a);
-            boolean airTv = AirTv.isOn(a.prefs);
-            if (!tuners.isEmpty() || airTv) entries.put("antenna", () -> {
-                for (org.json.JSONObject t : tuners) { // each HDHomeRun tuner
+            java.util.List<org.json.JSONObject> tuners = Antenna.sources(a);
+            if (!tuners.isEmpty()) entries.put("antenna", () -> {
+                for (org.json.JSONObject t : tuners) { // each HDHomeRun tuner, then each Free TV (IPTV-org) list
                     String id = Antenna.PREFIX + t.optString("id");
-                    add("📡", Antenna.nameOf(t), id, current, () -> a.showGuide(id, null, true)); // full TV guide of its channels
+                    add(Antenna.icon(t), Antenna.nameOf(t), id, current, () -> a.showGuide(id, null, true)); // full TV guide of its channels
                 }
-                if (airTv) add("📡", AirTv.nameOf(a.prefs), "airtv", current, () -> AirTv.open(a)); // opens the Sling app
             });
-            entries.put("msearch", () -> add("⌕", "Search", "msearch", current, () -> MasterSearch.show(a)));
+            // On Live TV, Search channels is the first entry of the Live TV menu, so the side menu doesn't repeat it.
+            // Everywhere else the side menu's Search looks through channels, movies and series.
+            if (!"live".equals(current)) entries.put("msearch", () -> add("⌕", "Search", "msearch", current, () -> MasterSearch.show(a)));
             entries.put("playlists", () -> add("☰", "Playlists", "playlists", current, () -> { Menus.playlistsFromSettings = false; a.playlists(); }));
             entries.put("settings", () -> add("⚙", "Settings", "settings", current, () -> a.settings()));
         }
@@ -98,7 +170,7 @@ final class NavRail {
             entries.get(keys.get(i)).run();
         }
         if (gap >= keys.size()) rail.addView(new View(a), new LinearLayout.LayoutParams(-1, 0, 1));
-        // Small Exit at the very bottom: asks "Quit WygTVorg?" first.
+        // Small Exit at the very bottom: asks "Quit WygTV?" first.
         add("⏻", "Exit", "exit", current, () -> a.confirmExit());
         TextView exit = items.get(items.size() - 1);
         exit.setTextSize(16);
@@ -107,6 +179,8 @@ final class NavRail {
         fitHeight();
         lockEnds();
     }
+
+    // ★ Favorites and your ◆ channel groups are not in the side menu: they are inside Live TV (LiveMenu.top).
 
     /** With many entries (several tuners), shrink the rows so every one fits on screen and none hides below the edge. */
     private void fitHeight() {
@@ -184,7 +258,61 @@ final class NavRail {
             return false;
         });
         items.add(v);
+        keys.add(key);
         labels.add(new String[]{icon, label});
+    }
+
+    /**
+     * Arrow keys never jump from a screen into the main side menu: at the edge of a screen the highlight stays where
+     * it is (Back opens the side menu). True when this arrow press would have moved into the side menu, so it is
+     * used up instead. Touch is unaffected.
+     */
+    static boolean blocksArrow(MainActivity a, android.view.KeyEvent e) {
+        int k = e.getKeyCode();
+        if (k != android.view.KeyEvent.KEYCODE_DPAD_LEFT && k != android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+                && k != android.view.KeyEvent.KEYCODE_DPAD_UP && k != android.view.KeyEvent.KEYCODE_DPAD_DOWN) return false;
+        NavRail r = showing.get();
+        if (r == null || !r.usable()) return false;
+        View f = a.getCurrentFocus();
+        if (f == null || r.inRail(f)) return false;
+        if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT && (r.autoHide || "live".equals(r.current))) {
+            // Left at the left edge of the screen works exactly like Back (which opens the side menu, steps out of a
+            // screen's own menus, …). Other arrows act as usual.
+            View root = f.getRootView();
+            if (!(root instanceof android.view.ViewGroup)) return false;
+            View next = android.view.FocusFinder.getInstance().findNextFocus((android.view.ViewGroup) root, f, View.FOCUS_LEFT);
+            if (next != null && !r.inRail(next)) return false;
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) a.onBackPressed();
+            return true;
+        }
+        if (r.autoHide) return false;
+        if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) return false;
+        int dir = k == android.view.KeyEvent.KEYCODE_DPAD_LEFT ? View.FOCUS_LEFT : k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT ? View.FOCUS_RIGHT
+                : k == android.view.KeyEvent.KEYCODE_DPAD_UP ? View.FOCUS_UP : View.FOCUS_DOWN;
+        View root = f.getRootView();
+        if (!(root instanceof android.view.ViewGroup)) return false;
+        View next = android.view.FocusFinder.getInstance().findNextFocus((android.view.ViewGroup) root, f, dir);
+        return next != null && r.inRail(next);
+    }
+
+    /** Where Left / Back into the menu lands: the entry it was last left from, else this screen's entry. */
+    private TextView returnItem() {
+        if (lastItem != null && lastItem.isAttachedToWindow()) return lastItem;
+        return hereItem();
+    }
+
+    /** The menu can be opened: on screen now (on Home it is hidden while closed, so only its screen has to show). */
+    private boolean usable() {
+        if (!rail.isAttachedToWindow()) return false;
+        if (!autoHide) return rail.isShown();
+        android.view.ViewParent p = rail.getParent();
+        return p instanceof View && ((View) p).isShown();
+    }
+
+    /** This screen's entry in the menu (e.g. ▣ Live TV on the Live TV screen), or null when it has none. */
+    private TextView hereItem() {
+        for (int i = 0; i < items.size() && i < keys.size(); i++) if (keys.get(i).equals(current)) return items.get(i);
+        return null;
     }
 
     private boolean inRail(View v) {
@@ -227,22 +355,21 @@ final class NavRail {
         ViewGroup.LayoutParams lp = rail.getLayoutParams();
         lp.width = a.dp(open ? EXPANDED_DP : COLLAPSED_DP);
         rail.setLayoutParams(lp);
+        if (autoHide) rail.setVisibility(open ? View.VISIBLE : View.GONE);
         rail.setBackground(background(open));
         for (int i = 0; i < items.size(); i++) items.get(i).setText(open ? labels.get(i)[0] + "   " + labels.get(i)[1] : labels.get(i)[0]);
     }
 
-    private GradientDrawable background(boolean open) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                open ? new int[]{Theme.pane(Theme.alpha(Theme.BG,0xfa)), Theme.pane(Theme.alpha(Theme.PANEL,0xf2))} : new int[]{Theme.pane(Theme.alpha(Theme.BG,0xe6)), Theme.pane(Theme.alpha(Theme.PANEL,0xcc))});
-        g.setStroke(a.dp(1), Theme.edge(false));
-        return g;
+    /** The side menu is a brushed-metal plate too, floating over the screen with its shadow to the right. */
+    private android.graphics.drawable.Drawable background(boolean open) {
+        return Skin.plate(a.getResources(), a.dp(1), new int[]{Theme.alpha(Theme.PANEL, open ? 0xfa : 0xf0), Theme.alpha(Theme.mix(Theme.PANEL, Theme.BG, 0.55f), open ? 0xfa : 0xf0)}, 1, Theme.edge(false), true);
     }
 
-    private GradientDrawable itemBg(boolean focused, boolean here) {
-        if (focused) { GradientDrawable t = Skin.tile(a, true); t.setCornerRadius(a.dp(10)); t.setStroke(a.dp(2), Theme.TILE_STROKE); return t; }
+    private android.graphics.drawable.Drawable itemBg(boolean focused, boolean here) {
+        if (focused) return Skin.railFocus(a);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 here ? new int[]{Theme.alpha(Theme.FOCUS,0x70), Theme.alpha(Theme.FOCUS,0x40)} : new int[]{0x00000000, 0x00000000});
-        g.setCornerRadius(a.dp(10));
+        g.setCornerRadius(0);
         if (here) g.setStroke(a.dp(1), Theme.edge(false));
         return g;
     }

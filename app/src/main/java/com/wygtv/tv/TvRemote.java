@@ -48,6 +48,7 @@ final class TvRemote {
 
     // Overlays.
     private LinearLayout banner;
+    private PlayerBar bar;
     private TextView bannerLogo, bannerTitle, bannerSource, bannerNow, bannerNext, numberBox;
     private String typed = "";
     private final Runnable hideBanner = () -> { if (banner != null) banner.setVisibility(View.GONE); };
@@ -70,6 +71,30 @@ final class TvRemote {
     TvRemote(MainActivity a) { this.a = a; }
 
     String currentId() { return id; }
+    String currentType() { return type; }
+    String currentExt() { return ext; }
+    String currentTitle() { return title; }
+    /** The channel list CH+/CH- walks through (null for movies and episodes). */
+    JSONArray currentList() { return zapList; }
+    PlayerView currentView() { return view; }
+
+    /** The player menu's window choice: the in-app mini player. */
+    private String[] windowItems() {
+        return new String[]{"▣  Mini player (keep watching while you browse)"};
+    }
+
+    private static String[] join(String[] first, String[] then) {
+        String[] out = new String[first.length + then.length];
+        System.arraycopy(first, 0, out, 0, first.length);
+        System.arraycopy(then, 0, out, first.length, then.length);
+        return out;
+    }
+
+    /** True (and done) when a player-menu pick was a window choice. */
+    private boolean windowPick(String pick) {
+        if (pick.startsWith("▣")) { MiniPlayer.shrink(a); return true; }
+        return false;
+    }
 
     // ---------------------------------------------------------------- player screen
 
@@ -108,6 +133,7 @@ final class TvRemote {
         nlp.setMargins(0, a.dp(28), a.dp(36), 0);
         frame.addView(numberBox, nlp);
         buildUpNext(frame);
+        bar = new PlayerBar(a, frame, isLive(), this::barOptions);
 
         if (isLive()) {
             playerView.setControllerAutoShow(false);
@@ -144,9 +170,9 @@ final class TvRemote {
         bannerNext.setSingleLine(true);
         banner.addView(bannerNext);
         TextView hints = text(isLive()
-                ? "▲ / CH± change channel    ▼ controls    0-9 channel number    OK restart / favorites / groups    INFO channel info    GUIDE TV guide    MENU options / subtitles    BACK exit"
-                : "series".equals(type) && Episodes.next(a) != null ? "◀▶ seek    ▶❚❚ play / pause    MENU next episode / options / subtitles    BACK exit"
-                : "◀▶ seek    ▶❚❚ play / pause    MENU options / subtitles    BACK exit", 14, Theme.MUTED, false);
+                ? "▲▼ / CH± change channel    OK options    hold OK favorites / groups    0-9 channel number    INFO channel info    GUIDE TV guide    MENU options / subtitles    BACK exit"
+                : "series".equals(type) && Episodes.next(a) != null ? "◀▶ seek    ▼ options    ▶❚❚ play / pause    MENU next episode / options / subtitles    BACK exit"
+                : "◀▶ seek    ▼ options    ▶❚❚ play / pause    MENU options / subtitles    BACK exit", 14, Theme.MUTED, false);
         hints.setPadding(0, a.dp(8), 0, 0);
         banner.addView(hints);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
@@ -217,6 +243,7 @@ final class TvRemote {
             if (ticket != epgTicket || !forId.equals(id)) return;
             JSONArray list = o == null ? null : o.optJSONArray("epg_listings");
             bannerNow.setText(list == null || list.length() == 0 ? "No guide information" : "Now  " + epgLine(list.optJSONObject(0)));
+            if (bar != null) bar.setNow(list == null || list.length() == 0 ? "" : epgLine(list.optJSONObject(0)));
             bannerNext.setText(list != null && list.length() > 1 ? "Next  " + epgLine(list.optJSONObject(1)) : "");
         });
     }
@@ -251,6 +278,7 @@ final class TvRemote {
         boolean controls = view.isControllerFullyVisible();
         int digit = RemoteKeys.digit(key);
         if (isLive() && digit >= 0) { if (down) typeDigit(digit); return true; }
+        if (bar != null && bar.showing() && bar.key(e)) return true;
         switch (key) {
             case KeyEvent.KEYCODE_CHANNEL_UP:
                 if (down && isLive()) zap(1);
@@ -263,9 +291,10 @@ final class TvRemote {
                 if (down) zap(1);
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                // Down shows the playback controls (live too) instead of changing channel; CH- still goes down a channel.
+                // Live: Down goes down a channel, like CH-. Movies and episodes: Down opens the options bar (OK does too).
                 if (controls) return false;
-                if (down && e.getRepeatCount() == 0) { hideBanner.run(); view.showController(); }
+                if (isLive()) { if (down) zap(-1); return true; }
+                if (down && e.getRepeatCount() == 0) openBar();
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
@@ -273,8 +302,9 @@ final class TvRemote {
                 if (controls) return false;
                 if (upNextShowing()) { if (down && e.getRepeatCount() == 0) Episodes.playNext(a); return true; }
                 if (!typed.isEmpty()) { if (down) { ui.removeCallbacks(commitNumber); commitNumber(); } return true; }
-                if (!isLive()) return false; // movies and episodes: OK shows the playback controls
-                if (down && e.getRepeatCount() == 0) channelOptions();
+                // Short press: the options bar along the bottom. Hold: channel options (live) or the
+                // playback controls with the seek bar (movies and episodes).
+                okKey(e);
                 return true;
             case KeyEvent.KEYCODE_INFO:
                 if (down) { if (banner.getVisibility() == View.VISIBLE) hideBanner.run(); else showBanner(); }
@@ -287,6 +317,9 @@ final class TvRemote {
                 return isLive();
             case KeyEvent.KEYCODE_MENU:
                 if (down) playerMenu();
+                return true;
+            case KeyEvent.KEYCODE_WINDOW: // the Window key some remotes have: shrink to the mini player
+                if (down && e.getRepeatCount() == 0) MiniPlayer.shrink(a);
                 return true;
             case KeyEvent.KEYCODE_CAPTIONS:
                 if (down && e.getRepeatCount() == 0 && a.subs != null) a.subs.toggle();
@@ -335,6 +368,7 @@ final class TvRemote {
         if (!a.mode.equals("player") || view == null) return false;
         if (!typed.isEmpty()) { ui.removeCallbacks(commitNumber); typed = ""; numberBox.setVisibility(View.GONE); return true; }
         if (view.isControllerFullyVisible()) { view.hideController(); return true; }
+        if (bar != null && bar.showing()) { bar.hide(); return true; }
         if (upNextShowing()) { upNextDismissed = true; endedSeconds = -1; upNext.setVisibility(View.GONE); return true; }
         return false;
     }
@@ -347,6 +381,7 @@ final class TvRemote {
         view = null;
         banner = null;
         upNext = null;
+        bar = null;
     }
 
     private void flashControls() { if (!isLive()) view.showController(); }
@@ -371,7 +406,12 @@ final class TvRemote {
             Toast.makeText(a, "Open a channel list to change channels with the remote.", Toast.LENGTH_SHORT).show();
             return;
         }
-        switchTo(zapList, RemoteKeys.wrap(zapIndex, delta, zapList.length()));
+        // Channel up/down steps over locked channels (they ask for the PIN only when picked from a list).
+        int to = RemoteKeys.wrap(zapIndex, delta, zapList.length());
+        for (int tries = 0; tries < zapList.length() && Parental.lockedItem(a, zapList.optJSONObject(to), "live"); tries++)
+            to = RemoteKeys.wrap(to, delta, zapList.length());
+        if (Parental.lockedItem(a, zapList.optJSONObject(to), "live")) return;
+        switchTo(zapList, to);
     }
 
     private void lastChannel() {
@@ -396,8 +436,7 @@ final class TvRemote {
         if (ext.isEmpty()) ext = "ts";
         if (a.subs != null) a.subs.newStream();
         if (a.recovery != null) a.recovery.newStream();
-        a.player.setMediaItem(MediaItem.fromUri(a.streamUrl("live", id, ext)));
-        a.player.prepare();
+        Players.switchTo(a.player, MediaItem.fromUri(a.streamUrl("live", id, ext))); // CH+/CH-: a fresh decoder, not a flushed one
         a.player.play();
         a.library.recordPlay("live", id, ext, title);
         view.hideController();
@@ -448,7 +487,7 @@ final class TvRemote {
     }
 
     /**
-     * OK on a live channel: Restart, Favorites, Add to channel group and New channel group (the guide pop-up
+     * Hold OK on a live channel: Resume, Favorites, Add to channel group and New channel group (the guide pop-up
      * without Hidden), with the channel banner shown under it for the logo, source and what's on.
      */
     private void channelOptions() {
@@ -467,7 +506,7 @@ final class TvRemote {
         a.player.setMediaItem(MediaItem.fromUri(a.streamUrl("live", id, ext)));
         a.player.prepare();
         a.player.play();
-        Toast.makeText(a, "Restarting " + title + "…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(a, "Resuming " + title + "…", Toast.LENGTH_SHORT).show();
     }
 
     private static String[] numbers(JSONArray list) {
@@ -531,8 +570,11 @@ final class TvRemote {
             String[] items = {mine ? "Remove from My List" : "Add to My List", subtitlesItem(), "Exit player"};
             if (next != null) items = new String[]{"▶  Play next episode   " + next, items[0], items[1], items[2]};
             final int shift = next != null ? 1 : 0;
+            final String[] base = items, windows = windowItems();
             new Dialogs.Builder(a).setTitle(title)
-                    .setItems(items, (d, which) -> {
+                    .setItems(join(windows, base), (d, picked) -> {
+                        if (picked < windows.length) { windowPick(windows[picked]); return; }
+                        int which = picked - windows.length;
                         if (shift == 1 && which == 0) { Episodes.playNext(a); return; }
                         int w = which - shift;
                         if (w == 0) { if (!listId.isEmpty()) toast(a.toggleMyList(listType, listItem) ? "Added to My List" : "Removed from My List"); }
@@ -542,8 +584,11 @@ final class TvRemote {
             return;
         }
         boolean fav = a.isFavorite("live", id);
+        final String[] windows = windowItems();
         new Dialogs.Builder(a).setTitle(title)
-                .setItems(new String[]{fav ? "Remove from Favorites" : "Add to Favorites", subtitlesItem(), "What's on (program guide)", "TV guide", "Channel list", "Exit player"}, (d, w) -> {
+                .setItems(join(windows, new String[]{fav ? "Remove from Favorites" : "Add to Favorites", subtitlesItem(), "What's on (program guide)", "TV guide", "Channel list", "Exit player"}), (d, picked) -> {
+                    if (picked < windows.length) { windowPick(windows[picked]); return; }
+                    int w = picked - windows.length;
                     if (w == 0) toast(a.toggleFavorite("live", id, title, ext) ? "Added to Favorites" : "Removed from Favorites");
                     else if (w == 1) { if (a.subs != null) a.subs.choose(); }
                     else if (w == 2) a.guide(id, title);
@@ -551,6 +596,104 @@ final class TvRemote {
                     else if (w == 4) channelList();
                     else a.onBackPressed();
                 }).show();
+    }
+
+    /** How long OK must be held in the player before it counts as a long press. */
+    private static final int OK_HOLD_MS = 600;
+    private boolean okDown, okLongDone;
+    private final Runnable okHeld = () -> {
+        if (!okDown) return;
+        okLongDone = true;
+        okLong();
+    };
+
+    /** OK in the player: a quick press opens the options bar, holding it opens the second pop-up. */
+    private void okKey(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN) {
+            if (e.getRepeatCount() == 0) {
+                okDown = true;
+                okLongDone = false;
+                ui.removeCallbacks(okHeld);
+                ui.postDelayed(okHeld, OK_HOLD_MS);
+            } else if (okDown && !okLongDone && e.isLongPress()) {
+                ui.removeCallbacks(okHeld);
+                okHeld.run();
+            }
+            return;
+        }
+        if (e.getAction() != KeyEvent.ACTION_UP) return;
+        ui.removeCallbacks(okHeld);
+        boolean wasDown = okDown, wasLong = okLongDone;
+        okDown = false;
+        okLongDone = false;
+        if (wasDown && !wasLong && !e.isCanceled()) openBar();
+    }
+
+    private void okLong() {
+        if (isLive()) channelOptions();
+        else { hideBanner.run(); view.showController(); }
+    }
+
+    /** Quick OK (and D-pad Down for movies and episodes): the options bar along the bottom of the picture (in place of the playback controls). */
+    private void openBar() {
+        hideBanner.run();
+        view.hideController();
+        bar.show(title);
+        if (isLive()) { bar.setNow(""); loadNowNext(); }
+    }
+
+    /**
+     * The options bar's buttons for what is playing now. Left: what to watch (channels, guide, favorite / start over,
+     * next episode, My List). Centre: Play / Pause (with Back / Ahead 10 s for movies and episodes). Right: subtitles,
+     * audio, picture, mini player, exit. Reconnecting a frozen channel stays in the hold-OK pop-up.
+     */
+    private java.util.List<PlayerBar.Option> barOptions() {
+        final int LT = PlayerBar.LEFT, MID = PlayerBar.CENTER, RT = PlayerBar.RIGHT;
+        java.util.List<PlayerBar.Option> o = new java.util.ArrayList<>();
+        boolean playing = a.player != null && a.player.isPlaying();
+        PlayerBar.Option play = new PlayerBar.Option(MID, playing ? R.drawable.pb_pause : R.drawable.pb_play, playing ? "Pause" : "Play", null, () -> {
+            if (a.player == null) return;
+            if (a.player.isPlaying()) a.player.pause(); else a.player.play();
+        }).primary();
+        if (isLive()) {
+            boolean fav = a.isFavorite("live", id);
+            o.add(new PlayerBar.Option(LT, R.drawable.pb_channels, "Channels", null, bar.closing(this::channelList)));
+            o.add(new PlayerBar.Option(LT, R.drawable.pb_guide, "Guide", null, bar.closing(this::openGuideFromPlayer)));
+            o.add(new PlayerBar.Option(LT, fav ? R.drawable.pb_star : R.drawable.pb_star_border, "Favorite", fav ? "On" : "Off",
+                    () -> toast(a.toggleFavorite("live", id, title, ext) ? "Added to Favorites" : "Removed from Favorites")));
+            o.add(new PlayerBar.Option(LT, R.drawable.pb_more, "Options", "Groups", bar.closing(this::channelOptions)));
+            // Info comes first (focused when the bar opens): the channel banner with logo, Source, Now and Next.
+            o.add(new PlayerBar.Option(MID, R.drawable.pb_info, "Info", null, bar.closing(this::showBanner)).primary());
+            play.primary = false;
+            o.add(play);
+        } else {
+            o.add(new PlayerBar.Option(LT, R.drawable.pb_replay, "Start over", null, () -> { if (a.player != null) a.player.seekTo(0); }));
+            String next = "series".equals(type) ? Episodes.nextLabel(a) : null;
+            if (next != null) o.add(new PlayerBar.Option(LT, R.drawable.pb_next, "Next", next, bar.closing(() -> Episodes.playNext(a))));
+            final boolean series = "series".equals(type);
+            final String listType = series ? "series" : "vod", listId = series ? (a.watching != null ? a.watching[0] : "") : id;
+            if (!listId.isEmpty()) {
+                boolean mine = a.inMyList(listType, listId);
+                o.add(new PlayerBar.Option(LT, mine ? R.drawable.pb_mylist_done : R.drawable.pb_mylist, "My List", mine ? "Added" : null, () -> {
+                    JSONObject item = new JSONObject();
+                    try {
+                        item.put(series ? "series_id" : "stream_id", listId).put("name", series && a.seriesTitle != null ? a.seriesTitle : title);
+                        if (!series) item.put("container_extension", ext);
+                    } catch (Exception ignored) { }
+                    toast(a.toggleMyList(listType, item) ? "Added to My List" : "Removed from My List");
+                }));
+            }
+            o.add(new PlayerBar.Option(MID, R.drawable.pb_rewind, "−10 s", null, () -> seek(-SEEK_SHORT_MS)));
+            o.add(play);
+            o.add(new PlayerBar.Option(MID, R.drawable.pb_forward, "+10 s", null, () -> seek(SEEK_SHORT_MS)));
+        }
+        int audio = PlayerBar.audioCount(a);
+        o.add(new PlayerBar.Option(RT, R.drawable.pb_subtitles, "Subtitles", a.subs != null && a.subs.on() ? "On" : "Off", bar.closing(() -> { if (a.subs != null) a.subs.choose(); })));
+        if (audio > 1) o.add(new PlayerBar.Option(RT, R.drawable.pb_audio, "Audio", audio + " tracks", bar.closing(() -> PlayerBar.chooseAudio(a))));
+        o.add(new PlayerBar.Option(RT, R.drawable.pb_picture, "Picture", PlayerBar.fitLabel(a), () -> PlayerBar.applyFit(a, 1)));
+        o.add(new PlayerBar.Option(RT, R.drawable.pb_mini, "Mini", null, bar.closing(() -> MiniPlayer.shrink(a))));
+        o.add(new PlayerBar.Option(RT, R.drawable.pb_exit, "Exit", null, bar.closing(a::onBackPressed)));
+        return o;
     }
 
     private String subtitlesItem() { return "Subtitles / CC: " + (a.subs != null && a.subs.on() ? "on" : "off"); }
@@ -661,11 +804,8 @@ final class TvRemote {
         return t;
     }
 
-    private GradientDrawable panel() {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Theme.pane(Theme.alpha(Theme.PANEL,0xe6)), Theme.alpha(Theme.BG, Theme.glass ? 0xb0 : 0xf0)});
-        g.setCornerRadius(a.dp(14));
-        g.setStroke(a.dp(Theme.glass ? 1 : 2), Theme.glass ? Theme.edge(false) : Theme.STROKE_FOCUS);
-        return g;
+    private android.graphics.drawable.Drawable panel() {
+        return Skin.plate(a.getResources(), a.dp(1), new int[]{Theme.alpha(Theme.PANEL, 0xf0), Theme.alpha(Theme.BG, 0xf0)}, 2, Theme.STROKE_FOCUS, true);
     }
 
 }

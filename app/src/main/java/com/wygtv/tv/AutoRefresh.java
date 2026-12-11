@@ -28,7 +28,7 @@ final class AutoRefresh {
     /** How often: "start" (every start-up), "6" / "12" / "24" hours, or "manual" (only when asked). */
     static final String PREF_EVERY = "refresh_every";
     static final String[] EVERY_KEYS = {"start", "6", "12", "24", "manual"};
-    static final String[] EVERY_LABELS = {"Every time WygTVorg starts", "Every 6 hours", "Every 12 hours", "Every 24 hours", "Only when I press Update now"};
+    static final String[] EVERY_LABELS = {"Every time WygTV starts", "Every 6 hours", "Every 12 hours", "Every 24 hours", "Only when I press Update now"};
     static final String EVERY_DEFAULT = "12";
     /** true (default): a new playlist or guide link loads right away. false: it loads the first time it is opened. */
     static final String PREF_ON_ADD = "refresh_on_add";
@@ -150,6 +150,8 @@ final class AutoRefresh {
      * and run it when done (or when the viewer chooses to continue in the background).
      */
     static void updateAll(MainActivity a, Runnable then) {
+        a.library.dropLiveSearchCache(); // search downloads the fresh channel lists next time
+        Showcase.forget(a); // the main screen's popular rows are looked up again
         List<Step> steps = new ArrayList<>();
         JSONArray on = a.library.inUse();
         for (int i = 0; i < on.length(); i++) { JSONObject p = on.optJSONObject(i); if (p != null) addPlaylist(a, steps, p, true); }
@@ -162,6 +164,7 @@ final class AutoRefresh {
      * screen it was started from.
      */
     static void updateOne(MainActivity a, JSONObject p, Runnable after) {
+        a.library.dropLiveSearchCache(); // search downloads the fresh channel lists next time
         List<Step> steps = new ArrayList<>();
         addPlaylist(a, steps, p, true);
         boolean wait = waits(a.prefs);

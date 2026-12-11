@@ -37,13 +37,13 @@ final class VodMenu {
         TextView focusMe = null;
         for (int i = 0; i < pls.length(); i++) {
             JSONObject p = pls.optJSONObject(i);
-            if (p == null || Library.isHdhr(p)) continue;
+            if (p == null || Library.isSeparate(p)) continue;
             String pid = p.optString("id");
             boolean isActive = pid.equals(active);
             // M3U playlists have no movies or series; show one only while it is the playing playlist.
             if (!isActive && Library.M3U.equals(p.optString("type"))) continue;
             boolean expanded = open.contains(pid);
-            TextView head = a.button((expanded ? "▼  " : "▶  ") + Library.nameOf(p) + (isActive ? "  ●" : ""), a.side, () -> {
+            TextView head = a.button((expanded ? "▼  " : "▶  ") + Library.nameOf(p), a.side, () -> {
                 if (!open.remove(pid)) open.add(pid);
                 render(a, pid);
             });
@@ -95,6 +95,7 @@ final class VodMenu {
     private static TextView entry(MainActivity a, JSONObject p, String label, String id, boolean isActive) {
         return a.button("    " + label, a.side, () -> {
             if (isActive) { a.loadItems(id); return; }
+            Switching.show(a, p);
             a.switchPlaylist(p);
             open.add(p.optString("id"));
             a.resumeCategory = id;

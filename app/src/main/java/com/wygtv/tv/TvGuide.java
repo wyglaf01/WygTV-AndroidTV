@@ -137,6 +137,22 @@ final class TvGuide {
         source.setId(View.generateViewId());
         sourceId = source.getId();
         source.setTag(NavRail.TOP_TARGET);
+        // An antenna tuner's guide: hide or show its channels (hidden ones are left out everywhere in the app).
+        if (Antenna.isAntenna(a.category)) {
+            final String src = a.category;
+            final JSONObject tuner = a.library.find(src.substring(Antenna.PREFIX.length()));
+            if (tuner != null) {
+                TextView hide = Library.isFree(tuner)
+                        ? a.button("⊘  Hide / show categories", bar, () -> Manage.categories(a, tuner, () -> Antenna.openGuide(a, src, null, true)))
+                        : a.button("⊘  Hide / show channels", bar, () -> Manage.antennaChannels(a, tuner, () -> Antenna.openGuide(a, src, null, true)));
+                hide.setTextSize(15);
+                hide.setSingleLine(true);
+                hide.setPadding(a.dp(14), 0, a.dp(14), 0);
+                LinearLayout.LayoutParams hideLp = new LinearLayout.LayoutParams(-2, a.dp(38));
+                hideLp.setMargins(0, 0, a.dp(12), 0);
+                hide.setLayoutParams(hideLp);
+            }
+        }
         // Channel search (same screen as Live TV → Search): 3+ letters, every playlist, favorites from the results.
         TextView find = a.button("⌕  Search", bar, a::searchLive);
         find.setTextSize(15);
@@ -153,7 +169,7 @@ final class TvGuide {
 
         int screenW = a.getResources().getDisplayMetrics().widthPixels;
         chanW = a.dp(200);
-        timelineW = Math.max(a.dp(320), screenW - a.dp(48) - a.dp(NavRail.COLLAPSED_DP) - chanW - a.dp(8));
+        timelineW = Math.max(a.dp(320), screenW - a.dp(48) - chanW - a.dp(8));
 
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -235,7 +251,7 @@ final class TvGuide {
         FrameLayout frame = new FrameLayout(a);
         GradientDrawable border = new GradientDrawable();
         border.setColor(0xff000000);
-        border.setCornerRadius(a.dp(10));
+        border.setCornerRadius(0);
         border.setStroke(a.dp(3), Theme.STROKE_FOCUS);
         frame.setBackground(border);
         frame.setPadding(a.dp(3), a.dp(3), a.dp(3), a.dp(3));
@@ -328,6 +344,13 @@ final class TvGuide {
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setPadding(a.dp(12), 0, a.dp(8), 0);
         name.setBackground(rowBg(false));
+        // Touch: tapping the channel name previews it; tapping a show opens it full screen. Hold for options.
+        name.setClickable(true);
+        // Touch only: with the D-pad the highlight never lands on the name, so Left from a row's first show at "now"
+        // opens the side menu straight away (like Back) instead of seeming to do nothing.
+        name.setFocusable(false);
+        name.setOnClickListener(v -> previewRow(i));
+        name.setOnLongClickListener(v -> { options(i); return true; });
         ChannelIcons.attach(name, ch.optString("stream_icon"), ch.optString("name", "Channel"), 24);
         if (hiddenCh) name.setAlpha(.45f);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(chanW, -1);
@@ -402,6 +425,8 @@ final class TvGuide {
             if (focused && !rebuilding) onCellFocused(row, c);
         });
         v.setOnClickListener(view -> {
+            // A tap on a show opens it full screen (tap the channel name to preview instead).
+            if (view.isInTouchMode()) { playFullScreen(row); return; }
             // "OK only" preview: the first OK previews this channel, OK again opens it full screen.
             if (PreviewDelay.okOnly(a.prefs) && !(preview != null && key(row).equals(previewId)) && !streamId(row).isEmpty()) {
                 if (pendingPreview != null) ui.removeCallbacks(pendingPreview);
@@ -410,6 +435,9 @@ final class TvGuide {
         });
         v.setOnLongClickListener(view -> { options(row); return true; });
         if (topRow(row)) v.setNextFocusUpId(sourceId);
+        // Scrolled later than "now": Left on the first show steps back in time (the key listener below), so keep the
+        // highlight here rather than letting NavRail treat it as the screen's left edge and open the side menu.
+        if (first && winStart > EpgGrid.windowStart(now())) { v.setId(View.generateViewId()); v.setNextFocusLeftId(v.getId()); }
         v.setOnKeyListener((view, key, e) -> {
             if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (key == KeyEvent.KEYCODE_DPAD_RIGHT && last) {
@@ -417,7 +445,7 @@ final class TvGuide {
                 return true;
             }
             if (key == KeyEvent.KEYCODE_DPAD_LEFT && first) {
-                // At "now" there is nothing earlier to show, so Left falls through to the side menu.
+                // At "now" there is nothing earlier to show: Left is the screen's left edge and opens the side menu (NavRail.blocksArrow).
                 if (winStart <= EpgGrid.windowStart(now())) return false;
                 shiftWindow(row, -2 * EpgGrid.SLOT, c.start - 1);
                 return true;
@@ -427,11 +455,11 @@ final class TvGuide {
         return v;
     }
 
-    private GradientDrawable cellBg(boolean focused, boolean airing) {
+    private android.graphics.drawable.Drawable cellBg(boolean focused, boolean airing) {
         if (focused) return a.homeTileBackground(true);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 airing ? new int[]{Theme.pane(Theme.alpha(Theme.AIRING,0xeb)), Theme.pane(Theme.alpha(Theme.mix(Theme.AIRING,Theme.BG,0.5f),0xeb))} : Theme.surface(false));
-        g.setCornerRadius(a.dp(8));
+        g.setCornerRadius(0);
         g.setStroke(a.dp(1), airing ? Theme.mix(Theme.STROKE,Theme.ACCENT,0.4f) : Theme.edge(false));
         return g;
     }
@@ -439,7 +467,7 @@ final class TvGuide {
     private GradientDrawable rowBg(boolean focused) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(Theme.pane(focused ? Theme.alpha(Theme.FOCUS,0xbf) : Theme.alpha(Theme.mix(Theme.BG,Theme.PANEL,0.4f),0xe0)));
-        g.setCornerRadius(a.dp(8));
+        g.setCornerRadius(0);
         g.setStroke(a.dp(1), focused ? Theme.STROKE_FOCUS : Theme.edge(false));
         return g;
     }
@@ -479,6 +507,28 @@ final class TvGuide {
         focusTime = c.contains(focusTime) ? focusTime : c.contains(n) ? n : c.start;
         showInfo(row, c);
         schedulePreview(row);
+    }
+
+    /** Tap on a channel name: highlight that row and preview it straight away. */
+    private void previewRow(int row) {
+        if (row != focusRow) {
+            TextView old = rowNames.get(focusRow);
+            if (old != null) old.setBackground(rowBg(false));
+        }
+        TextView name = rowNames.get(row);
+        if (name != null) name.setBackground(rowBg(true));
+        focusRow = row;
+        long n = now();
+        focusTime = n;
+        LinearLayout cells = rowCells.get(row);
+        if (cells != null && cells.getChildCount() > 0) {
+            List<EpgGrid.Cell> list = new ArrayList<>();
+            for (int k = 0; k < cells.getChildCount(); k++) list.add((EpgGrid.Cell) cells.getChildAt(k).getTag());
+            showInfo(row, list.get(Math.max(0, EpgGrid.indexAt(list, n))));
+        }
+        if (pendingPreview != null) ui.removeCallbacks(pendingPreview);
+        pendingPreview = null;
+        startPreview(row);
     }
 
     private void drawTimeHeader() {
@@ -578,6 +628,9 @@ final class TvGuide {
                 JSONObject c = a.categories.optJSONObject(k);
                 if (c != null && cid.equals(c.optString("category_id"))) return c.optString("category_name");
             }
+        } else {
+            String other = GuideSources.categoryName(ch.optString("playlist"), ch.optString("category_id"));
+            if (!other.isEmpty()) return other;
         }
         if (!mixed) return categoryTitle;
         JSONObject p = otherPlaylist(row);
@@ -588,7 +641,8 @@ final class TvGuide {
     private void options(int row) {
         JSONObject ch = channels.optJSONObject(row);
         final int s = session;
-        GuideOptions.show(a, ch, (hidden, fav) -> {
+        // Showing one of your channel groups: its pop-up also has Remove from / Add / remove channels.
+        GuideOptions.show(a, ch, VirtualCategories.isVirtual(a.category) ? a.category : null, (hidden, fav) -> {
             if (s != session) return;
             // Taken off Favorites while showing Favorites: the row leaves. A hidden row stays, dimmed, so it can be switched back.
             if (!fav && "fav".equals(a.category)) {
@@ -684,12 +738,19 @@ final class TvGuide {
     private void syncPreviewLabel() {
         if (previewLabel == null || PreviewDelay.DEFAULT.equals(PreviewDelay.key(a.prefs))) return;
         if (preview != null && previewName != null) previewLabel.setText(previewName + " · live preview");
-        else previewLabel.setText(PreviewDelay.okOnly(a.prefs) ? "Press OK to preview" : "Rest on a channel to preview it");
+        else previewLabel.setText(previewLabel.isInTouchMode() ? "Tap a channel name to preview it" : PreviewDelay.okOnly(a.prefs) ? "Press OK to preview" : "Rest on a channel to preview it");
     }
 
     private void startPreview(int row) {
+        if (MiniPlayer.active()) return; // the mini player is playing: no second stream (or tuner) for the preview
         String id = key(row);
         if (streamId(row).isEmpty() || (preview != null && id.equals(previewId))) return;
+        if (Parental.lockedItem(a, channels.optJSONObject(row), "live")) {
+            if (preview != null) preview.stop();
+            previewId = null;
+            previewError.setVisibility(View.VISIBLE);
+            return;
+        }
         String url = streamUrl(row);
         if (url == null) {
             // A channel from another M3U playlist: read that playlist first, then preview.
@@ -715,8 +776,7 @@ final class TvGuide {
                 }
             });
         }
-        preview.setMediaItem(MediaItem.fromUri(url));
-        preview.prepare();
+        Players.switchTo(preview, MediaItem.fromUri(url)); // a fresh decoder for each channel (see Players.switchTo)
         preview.play();
         syncPreviewLabel();
     }

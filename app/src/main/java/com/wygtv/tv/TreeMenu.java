@@ -44,6 +44,15 @@ final class TreeMenu {
         lastMain = null;
     }
 
+    /** No column on this page: forgets the last one, so Left / Right and Back act as on any other page. */
+    static void clear() {
+        scroll = null;
+        column = null;
+        current = null;
+        main = null;
+        lastMain = null;
+    }
+
     /** A small heading in the column (the name of the level the entries below belong to). */
     static void heading(MainActivity a, String text) {
         TextView h = a.label(text, 13);
@@ -73,7 +82,7 @@ final class TreeMenu {
         View.OnFocusChangeListener old = v.getOnFocusChangeListener();
         v.setOnFocusChangeListener((w, f) -> {
             if (old != null) old.onFocusChange(w, f);
-            if (!here) v.setTextColor(f ? 0xffffffff : Theme.MUTED);
+            if (!here) v.setTextColor(f ? Theme.bright() : Theme.MUTED);
         });
         return v;
     }
@@ -87,6 +96,23 @@ final class TreeMenu {
             LinearLayout col = column;
             s.post(() -> s.requestChildRectangleOnScreen(col, new android.graphics.Rect(0, cur.getTop(), cur.getWidth(), cur.getBottom()), true));
         }
+    }
+
+    /** Puts the highlight on the column's marked entry (or its first entry), e.g. when a page opens on its menu tree. */
+    static void focusTree() {
+        if (column == null) return;
+        if (main != null) {
+            View f = main.findFocus();
+            if (f != null) lastMain = f;
+        }
+        if (current != null) current.requestFocus();
+        else focusFirst(column);
+    }
+
+    /** True while the highlight is in the column. */
+    static boolean inTree(MainActivity a) {
+        View f = a.getCurrentFocus();
+        return f != null && scroll != null && scroll.isAttachedToWindow() && inside(f, scroll);
     }
 
     /**

@@ -57,7 +57,7 @@ final class Menus {
         heading.setTypeface(null, Typeface.BOLD);
         heading.setGravity(Gravity.CENTER);
         center.addView(heading, new LinearLayout.LayoutParams(-1, a.dp(56)));
-        TextView hint = a.label("Pick how your provider gave you access, or restore a WygTVorg backup. You can add more playlists later from the menu.", 16);
+        TextView hint = a.label("Pick how your provider gave you access, or restore a WygTV backup. You can add more playlists later from the menu.", 16);
         hint.setTextColor(Theme.MUTED);
         hint.setGravity(Gravity.CENTER);
         center.addView(hint, new LinearLayout.LayoutParams(-1, a.dp(40)));
@@ -67,6 +67,7 @@ final class Menus {
         TextView xtream = a.homeTile("⚙", "Xtream Codes\nserver + username", tiles, () -> xtreamForm(a, null, null));
         a.homeTile("☰", "M3U link\nplaylist URL", tiles, () -> m3uForm(a, null));
         a.homeTile("📡", "HDHomeRun\nantenna TV tuner", tiles, () -> hdhrForm(a, null));
+        a.homeTile("🌐", "Free TV\nIPTV-org (GitHub)", tiles, () -> FreeTv.add(a, () -> { if (!a.library.isEmpty()) a.firstScreen(); }));
         a.homeTile("↺", "Restore\nfrom a backup", tiles, () -> Backup.restore(a));
         for (int i = 0; i < tiles.getChildCount(); i++) ((TextView) tiles.getChildAt(i)).setTextSize(21);
         xtream.requestFocus();
@@ -78,15 +79,14 @@ final class Menus {
         boolean fromSettings = playlistsFromSettings;
         a.mode = "playlists";
         a.shell(fromSettings ? "SETTINGS  •  PLAYLISTS" : "PLAYLISTS");
-        // Opened from Settings > Manage playlists: the Settings tree stays collapsed on the left, Manage playlists marked.
-        if (fromSettings) settingsTree(a, GROUP_PLAYLISTS);
+        TreeMenu.clear(); // full width; Back returns to Settings > Manage playlists when opened from there
         LinearLayout list = column(a);
         note(a, list, "Every playlist that is on is ready to watch at once in Live TV, Movies, Series, the TV guide and Search. Press OK on a playlist to turn it on or off, edit it, refresh it or delete it.");
         JSONArray all = a.library.all();
         View focus = null;
         for (int i = 0; i < all.length(); i++) {
             JSONObject p = all.optJSONObject(i);
-            if (p == null || Library.isHdhr(p)) continue; // tuners are managed in Settings > HDHomeRun antenna TV
+            if (p == null || Library.isSeparate(p)) continue; // tuners and Free TV lists are managed in Settings
             boolean on = a.library.isOn(p);
             String updated = on ? AutoRefresh.playlistLine(a, p) : "";
             TextView row = a.button((on ? "☑  " : "☐  ") + p.optString("title", "Playlist") + (on ? "" : "   (off)") + "\n      " + describe(p) + (updated.isEmpty() ? "" : "  •  " + updated), list, () -> playlistActions(a, p));
@@ -94,7 +94,7 @@ final class Menus {
             if (!on) row.setTextColor(Theme.MUTED);
             if (focus == null) focus = row;
         }
-        if (all.length() > 1) a.button("☑  Turn playlists on or off…", list, () -> Manage.playlistsOnOff(a, () -> playlists(a)));
+        if (all.length() > 1) a.button("☑  Select Active Playlists…", list, () -> Manage.playlistsOnOff(a, () -> playlists(a)));
         TextView addX = a.button("+  Add an Xtream Codes login", list, () -> xtreamForm(a, null, null));
         a.button("+  Add an M3U playlist link", list, () -> m3uForm(a, null));
         int extraCount = a.library.extras.urls().size();
@@ -156,9 +156,8 @@ final class Menus {
             else if (which == 3) Manage.categories(a, p, () -> playlists(a));
             else if (which == 4) guideSource(a, p, () -> playlists(a));
             else new Dialogs.Builder(a).setTitle("Delete “" + p.optString("title", "Playlist") + "”?")
-                        .setMessage(FreeTv.is(p) ? "You can add it back any time in Settings > Manage playlists > Free TV channels." : "Its favorites stay saved, so they come back if you add the same playlist again.")
+                        .setMessage("Its favorites stay saved, so they come back if you add the same playlist again.")
                         .setPositiveButton("Delete", (d2, w2) -> {
-                            if (FreeTv.is(p)) a.prefs.edit().putBoolean(FreeTv.REMOVED, true).apply();
                             a.library.remove(p.optString("id"));
                             a.forgetPlaylistData();
                             if (a.library.isEmpty()) setup(a); else playlists(a);
@@ -183,6 +182,16 @@ final class Menus {
         AutoRefresh.updateOne(a, p, () -> { if (tuner) backToTuners(a); else playlists(a); });
     }
 
+    /**
+     * After a playlist sent from the phone is saved and loaded: Manage channels opens on it, to hide or show its
+     * categories; OK on Save (or leaving the page) goes on to the first screen.
+     */
+    private static void afterPhoneAdd(MainActivity a, JSONObject p) {
+        if (a.isFinishing() || a.isDestroyed()) return;
+        Toast.makeText(a, "Saved. Hide or show its categories, then press OK on Save.", Toast.LENGTH_LONG).show();
+        Manage.categories(a, p, a::firstScreen);
+    }
+
     // ------------------------------------------------------------------ add / edit forms
 
     /** Xtream login form. {@code prefill} = {server, user, pass} from a pasted get.php link. */
@@ -191,13 +200,15 @@ final class Menus {
         a.shell(existing == null ? "ADD XTREAM CODES LOGIN" : "EDIT PLAYLIST");
         LinearLayout form = column(a);
         form.setPadding(a.dp(80), a.dp(4), a.dp(80), 0);
+        LinearLayout phoneSlot = phoneSlot(a, form); // "Type it on your phone" goes first, at the top
         EditText title = a.field(form, "Playlist name (e.g. Living room)", existing == null ? "" : existing.optString("title"));
         EditText host = a.field(form, "Server URL (http://host:port) or a full get.php link", prefill != null ? prefill[0] : existing == null ? "" : existing.optString("host"));
         EditText user = a.field(form, "Username", prefill != null ? prefill[1] : existing == null ? "" : existing.optString("user"));
         EditText pass = a.field(form, "Password", prefill != null ? prefill[2] : existing == null ? "" : existing.optString("pass"));
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the provider's", existing == null ? "" : existing.optString("epg"));
-        a.button("Save & connect", form, () -> {
+        final boolean[] fromPhone = {false};
+        TextView save = a.button("Save & connect", form, () -> {
             String h = host.getText().toString().trim();
             String[] fromLink = M3u.xtreamLogin(h);
             if (fromLink != null) { h = fromLink[0]; user.setText(fromLink[1]); pass.setText(fromLink[2]); host.setText(h); }
@@ -220,11 +231,28 @@ final class Menus {
                 a.library.put(p);
                 a.switchPlaylist(p);
                 Toast.makeText(a, "Connected to " + p.optString("title"), Toast.LENGTH_SHORT).show();
-                AutoRefresh.added(a, p, a::home);
+                AutoRefresh.added(a, p, fromPhone[0] ? () -> afterPhoneAdd(a, p) : a::firstScreen);
             }, "Connection failed");
         });
+        TextView phone = a.button("📱  Type it on your phone", phoneSlot, () -> PhoneEntry.open(a, "Xtream Codes login",
+                "The server can also be a full get.php link: the username and password are then taken from it.",
+                new PhoneEntry.Field[]{
+                        new PhoneEntry.Field("title", "Playlist name (e.g. Living room)", title.getText().toString(), "text"),
+                        new PhoneEntry.Field("host", "Server URL (http://host:port) or a full get.php link", host.getText().toString(), "url"),
+                        new PhoneEntry.Field("user", "Username", user.getText().toString(), "text"),
+                        new PhoneEntry.Field("pass", "Password", "", "password"),
+                        new PhoneEntry.Field("epg", "TV guide (XMLTV) link, optional", epg.getText().toString(), "url")},
+                v -> {
+                    fillFromPhone(title, v.get("title"));
+                    fillFromPhone(host, v.get("host"));
+                    fillFromPhone(user, v.get("user"));
+                    fillFromPhone(pass, v.get("pass"));
+                    fillFromPhone(epg, v.get("epg"));
+                    fromPhone[0] = true;
+                    filledFromPhone(a, save);
+                }));
         a.button("Cancel", form, () -> a.leaveForm());
-        (existing == null ? title : host).requestFocus();
+        (existing == null ? phone : host).requestFocus();
     }
 
     static void m3uForm(MainActivity a, JSONObject existing) {
@@ -232,12 +260,14 @@ final class Menus {
         a.shell(existing == null ? "ADD M3U PLAYLIST" : "EDIT PLAYLIST");
         LinearLayout form = column(a);
         form.setPadding(a.dp(80), a.dp(4), a.dp(80), 0);
+        LinearLayout phoneSlot = phoneSlot(a, form);
         EditText title = a.field(form, "Playlist name (e.g. Free channels)", existing == null ? "" : existing.optString("title"));
         EditText url = a.field(form, "M3U / M3U8 link (http://…)", existing == null ? "" : existing.optString("url"));
         url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the playlist's own", existing == null ? "" : existing.optString("epg"));
         note(a, form, "M3U playlists give you Live TV, grouped the way the playlist groups them.");
-        a.button("Save & load", form, () -> {
+        final boolean[] fromPhone = {false};
+        TextView save = a.button("Save & load", form, () -> {
             String link = url.getText().toString().trim();
             if (!(link.startsWith("http://") || link.startsWith("https://"))) { alert(a, "Enter a link that starts with http:// or https://."); return; }
             String[] xt = M3u.xtreamLogin(link);
@@ -245,17 +275,29 @@ final class Menus {
                 new Dialogs.Builder(a).setTitle("This is an Xtream Codes link")
                         .setMessage("Adding it as Xtream Codes also gives you Movies, Series and the provider's TV guide.")
                         .setPositiveButton("Add as Xtream", (d, w) -> xtreamForm(a, null, xt))
-                        .setNegativeButton("Keep as M3U", (d, w) -> loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim()))
+                        .setNegativeButton("Keep as M3U", (d, w) -> loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim(), fromPhone[0]))
                         .show();
                 return;
             }
-            loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim());
+            loadM3u(a, existing, title.getText().toString().trim(), link, epg.getText().toString().trim(), fromPhone[0]);
         });
+        TextView phone = a.button("📱  Type it on your phone", phoneSlot, () -> PhoneEntry.open(a, "M3U playlist", "",
+                new PhoneEntry.Field[]{
+                        new PhoneEntry.Field("title", "Playlist name (e.g. Free channels)", title.getText().toString(), "text"),
+                        new PhoneEntry.Field("url", "M3U / M3U8 link (http://…)", url.getText().toString(), "url"),
+                        new PhoneEntry.Field("epg", "TV guide (XMLTV) link, optional", epg.getText().toString(), "url")},
+                v -> {
+                    fillFromPhone(title, v.get("title"));
+                    fillFromPhone(url, v.get("url"));
+                    fillFromPhone(epg, v.get("epg"));
+                    fromPhone[0] = true;
+                    filledFromPhone(a, save);
+                }));
         a.button("Cancel", form, () -> a.leaveForm());
-        (existing == null ? title : url).requestFocus();
+        (existing == null ? phone : url).requestFocus();
     }
 
-    private static void loadM3u(MainActivity a, JSONObject existing, String name, String link, String epg) {
+    private static void loadM3u(MainActivity a, JSONObject existing, String name, String link, String epg, boolean fromPhone) {
         a.status.setText("Downloading playlist…");
         Toast.makeText(a, "Downloading playlist…", Toast.LENGTH_SHORT).show();
         final int gen = a.screenGeneration;
@@ -277,9 +319,29 @@ final class Menus {
                 a.library.put(p);
                 a.switchPlaylist(p);
                 Toast.makeText(a, loaded.channels.size() + " channels in " + loaded.groups.size() + " groups", Toast.LENGTH_LONG).show();
-                AutoRefresh.added(a, p, a::home);
+                AutoRefresh.added(a, p, fromPhone ? () -> afterPhoneAdd(a, p) : a::firstScreen);
             });
         }).start();
+    }
+
+    /** An empty row at the top of a form, filled in later with the "Type it on your phone" button. */
+    private static LinearLayout phoneSlot(MainActivity a, LinearLayout form) {
+        LinearLayout slot = new LinearLayout(a);
+        slot.setOrientation(LinearLayout.VERTICAL);
+        form.addView(slot, new LinearLayout.LayoutParams(-1, -2));
+        return slot;
+    }
+
+    /** A value sent from the phone; an empty one leaves what is already typed on the TV. */
+    private static void fillFromPhone(EditText field, String value) {
+        if (value != null && !value.trim().isEmpty()) field.setText(field.getInputType() == (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD) ? value : value.trim());
+    }
+
+    /** Saves and loads right away; if something is missing or the login fails, the form stays open to fix it. */
+    private static void filledFromPhone(MainActivity a, TextView save) {
+        save.requestFocus();
+        Toast.makeText(a, "Got it from your phone. Saving and loading…", Toast.LENGTH_SHORT).show();
+        save.performClick();
     }
 
     // ------------------------------------------------------------------ HDHomeRun tuners
@@ -298,18 +360,19 @@ final class Menus {
         EditText host = a.field(form, "Tuner address: hdhomerun.local or its IP, e.g. 192.168.1.50", addr);
         host.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the HDHomeRun guide", existing == null ? "" : existing.optString("epg"));
+        if (Brand.OTA) note(a, form, "WygOTA needs an HDHomeRun or comparable network TV tuner, connected to an antenna and working on the same network as this device. It has no channels without one.");
         note(a, form, "Channels come from the tuner's lineup (the same list as http://hdhomerun.local/lineup.html), grouped by channel number. "
                 + "The TV guide comes from SiliconDust's free HDHomeRun guide. If hdhomerun.local isn't found, press Find tuners or type the tuner's IP address "
                 + "(shown in your router, or at my.hdhomerun.com).");
         TextView connect = a.button("Save & load channels", form, () -> connectTuner(a, existing, title.getText().toString().trim(), host.getText().toString(), epg.getText().toString().trim()));
         a.button("⌕  Find tuners on my network", form, () -> findTuners(a, existing, title, host, epg));
-        a.button("Cancel", form, () -> { if (a.library.isEmpty()) setup(a); else backToTuners(a); });
+        a.button("Cancel", form, () -> { if (!a.library.isEmpty()) backToTuners(a); else if (Brand.OTA) a.finish(); else setup(a); });
         (existing == null ? connect : host).requestFocus();
     }
 
     /** Settings > HDHomeRun antenna TV once a tuner is added: pick a tuner, or add another. */
     private static void tunerList(MainActivity a) {
-        java.util.List<JSONObject> tuners = Antenna.allTuners(a);
+        java.util.List<JSONObject> tuners = hdhrTuners(a);
         String[] names = new String[tuners.size() + 1];
         for (int i = 0; i < tuners.size(); i++) names[i] = Antenna.nameOf(tuners.get(i)) + (a.library.isOn(tuners.get(i)) ? "" : "  (off)") + "  •  " + describe(tuners.get(i));
         names[tuners.size()] = "+  Add another tuner";
@@ -408,27 +471,55 @@ final class Menus {
                 a.library.put(p);
                 if (first || p.optString("id").equals(a.library.activeId())) a.switchPlaylist(p);
                 Toast.makeText(a, loaded.channels.size() + " antenna channels added. Find them in Live TV under " + p.optString("title") + ".", Toast.LENGTH_LONG).show();
-                if (first) a.home(); else backToTuners(a);
+                if (first) a.firstScreen(); else backToTuners(a);
             });
         }).start();
     }
 
+    /** Saved HDHomeRun tuners. */
+    private static java.util.List<JSONObject> hdhrTuners(MainActivity a) { return Antenna.allTuners(a); }
+
     // ------------------------------------------------------------------ settings
 
-    /** Settings is four groups; each opens its own page. "" = the top page. */
-    static final String GROUP_PLAYLISTS = "playlists", GROUP_PLAYER = "player", GROUP_APPEARANCE = "appearance", GROUP_BACKUP = "backup";
-    static final String[] GROUPS = {GROUP_PLAYLISTS, GROUP_PLAYER, GROUP_APPEARANCE, GROUP_BACKUP};
+    /**
+     * Settings is four groups on the top page (plus an "Update playlists and guides now" row); each group opens its own
+     * page. Subtitles is a page inside Manage player and Appearance a page inside Manage app. "" = the top page.
+     */
+    static final String GROUP_PLAYLISTS = "playlists", GROUP_GUIDES = "guides", GROUP_PLAYER = "player", GROUP_SUBTITLES = "subtitles", GROUP_APPEARANCE = "appearance", GROUP_BACKUP = "backup";
+    static final String[] GROUPS = {GROUP_PLAYLISTS, GROUP_GUIDES, GROUP_PLAYER, GROUP_BACKUP};
     static String settingsGroup = "";
 
-    /** Opens the top Settings page (from Home, the side menu, or Back out of a group). */
-    static void settings(MainActivity a) { settingsGroup = ""; settings(a, 0); }
+    /** The group page a sub-page (Subtitles, Appearance) sits in, or "" for a top-level group. */
+    static String parentGroup(String group) {
+        if (GROUP_SUBTITLES.equals(group)) return GROUP_PLAYER;
+        if (GROUP_APPEARANCE.equals(group)) return GROUP_BACKUP;
+        return "";
+    }
 
-    /** Back on a Settings group page goes up to the top Settings page, on that group. */
+    /** Row of the sub-page entry (Subtitles / Appearance) on its parent page, so Back lands on it. */
+    private static int subEntryRow;
+
+    /** Opens Settings from Home or the side menu: the top page listing the groups; OK on one opens its page. */
+    static void settings(MainActivity a) { settingsTop(a); }
+
+    /** "All settings" in the group column: the top page that lists the five groups as big rows. */
+    static void settingsTop(MainActivity a) { settingsGroup = ""; settings(a, 0); }
+
+    /**
+     * Back (or Left at the edge) on a Settings group page: up to the top Settings page, on this group's row; from the
+     * top page, out of Settings.
+     */
     static boolean settingsBack(MainActivity a) {
         if (settingsGroup.isEmpty()) return false;
-        int at = indexOf(GROUPS, settingsGroup);
+        String parent = parentGroup(settingsGroup);
+        if (!parent.isEmpty()) {
+            settingsGroup = parent;
+            settings(a, subEntryRow);
+            return true;
+        }
+        int row = java.util.Arrays.asList(GROUPS).indexOf(settingsGroup);
         settingsGroup = "";
-        settings(a, at);
+        settings(a, Math.max(0, row));
         return true;
     }
 
@@ -439,62 +530,50 @@ final class Menus {
     static void settings(MainActivity a, int focusIndex) {
         a.mode = "settings";
         String g = settingsGroup;
-        a.shell(g.isEmpty() ? "SETTINGS" : "SETTINGS  •  " + groupTitle(g).toUpperCase(java.util.Locale.ROOT));
-        // Inside a group, the Settings groups stay on the left as a narrow column (the menu tree, collapsed upward).
-        if (!g.isEmpty()) settingsTree(a, g);
+        String parent = parentGroup(g);
+        a.shell(g.isEmpty() ? "SETTINGS" : "SETTINGS  •  " + (parent.isEmpty() ? "" : groupTitle(parent).toUpperCase(java.util.Locale.ROOT) + "  •  ")
+                + groupTitle(g).toUpperCase(java.util.Locale.ROOT));
+        // A group's page fills the screen (no column of the other groups); Back returns to the top Settings page.
+        TreeMenu.clear();
         LinearLayout list = column(a);
         boolean m3u = a.library.activeIsM3u();
         JSONObject active = a.library.find(a.library.activeId());
         boolean liveOnly = a.liveOnly();
         if (g.isEmpty()) {
-            row(a, list, groupIcon(GROUP_PLAYLISTS) + "  " + groupTitle(GROUP_PLAYLISTS), "playlists, HDHomeRun, AirTV, manage categories, hide and show channels, channel groups, TV guides (EPG)", () -> settingsGroup(a, GROUP_PLAYLISTS));
-            row(a, list, groupIcon(GROUP_PLAYER) + "  " + groupTitle(GROUP_PLAYER), "built-in or external player, live stream format, buffer, video decoder, subtitles, watched series, play next", () -> settingsGroup(a, GROUP_PLAYER));
-            row(a, list, groupIcon(GROUP_APPEARANCE) + "  " + groupTitle(GROUP_APPEARANCE), "theme, glass effect, app mode, start-up screen, side menu order, Exit button, guide rows, channel order, live preview, movie and series info, IMDb ratings", () -> settingsGroup(a, GROUP_APPEARANCE));
-            row(a, list, groupIcon(GROUP_BACKUP) + "  " + groupTitle(GROUP_BACKUP), "back up, restore, check for updates  •  WygTVorg " + Updater.installedName(a), () -> settingsGroup(a, GROUP_BACKUP));
+            row(a, list, groupIcon(GROUP_PLAYLISTS) + "  " + groupTitle(GROUP_PLAYLISTS), "playlists, HDHomeRun, manage categories, hide and show channels, channel groups, automatic updates", () -> settingsGroup(a, GROUP_PLAYLISTS));
+            int extras = a.library.extras.urls().size();
+            row(a, list, groupIcon(GROUP_GUIDES) + "  " + groupTitle(GROUP_GUIDES), "TV guide link for each playlist, extra XMLTV guides, free guides by country, which guide wins"
+                    + (extras == 0 ? "" : "  •  " + extras + (extras == 1 ? " extra guide" : " extra guides")), () -> settingsGroup(a, GROUP_GUIDES));
+            row(a, list, groupIcon(GROUP_PLAYER) + "  " + groupTitle(GROUP_PLAYER), "WygTV player or version 2, live stream format, buffer, video decoder, watched series, play next, subtitles and closed captions", () -> settingsGroup(a, GROUP_PLAYER));
+            row(a, list, groupIcon(GROUP_BACKUP) + "  " + groupTitle(GROUP_BACKUP), "appearance (theme, app mode, start-up screen, side menu, guide rows), " + (Brand.STORE ? "back up, restore  •  " : "back up, restore, check for updates  •  ") + Brand.NAME + " " + Updater.installedName(a), () -> settingsGroup(a, GROUP_BACKUP));
+            updateNowRow(a, list);
+        } else if (g.equals(GROUP_GUIDES)) {
+            guideRows(a, list, active, m3u);
         } else if (g.equals(GROUP_PLAYLISTS)) {
-            row(a, list, "Manage playlists", Manage.playlistSummary(a) + "  •  press OK to add, edit, refresh, delete or turn playlists on and off", () -> { playlistsFromSettings = true; playlists(a); });
+            if (!Brand.OTA) row(a, list, "Manage playlists", Manage.playlistSummary(a) + "  •  press OK to add, edit, refresh, delete or turn playlists on and off", () -> { playlistsFromSettings = true; playlists(a); });
             final int onOffRow = list.getChildCount();
-            row(a, list, "Turn playlists on or off", Manage.playlistSummary(a) + "  •  press OK to tick the playlists to use. Unticked ones are skipped in menus, guides, Search and updates",
+            if (!Brand.OTA) row(a, list, "Select Active Playlists", Manage.playlistSummary(a) + "  •  press OK to tick the playlists to use. Unticked ones are skipped in menus, guides, Search and updates",
                     () -> Manage.playlistsOnOff(a, () -> settings(a, onOffRow)));
-            java.util.List<JSONObject> tuners = Antenna.allTuners(a);
+            java.util.List<JSONObject> tuners = hdhrTuners(a);
             row(a, list, "HDHomeRun antenna TV", tuners.isEmpty()
                     ? "not added  •  press OK to add your tuner. Its channels show in Live TV as " + Antenna.DEFAULT_NAME
                     : (tuners.size() == 1 ? describe(tuners.get(0)) : tuners.size() + " tuners") + "  •  press OK to add, edit, refresh or remove",
                     () -> { if (tuners.isEmpty()) hdhrForm(a, null); else tunerList(a); });
-            final int airRow = list.getChildCount();
-            row(a, list, "AirTV antenna TV", AirTv.summary(a), () -> AirTv.settings(a, () -> settings(a, airRow)));
             final int freeRow = list.getChildCount();
-            row(a, list, "Free TV channels", FreeTv.summary(a), () -> FreeTv.toggle(a, () -> settings(a, freeRow)));
+            if (!Brand.OTA) {
+                java.util.List<JSONObject> free = Antenna.freeLists(a, a.library.all());
+                row(a, list, "Free TV (IPTV-org)", free.isEmpty()
+                        ? "not added  •  press OK to add free channels by country, language or category from iptv-org on GitHub"
+                        : (free.size() == 1 ? Antenna.nameOf(free.get(0)) : free.size() + " lists") + "  •  press OK to add, refresh, manage or remove",
+                        () -> FreeTv.manage(a, () -> settings(a, freeRow)));
+            }
             final int catsRow = list.getChildCount();
-            row(a, list, "Manage categories", Manage.categorySummary(a) + "  •  press OK to tick the categories to show, playlist by playlist",
+            row(a, list, "Manage channels", Manage.categorySummary(a) + "  •  press OK to tick the categories to show, playlist by playlist",
                     () -> Manage.categories(a, () -> settings(a, catsRow)));
-            final int chansRow = list.getChildCount();
-            row(a, list, "Hide and show channels", Manage.channelSummary(a) + "  •  press OK to tick the channels to show, category by category",
-                    () -> Manage.channels(a, () -> settings(a, chansRow)));
-            final int hiddenRow = list.getChildCount();
-            int hidden = a.hiddenCount();
-            row(a, list, "Show everything again", hidden == 0 ? "nothing hidden" : hidden + " hidden  •  press OK to show every hidden category and channel", () -> {
-                if (a.hiddenCount() == 0) { Toast.makeText(a, "Nothing is hidden.", Toast.LENGTH_SHORT).show(); return; }
-                new Dialogs.Builder(a).setTitle("Show everything again?").setMessage("Every hidden category and channel in this playlist comes back.")
-                        .setPositiveButton("Show all", (d, w) -> { a.unhideAll(); settings(a, hiddenRow); }).setNegativeButton("Cancel", null).show();
-            });
             final int groupsRow = list.getChildCount();
-            row(a, list, "Channel groups", VirtualCategories.all(a).length() + " in Live TV  •  press OK to make a New Channel Group, or rename or delete one", () ->
+            row(a, list, "Channel groups", VirtualCategories.all(a).length() + " in Live TV and the side menu  •  press OK to make a New Channel Group, or pick its channels, rename or delete one", () ->
                     VirtualCategories.manage(a, () -> settings(a, groupsRow)));
-            final int guideRow = list.getChildCount();
-            String custom = a.saved("epg_url");
-            String guideState = a.library.guideStatus();
-            String source = !custom.isEmpty() ? hostOf(custom) + " (your link)" : a.library.activeIsHdhr() ? "HDHomeRun guide (from the tuner)" : m3u ? (a.library.guideUrl().isEmpty() ? "none in this playlist" : hostOf(a.library.guideUrl()) + " (from the playlist)") : "the provider's guide";
-            row(a, list, "TV guide source", source + (guideState.isEmpty() ? "" : "  •  " + guideState), () -> guideSource(a, active, () -> settings(a, guideRow)));
-            final int reloadRow = list.getChildCount();
-            if ((!custom.isEmpty() || m3u) && active != null) row(a, list, "Reload TV guide", "download this playlist and its guide again now", () ->
-                    AutoRefresh.updateOne(a, active, () -> settings(a, reloadRow)));
-            final int extraRow = list.getChildCount();
-            int extraCount = a.library.extras.urls().size();
-            row(a, list, "Extra TV guides (XMLTV)", extraCount == 0
-                    ? "none  •  press OK to add guide links that fill in channels with no program info"
-                    : extraCount + (extraCount == 1 ? " link" : " links") + "  •  " + (a.library.extras.first() ? "used first, the playlist's guide fills the rest" : "fill in channels the playlist's guide leaves empty"),
-                    () -> extraGuides(a, () -> settings(a, extraRow)));
+            // TV guide links, extra guides and Reload TV guide are on Settings > TV guide (EPG); Update now is on the top page.
             updateRows(a, list);
             final int recentRow = list.getChildCount();
             int recent = a.library.recent().length();
@@ -505,11 +584,11 @@ final class Menus {
             });
         } else if (g.equals(GROUP_PLAYER)) {
             final int playerRow = list.getChildCount();
-            row(a, list, "Player", ExternalPlayer.label(a) + "  •  press OK to keep WygTVorg's own player or use another video app such as VLC or MX Player", () -> choosePlayer(a, playerRow));
+            row(a, list, "Player", ExternalPlayer.label(a) + "  •  press OK to choose " + ExternalPlayer.NAME + " or " + ExternalPlayer.NAME_V2, () -> choosePlayer(a, playerRow));
             if (!ExternalPlayer.choice(a.prefs).isEmpty()) {
                 final int forRow = list.getChildCount();
-                row(a, list, "Use the external player for", ExternalPlayer.FOR_LABELS[ExternalPlayer.forIndex(ExternalPlayer.forKey(a.prefs))] + "  •  everything else plays in WygTVorg's own player", () ->
-                        choose(a, "Use the external player for", ExternalPlayer.FOR_LABELS, ExternalPlayer.forIndex(ExternalPlayer.forKey(a.prefs)), i -> {
+                row(a, list, "Use " + ExternalPlayer.NAME_V2 + " for", ExternalPlayer.FOR_LABELS[ExternalPlayer.forIndex(ExternalPlayer.forKey(a.prefs))] + "  •  everything else plays in " + ExternalPlayer.NAME, () ->
+                        choose(a, "Use " + ExternalPlayer.NAME_V2 + " for", ExternalPlayer.FOR_LABELS, ExternalPlayer.forIndex(ExternalPlayer.forKey(a.prefs)), i -> {
                             a.prefs.edit().putString(ExternalPlayer.PREF_FOR, ExternalPlayer.FOR_KEYS[i]).apply();
                             settings(a, forRow);
                         }));
@@ -536,40 +615,6 @@ final class Menus {
                         a.prefs.edit().putString(Players.PREF_DECODER, Players.DECODER_KEYS[i]).apply();
                         settings(a, decoderRow);
                     }));
-            final int subsLiveRow = list.getChildCount();
-            row(a, list, "Subtitles for Live TV", onOff(Subtitles.defaultOn(a.prefs, true)) + "  •  closed captions start on for every channel that sends them. Press OK to switch", () -> {
-                a.prefs.edit().putBoolean(Subtitles.PREF_LIVE, !Subtitles.defaultOn(a.prefs, true)).apply();
-                settings(a, subsLiveRow);
-            });
-            final int subsVodRow = list.getChildCount();
-            if (!liveOnly) row(a, list, "Subtitles for Movies and Series", onOff(Subtitles.defaultOn(a.prefs, false)) + "  •  press OK to switch. In the player, MENU > Subtitles picks a language", () -> {
-                a.prefs.edit().putBoolean(Subtitles.PREF_VOD, !Subtitles.defaultOn(a.prefs, false)).apply();
-                settings(a, subsVodRow);
-            });
-            final int subsLangRow = list.getChildCount();
-            row(a, list, "Subtitle language", SubSources.langLabels()[Math.max(0, indexOf(SubSources.LANG_CODES, a.prefs.getString(SubSources.PREF_LANG, "")))] + "  •  picked first when a stream has several, and used to search online", () ->
-                    choose(a, "Subtitle language", SubSources.langLabels(), Math.max(0, indexOf(SubSources.LANG_CODES, a.prefs.getString(SubSources.PREF_LANG, ""))), i -> {
-                        a.prefs.edit().putString(SubSources.PREF_LANG, SubSources.LANG_CODES[i]).apply();
-                        settings(a, subsLangRow);
-                    }));
-            final int subsSizeRow = list.getChildCount();
-            row(a, list, "Subtitle text size", SubSources.SIZE_LABELS[SubSources.sizeIndex(a.prefs)], () ->
-                    choose(a, "Subtitle text size", SubSources.SIZE_LABELS, SubSources.sizeIndex(a.prefs), i -> {
-                        a.prefs.edit().putString(SubSources.PREF_SIZE, SubSources.SIZE_KEYS[i]).apply();
-                        settings(a, subsSizeRow);
-                    }));
-            if (!liveOnly) {
-                final int osRow = list.getChildCount();
-                String osKey = a.saved(SubSources.PREF_OS_KEY).trim();
-                row(a, list, "Online subtitles: OpenSubtitles", osKey.isEmpty() ? "Off  •  press OK to add a free OpenSubtitles.com API key (the biggest subtitle library)"
-                        : "On  •  key …" + osKey.substring(Math.max(0, osKey.length() - 4)) + (a.saved(SubSources.PREF_OS_USER).isEmpty() ? "" : "  •  signed in as " + a.saved(SubSources.PREF_OS_USER)) + "  •  press OK to change",
-                        () -> openSubtitlesKey(a, osRow));
-                final int subdlRow = list.getChildCount();
-                String sdKey = a.saved(SubSources.PREF_SUBDL_KEY).trim();
-                row(a, list, "Online subtitles: SubDL", sdKey.isEmpty() ? "Off  •  press OK to add a free SubDL API key" : "On  •  key …" + sdKey.substring(Math.max(0, sdKey.length() - 4)) + "  •  press OK to change",
-                        () -> subdlKey(a, subdlRow));
-                note(a, list, "Podnapisi works without a key. In the player, MENU > Subtitles searches every source that's on, or loads a subtitle file from a link, the TV or a USB drive.");
-            }
             if (!liveOnly) {
                 final int watchedRow = list.getChildCount();
                 row(a, list, "Watched series", (Watch.hideWatched(a) ? "Hide" : "Show with ✓") + "  •  series with every episode watched. Mark episodes, seasons or a whole series in its episode list", () -> {
@@ -582,6 +627,33 @@ final class Menus {
                     settings(a, skipRow);
                 });
             }
+            subEntryRow = list.getChildCount();
+            row(a, list, groupIcon(GROUP_SUBTITLES) + "  " + groupTitle(GROUP_SUBTITLES), "subtitles and closed captions on or off, language, text size  •  press OK to open", () -> settingsGroup(a, GROUP_SUBTITLES));
+        } else if (g.equals(GROUP_SUBTITLES)) {
+            final int subsOnRow = list.getChildCount();
+            final String[] startLabels = liveOnly ? new String[]{"Off", "On"} : new String[]{"Off", "Live TV only", "Movies and Series only", "Live TV, Movies and Series"};
+            boolean onLive = Subtitles.defaultOn(a.prefs, true), onVod = Subtitles.defaultOn(a.prefs, false);
+            final int startAt = liveOnly ? (onLive ? 1 : 0) : (onLive ? (onVod ? 3 : 1) : (onVod ? 2 : 0));
+            row(a, list, "Subtitles", startLabels[startAt] + "  •  start subtitles and closed captions switched on. CC on the remote, or MENU > Subtitles in the player, turns them on and off any time", () ->
+                    choose(a, "Start with subtitles on for", startLabels, startAt, i -> {
+                        boolean l = liveOnly ? i == 1 : i == 1 || i == 3, v = liveOnly ? onVod : i == 2 || i == 3;
+                        a.prefs.edit().putBoolean(Subtitles.PREF_LIVE, l).putBoolean(Subtitles.PREF_VOD, v).apply();
+                        settings(a, subsOnRow);
+                    }));
+            final int subsLangRow = list.getChildCount();
+            row(a, list, "Subtitle language", SubSources.langLabels()[Math.max(0, indexOf(SubSources.LANG_CODES, a.prefs.getString(SubSources.PREF_LANG, "")))] + "  •  picked first when a stream has several" + (liveOnly ? "" : ", and used to find subtitles online"), () ->
+                    choose(a, "Subtitle language", SubSources.langLabels(), Math.max(0, indexOf(SubSources.LANG_CODES, a.prefs.getString(SubSources.PREF_LANG, ""))), i -> {
+                        a.prefs.edit().putString(SubSources.PREF_LANG, SubSources.LANG_CODES[i]).apply();
+                        settings(a, subsLangRow);
+                    }));
+            final int subsSizeRow = list.getChildCount();
+            row(a, list, "Subtitle text size", SubSources.SIZE_LABELS[SubSources.sizeIndex(a.prefs)], () ->
+                    choose(a, "Subtitle text size", SubSources.SIZE_LABELS, SubSources.sizeIndex(a.prefs), i -> {
+                        a.prefs.edit().putString(SubSources.PREF_SIZE, SubSources.SIZE_KEYS[i]).apply();
+                        settings(a, subsSizeRow);
+                    }));
+            note(a, list, "Nothing to sign up for. " + Brand.NAME + " shows the subtitles a stream already carries: TV closed captions (CC1, CC3, 708), DVB and HLS subtitle tracks, and subtitles inside movies and episodes."
+                    + (liveOnly ? "" : " A movie or episode without any can get them free from OpenSubtitles, or from a file or a link: in the player, MENU > Subtitles."));
         } else if (g.equals(GROUP_APPEARANCE)) {
             final int themeRow = list.getChildCount();
             row(a, list, "Theme", Theme.LABELS[Theme.indexOf(a.prefs.getString("theme", Theme.DEFAULT))], () ->
@@ -590,14 +662,8 @@ final class Menus {
                         a.applyTheme();
                         settings(a, themeRow);
                     }));
-            final int glassRow = list.getChildCount();
-            row(a, list, "Glass effect", onOff(Theme.glass) + "  •  frosted see-through panels and buttons over a softly blurred background. Press OK to switch", () -> {
-                a.prefs.edit().putBoolean(Theme.PREF_GLASS, !Theme.glass).apply();
-                a.applyTheme();
-                settings(a, glassRow);
-            });
             final int modeRow = list.getChildCount();
-            row(a, list, "App mode", liveOnly ? "Live TV only  •  opens on the TV guide; press OK for the full app" : "Full  •  press OK for Live TV only (opens on the TV guide, hides Movies and Series)", () -> {
+            if (!Brand.OTA) row(a, list, "App mode", liveOnly ? "Live TV only  •  opens on the TV guide; press OK for the full app" : "Full  •  press OK for Live TV only (opens on the TV guide, hides Movies and Series)", () -> {
                 a.prefs.edit().putBoolean("live_only", !a.liveOnly()).apply();
                 Toast.makeText(a, a.liveOnly() ? "Live TV only. Settings stays in the side menu to switch back." : "Full app is back.", Toast.LENGTH_LONG).show();
                 settings(a, modeRow);
@@ -609,6 +675,14 @@ final class Menus {
                         a.prefs.edit().putString("start_screen", startKeys[i]).apply();
                         settings(a, startRow);
                     }));
+            if (!liveOnly) {
+                final int homeRow = list.getChildCount();
+                row(a, list, "Main screen", Showcase.LABELS[Showcase.on(a.prefs) ? 0 : 1] + "  •  press OK to choose", () ->
+                        choose(a, "Main screen", Showcase.LABELS, Showcase.on(a.prefs) ? 0 : 1, i -> {
+                            a.prefs.edit().putString(Showcase.PREF, i == 0 ? "showcase" : "classic").apply();
+                            settings(a, homeRow);
+                        }));
+            }
             final int orderRow = list.getChildCount();
             row(a, list, "Side menu order", "press OK to move side menu items up and down", () -> MenuOrder.edit(a, () -> settings(a, orderRow)));
             if (!liveOnly) {
@@ -638,22 +712,36 @@ final class Menus {
                         settings(a, previewRow);
                     }));
             final int tmdbRow = list.getChildCount();
-            keyRow(a, list, "Movie & series info (TMDb)", Tmdb.PREF_KEY, Tmdb.builtInKey(), "TMDb", "posters, plots, cast and ratings", tmdbRow);
+            if (!Brand.OTA) keyRow(a, list, "Movie & series info (TMDb)", Tmdb.PREF_KEY, Tmdb.builtInKey(), "TMDb", "posters, plots, cast and ratings", tmdbRow);
             final int omdbRow = list.getChildCount();
-            keyRow(a, list, "IMDb ratings (OMDb)", Omdb.PREF_KEY, Omdb.builtInKey(), "OMDb", "IMDb, Rotten Tomatoes and Metacritic ratings, plus plots and cast", omdbRow);
+            if (!Brand.OTA) keyRow(a, list, "IMDb ratings (OMDb)", Omdb.PREF_KEY, Omdb.builtInKey(), "OMDb", "IMDb, Rotten Tomatoes and Metacritic ratings, plus plots and cast", omdbRow);
         } else {
-            row(a, list, "Back up playlists", "save playlists, favorites, your categories, My List, hidden items and all settings to a dated WygTVorg backup file", () -> Backup.backup(a));
-            row(a, list, "Restore from a backup", "reload everything from a WygTVorg backup file", () -> Backup.restore(a));
-            row(a, list, "Check for updates", "WygTVorg " + Updater.installedName(a) + "  •  press OK to look for a newer version and install it over this one", () -> Updater.check(a, true));
-            final int autoRow = list.getChildCount();
-            boolean auto = a.prefs.getBoolean(Updater.PREF_AUTO, true);
-            row(a, list, "Look for updates at start-up", auto ? "On  •  offers new versions when WygTVorg opens" : "Off", () -> {
-                a.prefs.edit().putBoolean(Updater.PREF_AUTO, !a.prefs.getBoolean(Updater.PREF_AUTO, true)).apply();
-                settings(a, autoRow);
-            });
+            // Check for updates comes first on Manage app (the Galaxy Store / Play builds update through the store, so they have no update rows).
+            if (!Brand.STORE) row(a, list, "Check for updates", Brand.NAME + " " + Updater.installedName(a) + "  •  press OK to look for a newer version and install it over this one", () -> Updater.check(a, true));
+            subEntryRow = list.getChildCount();
+            row(a, list, groupIcon(GROUP_APPEARANCE) + "  " + groupTitle(GROUP_APPEARANCE), "theme, app mode, main screen, start-up screen, side menu order, Exit button, guide rows, channel order, live preview, movie and series info, IMDb ratings  •  press OK to open", () -> settingsGroup(a, GROUP_APPEARANCE));
+            final int localRow = list.getChildCount();
+            row(a, list, "💾  Local backups", Backup.localStatus(a), () -> Backup.localMenu(a, () -> settings(a, localRow)));
+            final int onlineRow = list.getChildCount();
+            row(a, list, "☁  Online backup", OnlineBackup.status(a), () -> OnlineBackup.open(a, () -> settings(a, onlineRow)));
+            if (!Brand.STORE) {
+                final int autoRow = list.getChildCount();
+                boolean auto = a.prefs.getBoolean(Updater.PREF_AUTO, true);
+                row(a, list, "Look for updates at start-up", auto ? "On  •  offers new versions when " + Brand.NAME + " opens" : "Off", () -> {
+                    a.prefs.edit().putBoolean(Updater.PREF_AUTO, !a.prefs.getBoolean(Updater.PREF_AUTO, true)).apply();
+                    settings(a, autoRow);
+                });
+            }
+            final int returnRow = list.getChildCount();
+            row(a, list, "When you come back to the app", ReturnTo.label(a) + "  •  what shows after you leave " + Brand.NAME + " (Home button, another app) and come back", () ->
+                    choose(a, "When you come back to the app", ReturnTo.LABELS, indexOf(ReturnTo.KEYS, a.prefs.getString(ReturnTo.PREF, "stay")), i -> {
+                        a.prefs.edit().putString(ReturnTo.PREF, ReturnTo.KEYS[i]).apply();
+                        settings(a, returnRow);
+                    }));
+            if (Support.shown()) row(a, list, "☕  Support " + Brand.NAME, "send a tip with PayPal  •  shows a QR code to scan with your phone", () -> Support.open(a));
             String version = Updater.installedName(a);
-            final String about = "WygTVorg " + version + " for Android TV";
-            row(a, list, "About", about, () -> Toast.makeText(a, about, Toast.LENGTH_SHORT).show());
+            final String about = Brand.NAME + " " + version + (Brand.OTA ? "  •  free antenna TV from your HDHomeRun tuner" : " for Android TV");
+            row(a, list, "About", about + "  •  made by Wyglaf", () -> aboutDialog(a, about));
         }
         int i = Math.max(0, Math.min(focusIndex, list.getChildCount() - 1));
         list.getChildAt(i).requestFocus();
@@ -663,18 +751,12 @@ final class Menus {
     static String groupIcon(String group) {
         switch (group) {
             case GROUP_PLAYLISTS: return "▤";
+            case GROUP_GUIDES: return "▦";
             case GROUP_PLAYER: return "▶";
+            case GROUP_SUBTITLES: return "💬";
             case GROUP_APPEARANCE: return "◐";
             default: return "⟳";
         }
-    }
-
-    /** The collapsed Settings tree on the left of a group page: All settings, then the four groups, {@code here} marked. */
-    static void settingsTree(MainActivity a, String here) {
-        TreeMenu.begin(a);
-        TreeMenu.heading(a, "SETTINGS");
-        TreeMenu.entry(a, "⚙", "All settings", false, () -> settings(a));
-        for (String g : GROUPS) TreeMenu.entry(a, groupIcon(g), groupTitle(g), g.equals(here), () -> settingsGroup(a, g));
     }
 
     /** True while the Playlists page was opened from Settings > Manage playlists (Back returns there). */
@@ -694,7 +776,9 @@ final class Menus {
     static String groupTitle(String group) {
         switch (group) {
             case GROUP_PLAYLISTS: return "Manage playlists";
+            case GROUP_GUIDES: return "TV guide (EPG)";
             case GROUP_PLAYER: return "Manage player";
+            case GROUP_SUBTITLES: return "Subtitles";
             case GROUP_APPEARANCE: return "Appearance";
             default: return "Manage app";
         }
@@ -715,7 +799,7 @@ final class Menus {
         box.setPadding(a.dp(20), a.dp(8), a.dp(20), 0);
         TextView help = a.label(tmdb
                 ? "Get a free key at themoviedb.org → Settings → API, then type the \"API Key\" here. Movie and series pages then show TMDb posters, plots, cast, ratings and age ratings."
-                : "Get a free key at omdbapi.com → API Key (the free plan allows 1,000 lookups a day; WygTVorg saves each answer for two weeks). Movie and series pages then show IMDb, Rotten Tomatoes and Metacritic ratings.", 15);
+                : "Get a free key at omdbapi.com → API Key (the free plan allows 1,000 lookups a day; WygTV saves each answer for two weeks). Movie and series pages then show IMDb, Rotten Tomatoes and Metacritic ratings.", 15);
         help.setTextColor(Theme.MUTED);
         box.addView(help, new LinearLayout.LayoutParams(-1, -2));
         EditText field = new EditText(a);
@@ -740,59 +824,6 @@ final class Menus {
                 .setNeutralButton("Remove", (d, w) -> { a.prefs.edit().remove(pref).apply(); settings(a, focusRow); })
                 .setNegativeButton("Cancel", null).show();
         field.requestFocus();
-    }
-
-    /** Settings → OpenSubtitles: API key, plus an optional account for more downloads a day. */
-    private static void openSubtitlesKey(MainActivity a, int focusRow) {
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(a.dp(20), a.dp(8), a.dp(20), 0);
-        TextView help = a.label("Make a free account at opensubtitles.com, then open opensubtitles.com/consumers, press \"New consumer\" and type its API key here. "
-                + "Your username and password are optional: without them OpenSubtitles allows only a few downloads a day.", 15);
-        help.setTextColor(Theme.MUTED);
-        box.addView(help, new LinearLayout.LayoutParams(-1, -2));
-        EditText key = keyField(a, box, "OpenSubtitles API key", a.saved(SubSources.PREF_OS_KEY));
-        EditText user = keyField(a, box, "Username (optional)", a.saved(SubSources.PREF_OS_USER));
-        EditText pass = keyField(a, box, "Password (optional)", a.saved(SubSources.PREF_OS_PASS));
-        pass.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        new Dialogs.Builder(a).setTitle("OpenSubtitles").setView(box)
-                .setPositiveButton("Save", (d, w) -> {
-                    String k = key.getText().toString().replaceAll("\\s+", "");
-                    a.prefs.edit().putString(SubSources.PREF_OS_KEY, k).putString(SubSources.PREF_OS_USER, user.getText().toString().trim())
-                            .putString(SubSources.PREF_OS_PASS, pass.getText().toString()).apply();
-                    settings(a, focusRow);
-                    if (k.isEmpty()) return;
-                    Toast.makeText(a, "Checking the key with OpenSubtitles…", Toast.LENGTH_SHORT).show();
-                    new Thread(() -> {
-                        boolean ok = SubSources.openSubtitlesWorks(a.prefs);
-                        a.runOnUiThread(() -> Toast.makeText(a, ok ? "OpenSubtitles key works. In the player, MENU > Subtitles > Search online." : "OpenSubtitles didn't accept that key (or there's no connection). Check it and try again.", Toast.LENGTH_LONG).show());
-                    }).start();
-                })
-                .setNeutralButton("Remove", (d, w) -> {
-                    a.prefs.edit().remove(SubSources.PREF_OS_KEY).remove(SubSources.PREF_OS_USER).remove(SubSources.PREF_OS_PASS).apply();
-                    settings(a, focusRow);
-                })
-                .setNegativeButton("Cancel", null).show();
-        key.requestFocus();
-    }
-
-    /** Settings → SubDL API key. */
-    private static void subdlKey(MainActivity a, int focusRow) {
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(a.dp(20), a.dp(8), a.dp(20), 0);
-        TextView help = a.label("Make a free account at subdl.com, open your account panel → API, and type the API key here.", 15);
-        help.setTextColor(Theme.MUTED);
-        box.addView(help, new LinearLayout.LayoutParams(-1, -2));
-        EditText key = keyField(a, box, "SubDL API key", a.saved(SubSources.PREF_SUBDL_KEY));
-        new Dialogs.Builder(a).setTitle("SubDL").setView(box)
-                .setPositiveButton("Save", (d, w) -> {
-                    a.prefs.edit().putString(SubSources.PREF_SUBDL_KEY, key.getText().toString().replaceAll("\\s+", "")).apply();
-                    settings(a, focusRow);
-                })
-                .setNeutralButton("Remove", (d, w) -> { a.prefs.edit().remove(SubSources.PREF_SUBDL_KEY).apply(); settings(a, focusRow); })
-                .setNegativeButton("Cancel", null).show();
-        key.requestFocus();
     }
 
     private static EditText keyField(MainActivity a, LinearLayout box, String hint, String value) {
@@ -834,15 +865,47 @@ final class Menus {
         after.run();
     }
 
-    /** Settings > Manage playlists: update now, how often, loading new playlists and guides, wait or background. */
-    private static void updateRows(MainActivity a, LinearLayout list) {
+    /** Settings top page: "Update playlists and guides now" (downloads every switched-on playlist and guide again). */
+    private static void updateNowRow(MainActivity a, LinearLayout list) {
         final int nowRow = list.getChildCount();
-        row(a, list, "Update playlists and guides now", AutoRefresh.summary(a), () -> {
+        row(a, list, "↻  Update playlists and guides now", AutoRefresh.summary(a), () -> {
             if (AutoRefresh.running()) { Toast.makeText(a, "Already updating. The status line at the bottom shows how it's going.", Toast.LENGTH_LONG).show(); return; }
             boolean wait = AutoRefresh.waits(a.prefs);
             AutoRefresh.updateAll(a, wait ? () -> settings(a, nowRow) : null);
             if (!wait) settings(a, nowRow);
         });
+    }
+
+    /**
+     * Settings > TV guide (EPG): one row per playlist or tuner for its guide link, extra XMLTV guides (with free guides
+     * by country and which guide wins) and Reload TV guide for the active playlist.
+     */
+    private static void guideRows(MainActivity a, LinearLayout list, JSONObject active, boolean m3u) {
+        JSONArray all = a.library.all();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject p = all.optJSONObject(i);
+            if (p == null || Library.isFree(p)) continue;
+            String link = p.optString("epg");
+            String own = Library.isHdhr(p) ? "the HDHomeRun guide" : Library.M3U.equals(p.optString("type")) ? "the guide the playlist names" : "the provider's own guide";
+            final int row = list.getChildCount();
+            row(a, list, "▦  " + (Library.isHdhr(p) ? Antenna.nameOf(p) : p.optString("title", "Playlist")) + (a.library.isOn(p) ? "" : "   (off)"),
+                    (link.isEmpty() ? "Uses " + own : "Own guide link  •  " + hostOf(link)) + "  •  press OK to set or change its TV guide (XMLTV) link",
+                    () -> guideSource(a, p, () -> settings(a, row)));
+        }
+        final int extraRow = list.getChildCount();
+        int extraCount = a.library.extras.urls().size();
+        row(a, list, "Extra TV guides (XMLTV)", extraCount == 0
+                ? "none  •  press OK to add guide links or a free guide by country, to fill in channels with no program info"
+                : extraCount + (extraCount == 1 ? " link" : " links") + "  •  " + (a.library.extras.first() ? "used first, the playlist's guide fills the rest" : "fill in channels the playlist's guide leaves empty") + "  •  press OK to add, reload, reorder or remove",
+                () -> extraGuides(a, () -> settings(a, extraRow)));
+        String custom = a.saved("epg_url");
+        final int reloadRow = list.getChildCount();
+        if ((!custom.isEmpty() || m3u) && active != null) row(a, list, "Reload TV guide", "download this playlist and its guide again now", () ->
+                AutoRefresh.updateOne(a, active, () -> settings(a, reloadRow)));
+    }
+
+    /** Settings > Manage playlists: how often to update, loading new playlists and guides, wait or background. */
+    private static void updateRows(MainActivity a, LinearLayout list) {
         final int everyRow = list.getChildCount();
         int every = indexOf(AutoRefresh.EVERY_KEYS, AutoRefresh.every(a.prefs));
         row(a, list, "Automatic updates", AutoRefresh.EVERY_LABELS[every] + "  •  downloads every playlist and TV guide again, so channels and programs stay current", () ->
@@ -865,24 +928,26 @@ final class Menus {
                 }));
     }
 
-    /** Settings → Manage player → Player: WygTV's own player (default), Android asks, or one installed video app. */
+    /**
+     * Settings → Manage player → Player: two choices, "WygTV player" (WygTV's own player, the default) and
+     * "WygTV player version 2" (plays in a video app on the TV such as VLC or MX Player: the one already
+     * saved if it's still installed, otherwise the best one found).
+     */
     private static void choosePlayer(MainActivity a, int focusRow) {
-        java.util.List<android.content.pm.ResolveInfo> apps = ExternalPlayer.apps(a);
-        java.util.List<String> keys = new java.util.ArrayList<>();
-        java.util.List<String> labels = new java.util.ArrayList<>();
-        keys.add(""); labels.add("WygTVorg built-in player (default)");
-        for (android.content.pm.ResolveInfo r : apps) {
-            keys.add(r.activityInfo.packageName);
-            labels.add(r.loadLabel(a.getPackageManager()) + "  (external)");
-        }
-        keys.add(ExternalPlayer.ASK); labels.add("Ask which app every time");
         String current = ExternalPlayer.choice(a.prefs);
-        if (!current.isEmpty() && !keys.contains(current)) { keys.add(1, current); labels.add(1, ExternalPlayer.appName(a, current) + "  (not installed)"); }
-        choose(a, apps.isEmpty() ? "Player  •  no other video app found. Install VLC or MX Player from the store to use one" : "Play videos with",
-                labels.toArray(new String[0]), keys.indexOf(current), i -> {
-                    a.prefs.edit().putString(ExternalPlayer.PREF, keys.get(i)).apply();
-                    settings(a, focusRow);
-                });
+        String v2 = !current.isEmpty() && !ExternalPlayer.ASK.equals(current) && isInstalled(a, current) ? current : ExternalPlayer.pick(a);
+        String[] labels = {ExternalPlayer.NAME + " (default)",
+                ExternalPlayer.NAME_V2 + (v2 == null ? "  (install VLC or MX Player from the store first)" : "  (plays in " + ExternalPlayer.appName(a, v2) + ")")};
+        choose(a, "Play videos with", labels, current.isEmpty() ? 0 : 1, i -> {
+            if (i == 1 && v2 == null) { alert(a, ExternalPlayer.NAME_V2 + " plays videos in a video app such as VLC or MX Player, and none is installed on this device. Install one from the store, then choose it again."); return; }
+            a.prefs.edit().putString(ExternalPlayer.PREF, i == 0 ? "" : v2).apply();
+            settings(a, focusRow);
+        });
+    }
+
+    private static boolean isInstalled(MainActivity a, String pkg) {
+        for (android.content.pm.ResolveInfo r : ExternalPlayer.apps(a)) if (pkg.equals(r.activityInfo.packageName)) return true;
+        return false;
     }
 
     // ------------------------------------------------------------------ extra (supplemental) TV guides
@@ -1025,7 +1090,7 @@ final class Menus {
 
     // ------------------------------------------------------------------ helpers
 
-    private static LinearLayout column(MainActivity a) {
+    static LinearLayout column(MainActivity a) {
         ScrollView sv = new ScrollView(a);
         a.body.addView(sv, new LinearLayout.LayoutParams(0, -1, 1));
         TreeMenu.page(sv);
@@ -1036,11 +1101,127 @@ final class Menus {
         return list;
     }
 
-    private static void note(MainActivity a, LinearLayout parent, String text) {
+    static void note(MainActivity a, LinearLayout parent, String text) {
         TextView t = a.label(text, 15);
         t.setTextColor(Theme.MUTED);
         t.setPadding(a.dp(8), a.dp(4), a.dp(8), a.dp(8));
         parent.addView(t, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** About text. The real text lives in docs/about.json on the website (one place for site and apps): "summary" is
+     *  the short About here, "story" the full How WygTV started shown on the website and on Show more. About shows the
+     *  last copy it got from there, or these until then. */
+    static final String ABOUT_URL = "https://wyglaf01.github.io/WygTV-AndroidTV/about.json";
+    /** The website's How WygTV started section. */
+    static final String SITE_URL = "https://wyglaf01.github.io/WygTV-AndroidTV/#story";
+    static final String SITE_LABEL = "wyglaf01.github.io/WygTV-AndroidTV";
+    static final String SUMMARY = "WygTV is a tool for watching free over-the-air TV from HDHomeRun network tuners, with a proper channel list and TV guide. It also gives you access to your own media and playlists, side by side with your antenna channels. WygTV is only a player and doesn't come with any channels or media of its own.";
+    static final String SUMMARY_OTA = "WygOTA is a tool for watching free over-the-air TV from HDHomeRun network tuners, with a proper channel list and TV guide. It is the antenna tuner part of WygTV on its own. To use WygOTA you need an HDHomeRun or comparable network TV tuner, connected to an antenna and working on your home network. WygOTA doesn't come with any channels of its own; it plays what your tuner receives.";
+    static final String STORY = "WygTV began with a simple goal: to bring free over-the-air channels from an HDHomeRun network tuner to the TV, complete with a proper channel list and TV guide. From there it grew into a media player for user-provided playlists, which sit right alongside your antenna channels in one place. WygTV is only a player; it doesn't come with any channels or media of its own. Today WygTV runs on Android TV, Google TV, Fire TV, Android tablets, Windows, macOS and Ubuntu.";
+
+    private static String summaryPref() { return Brand.OTA ? "about_summary_ota" : "about_summary"; }
+
+    /** About: the version, Wyglaf (who makes WygTV) with his framed portrait, a short summary and a link to the website.
+     *  Open in browser opens the website; Show more shows the full story here, for TVs without a browser. */
+    private static void aboutDialog(MainActivity a, String about) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        box.setPadding(a.dp(22), a.dp(16), a.dp(22), a.dp(8));
+        android.widget.ImageView pic = new android.widget.ImageView(a);
+        pic.setImageResource(R.drawable.wyglaf_avatar);
+        pic.setContentDescription("Wyglaf");
+        box.addView(pic, new LinearLayout.LayoutParams(a.dp(128), a.dp(144)));
+        LinearLayout text = new LinearLayout(a);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.setPadding(a.dp(18), 0, 0, 0);
+        TextView made = a.label(a.prefs.getString("about_maker", "Made by Wyglaf"), 20);
+        made.setTypeface(null, android.graphics.Typeface.BOLD);
+        made.setTextColor(Theme.ACCENT);
+        text.addView(made);
+        TextView ver = a.label(about, 15);
+        ver.setTextColor(Theme.MUTED);
+        text.addView(ver);
+        box.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(box);
+        TextView summary = a.label(a.prefs.getString(summaryPref(), Brand.OTA ? SUMMARY_OTA : SUMMARY), 16);
+        summary.setTextColor(Theme.TEXT);
+        summary.setLineSpacing(0, 1.2f);
+        summary.setPadding(a.dp(22), a.dp(6), a.dp(22), a.dp(8));
+        page.addView(summary, new LinearLayout.LayoutParams(-1, -2));
+        TextView site = a.label("More about " + Brand.NAME + " and how it started:\n" + SITE_LABEL, 15);
+        site.setTextColor(Theme.ACCENT);
+        site.setPadding(a.dp(22), a.dp(2), a.dp(22), a.dp(10));
+        page.addView(site, new LinearLayout.LayoutParams(-1, -2));
+        if (!Brand.OTA) page.addView(credits(a));
+        android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+        scroll.addView(page);
+        new Thread(() -> {
+            try {
+                org.json.JSONObject j = new org.json.JSONObject(new String(Updater.fetch(ABOUT_URL), "UTF-8"));
+                String m = j.optString("maker", ""), st = j.optString("story", ""), su = j.optString(Brand.OTA ? "summary_ota" : "summary", "");
+                android.content.SharedPreferences.Editor e = a.prefs.edit();
+                if (!st.isEmpty()) e.putString("about_story", st);
+                if (!su.isEmpty()) e.putString(summaryPref(), su);
+                if (!m.isEmpty()) e.putString("about_maker", m);
+                e.apply();
+                a.runOnUiThread(() -> { if (!su.isEmpty()) summary.setText(su); if (!m.isEmpty()) made.setText(m); });
+            } catch (Exception ignored) { }
+        }).start();
+        new Dialogs.Builder(a).setTitle("About " + Brand.NAME).setView(scroll)
+                .setPositiveButton("OK", null)
+                .setNeutralButton("Show more", (d, w) -> aboutMore(a, about))
+                .setNegativeButton("Open in browser", (d, w) -> openSite(a, about))
+                .show();
+    }
+
+    /** Show more: the full How WygTV started, the same text as on the website. */
+    private static void aboutMore(MainActivity a, String about) {
+        TextView story = a.label(a.prefs.getString("about_story", STORY), 15);
+        story.setTextColor(Theme.TEXT);
+        story.setLineSpacing(0, 1.2f);
+        story.setPadding(a.dp(22), a.dp(12), a.dp(22), a.dp(12));
+        story.setFocusable(true);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+        scroll.addView(story);
+        new Dialogs.Builder(a).setTitle("How " + Brand.NAME + " started").setView(scroll)
+                .setPositiveButton("Back", (d, w) -> aboutDialog(a, about))
+                .setNegativeButton("Open in browser", (d, w) -> openSite(a, about))
+                .show();
+    }
+
+    /** Opens the website in the device's browser. Many TVs have none, so then Show more opens instead. */
+    private static void openSite(MainActivity a, String about) {
+        try {
+            a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(SITE_URL))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            android.widget.Toast.makeText(a, "No web browser on this device. Showing it here instead.", android.widget.Toast.LENGTH_LONG).show();
+            aboutMore(a, about);
+        }
+    }
+
+    /** Data credits in About, as TMDb's terms ask: their logo and notice, and JustWatch for Where to watch. WygOTA shows no TMDb data. */
+    static final String TMDB_NOTICE = "This product uses the TMDB API but is not endorsed or certified by TMDB.";
+    static final String JUSTWATCH_NOTICE = "Where to watch information is provided by JustWatch.";
+
+    private static LinearLayout credits(MainActivity a) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        box.setPadding(a.dp(22), a.dp(6), a.dp(22), a.dp(12));
+        android.widget.ImageView logo = new android.widget.ImageView(a);
+        logo.setImageResource(R.drawable.tmdb_logo);
+        logo.setAdjustViewBounds(true);
+        logo.setContentDescription("TMDB");
+        box.addView(logo, new LinearLayout.LayoutParams(a.dp(92), a.dp(12)));
+        TextView note = a.label(TMDB_NOTICE + "\n" + JUSTWATCH_NOTICE, 13);
+        note.setTextColor(Theme.MUTED);
+        note.setPadding(a.dp(14), 0, 0, 0);
+        box.addView(note, new LinearLayout.LayoutParams(0, -2, 1));
+        return box;
     }
 
     private static void row(MainActivity a, LinearLayout list, String name, String value, Runnable action) {

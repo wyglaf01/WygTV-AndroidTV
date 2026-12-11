@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Settings → Manage playlists → "Turn playlists on or off", "Manage categories" and "Hide and show channels".
+ * Settings → Manage playlists → "Select Active Playlists", "Manage channels" and "Hide and show channels".
  * Both open a full-screen page (mode "manage"): a fixed menu bar at the top (Save, Tick all, Untick all,
  * Exit), groups on the left (Live TV / Movies / Series, or the channel categories) and a tick list on the
  * right where ticked = shown. Changes are kept across groups until Save. Back in a list jumps to the menu
@@ -70,9 +70,9 @@ final class Manage {
     static void categories(MainActivity a, JSONObject startAt, Runnable after) { categories(a, startAt, null, after); }
 
     /**
-     * Opens the full-screen category page. The left column lists every playlist (HDHomeRun tuners aside) with its
-     * Live TV / Movies / Series under it (just Live TV for M3U playlists and in Live-TV-only mode), so each
-     * playlist's categories are hidden or shown separately. {@code startAt} picks the playlist to open on.
+     * Opens the full-screen category page for one playlist at a time: the left column has that playlist's
+     * Live TV / Movies / Series (just Live TV for M3U playlists and in Live-TV-only mode). {@code startAt} is the
+     * playlist; without one, and with more than one playlist, a pick list asks which playlist to manage first.
      */
     static void categories(MainActivity a, JSONObject startAt, String onlySection, Runnable after) {
         List<JSONObject> pls = new ArrayList<>();
@@ -84,10 +84,19 @@ final class Manage {
             if (onlySection != null && !onlySection.equals("live") && Library.M3U.equals(p.optString("type"))) continue;
             pls.add(p);
         }
-        if (pls.isEmpty()) { Menus.alert(a, "Add a playlist first."); return; }
-        // One section (from the Movies or Series screen): one entry per playlist, no headings needed.
-        boolean headings = pls.size() > 1 && onlySection == null;
-        String startId = startAt != null ? startAt.optString("id") : a.library.activeId();
+        if (pls.isEmpty()) { Menus.alert(a, onlySection != null && !onlySection.equals("live") ? "No playlist has these categories." : "Add a playlist first."); return; }
+        if (startAt == null && pls.size() > 1) { pickPlaylist(a, pls, onlySection, after); return; }
+        JSONObject only = pls.get(0);
+        if (startAt != null) {
+            only = null;
+            for (JSONObject p : pls) if (p.optString("id").equals(startAt.optString("id"))) only = p;
+            if (only == null) { Menus.alert(a, Library.nameOf(startAt) + " has no categories to manage here."); return; }
+        }
+        pls.clear();
+        pls.add(only);
+        // One playlist at a time: no playlist headings needed.
+        boolean headings = false;
+        String startId = only.optString("id");
         List<Group> groups = new ArrayList<>();
         int start = -1;
         for (JSONObject p : pls) {
@@ -108,14 +117,34 @@ final class Manage {
         }
         if (start < 0) start = headings ? 1 : 0;
         if (groups.isEmpty()) { Menus.alert(a, "No playlist has these categories."); return; }
-        String heading = onlySection == null ? "MANAGE CATEGORIES" : "HIDE AND SHOW " + SECTION_NAMES[java.util.Arrays.asList(SECTIONS).indexOf(onlySection)].toUpperCase(java.util.Locale.ROOT) + " CATEGORIES";
+        String heading = (onlySection == null ? "MANAGE CHANNELS" : "HIDE AND SHOW " + SECTION_NAMES[java.util.Arrays.asList(SECTIONS).indexOf(onlySection)].toUpperCase(java.util.Locale.ROOT) + " CATEGORIES")
+                + "  •  " + Library.nameOf(only).toUpperCase(java.util.Locale.ROOT);
         Page page = new Page(a, heading, "categories", groups, start, after);
         page.onSaved = () -> { a.otherLive.clear(); MasterSearch.clear(); };
+        if (!Brand.OTA) {
+            final JSONObject pl = only;
+            page.extraLabel = "🔒 Parental controls";
+            page.extra = () -> Parental.menu(a, pl, () -> categories(a, pl, onlySection, after));
+        }
         page.open();
     }
 
+    /** Which playlist to manage, when there's more than one: each one opens on its own page. */
+    private static void pickPlaylist(MainActivity a, List<JSONObject> pls, String onlySection, Runnable after) {
+        String[] names = new String[pls.size()];
+        int current = 0;
+        for (int i = 0; i < pls.size(); i++) {
+            JSONObject p = pls.get(i);
+            names[i] = "▤  " + Library.nameOf(p) + (a.library.isOn(p) ? "" : "   (off)");
+            if (p.optString("id").equals(a.library.activeId())) current = i;
+        }
+        new Dialogs.Builder(a).setTitle(onlySection == null ? "Manage channels: which playlist?" : "Which playlist's categories?")
+                .setSingleChoiceItems(names, current, (d, w) -> { d.dismiss(); categories(a, pls.get(w), onlySection, after); })
+                .setNegativeButton("Cancel", null).show();
+    }
+
     /** Loads one playlist's Live TV / Movies / Series categories without switching to it. */
-    private static void fetchCategories(MainActivity a, JSONObject p, String section, Got got, String empty) {
+    static void fetchCategories(MainActivity a, JSONObject p, String section, Got got, String empty) {
         new Thread(() -> {
             List<String> ids = new ArrayList<>(), titles = new ArrayList<>();
             boolean failed = false;
@@ -165,6 +194,47 @@ final class Manage {
         }, "Unable to load categories");
     }
 
+    /**
+     * The tick page for one Live TV category only (from holding OK on the category): ticked = shown. Only the
+     * channels in that category are listed, so only they can be hidden or shown again here.
+     */
+    static void channelsIn(MainActivity a, String categoryId, String name, Runnable after) {
+        String key = a.hiddenChannelsKey();
+        List<Group> groups = new ArrayList<>();
+        groups.add(new Group("›  " + name, key, false, got -> loadChannels(a, categoryId, got, null, "No channels in " + name + ".")));
+        new Page(a, "HIDE AND SHOW CHANNELS  •  " + name.toUpperCase(java.util.Locale.ROOT), "channels", groups, 0, after).open();
+    }
+
+    /**
+     * The tick page for one HDHomeRun tuner's channels (from its TV guide): ticked = shown. A hidden antenna channel
+     * is left out everywhere the tuner's channels appear (its guide, Live TV, Search and channel up/down).
+     */
+    static void antennaChannels(MainActivity a, JSONObject tuner, Runnable after) {
+        String key = Library.prefixOf(tuner) + "hidden_channels_live";
+        List<Group> groups = new ArrayList<>();
+        groups.add(new Group("📡  " + Antenna.nameOf(tuner), key, false, got -> new Thread(() -> {
+            List<String> ids = new ArrayList<>(), names = new ArrayList<>();
+            String msg = "This tuner has no channels.";
+            try {
+                JSONArray all = a.library.liveSearchList(tuner); // every channel, hidden ones included
+                Set<String> seen = new HashSet<>();
+                for (int i = 0; i < all.length(); i++) {
+                    JSONObject c = all.optJSONObject(i);
+                    if (c == null) continue;
+                    String id = c.optString("stream_id");
+                    if (id.isEmpty() || !seen.add(id)) continue;
+                    ids.add(id);
+                    String num = c.optString("num");
+                    String name = c.optString("name", "Channel");
+                    names.add(num.isEmpty() || name.startsWith(num) ? name : num + "  " + name);
+                }
+            } catch (Throwable e) { msg = "Couldn't reach the HDHomeRun at " + Menus.hostOf(tuner.optString("url")) + "."; }
+            final String m = msg;
+            a.runOnUiThread(() -> { if (!a.isFinishing()) got.run(ids, names, m); });
+        }).start()));
+        new Page(a, "HIDE AND SHOW CHANNELS  •  " + Antenna.nameOf(tuner).toUpperCase(java.util.Locale.ROOT), "channels", groups, 0, after).open();
+    }
+
     /** Loads a category's channels (or every channel when categoryId is ""); onlyThese keeps just those ids. */
     private static void loadChannels(MainActivity a, String categoryId, Got got, Set<String> onlyThese, String empty) {
         String action = "get_live_streams" + (categoryId.isEmpty() ? "" : "&category_id=" + a.enc(categoryId));
@@ -212,7 +282,7 @@ final class Manage {
             }
             got.run(ids, names, "No playlists saved yet.");
         }));
-        Page page = new Page(a, "TURN PLAYLISTS ON OR OFF", "playlists", groups, 0, () -> { applyPlaylistsOnOff(a); after.run(); });
+        Page page = new Page(a, "SELECT ACTIVE PLAYLISTS", "playlists", groups, 0, () -> { applyPlaylistsOnOff(a); after.run(); });
         page.onWord = "on";
         page.offWord = "off";
         page.check = off -> a.library.all().length() > 0 && off.size() >= a.library.all().length() ? "Keep at least one playlist on." : null;
@@ -223,6 +293,10 @@ final class Manage {
     static void applyPlaylistsOnOff(MainActivity a) {
         JSONObject next = a.library.replacementForActive();
         MasterSearch.clear();
+        LiveMenu.forgetOthers();
+        // Switched-off playlists are never loaded or updated; their saved lists are deleted to free space.
+        JSONArray all = a.library.all();
+        for (int i = 0; i < all.length(); i++) { JSONObject p = all.optJSONObject(i); if (p != null && !a.library.isOn(p)) { a.library.freeSpaceOf(p); a.otherLive.remove(p.optString("id")); } }
         if (next != null) a.switchPlaylist(next);
         else if (a.activeLive != null && a.liveIndex != null) a.rebuildSearchIndex();
     }
@@ -270,9 +344,16 @@ final class Manage {
         int current, loadGeneration; boolean focusListOnLoad = true;
         /** How the info line and Save message name ticked and unticked rows. */
         String onWord = "shown", offWord = "hidden";
+        /** True: a ticked row is one in the saved set (e.g. locked); false (default): ticked = not in it (shown). */
+        boolean ticked;
+        /** An optional extra button on the menu bar (e.g. Parental controls), run only when nothing is unsaved. */
+        String extraLabel; Runnable extra;
         Check check;
         List<String> ids = new ArrayList<>(), names = new ArrayList<>();
-        LinearLayout bar; TextView save, info, tickBtn, untickBtn; ListView left, right; BaseAdapter leftAdapter, rightAdapter;
+        /** The whole list of the group on the left; ids / names are the part that matches the search. */
+        List<String> allIds = new ArrayList<>(), allNames = new ArrayList<>();
+        String query = "";
+        LinearLayout bar; TextView save, info, tickBtn, untickBtn, searchBtn; ListView left, right; BaseAdapter leftAdapter, rightAdapter;
 
         Page(MainActivity a, String title, String what, List<Group> groups, int start, Runnable after) {
             this.a = a; this.title = title; this.what = what; this.groups = groups; this.after = after; this.current = start;
@@ -284,6 +365,63 @@ final class Manage {
 
         Set<String> original(String key) { return saved.get(key); }
         Set<String> hidden() { return edited.get(groups.get(current).key); }
+        boolean isTicked(String id) { return ticked == hidden().contains(id); }
+
+        /** On hide / show pages: the matching parental lock set ("…hidden_…" → "…locked_…"), else null. */
+        String lockKey() {
+            String k = groups.get(current).key;
+            return ticked || k == null || !k.contains("hidden_") ? null : k.replace("hidden_", "locked_");
+        }
+
+        boolean lockable() { return !Brand.OTA && lockKey() != null && Parental.on(a); }
+
+        boolean isLocked(String id) { String k = lockKey(); return k != null && Parental.on(a) && Parental.set(a, k).contains(id); }
+
+        /** Hold OK on a row: lock or unlock it (parental controls, PIN first). Saved right away. */
+        void toggleLock(String id) {
+            String k = lockKey();
+            if (k == null) return;
+            Parental.guard(a, "Parental controls", () -> {
+                Set<String> locked = new HashSet<>(Parental.set(a, k));
+                boolean lock = !locked.remove(id);
+                if (lock) locked.add(id);
+                a.prefs.edit().putStringSet(k, locked).apply();
+                Toast.makeText(a, (lock ? "🔒 Locked: " : "Unlocked: ") + names.get(Math.max(0, ids.indexOf(id))), Toast.LENGTH_SHORT).show();
+                refresh();
+            });
+        }
+
+        /** Keeps only the rows whose name contains the search text (any case). */
+        void applyQuery() {
+            if (query.isEmpty()) { ids = allIds; names = allNames; }
+            else {
+                String q = query.toLowerCase(java.util.Locale.ROOT);
+                ids = new ArrayList<>(); names = new ArrayList<>();
+                for (int i = 0; i < allIds.size(); i++)
+                    if (allNames.get(i).toLowerCase(java.util.Locale.ROOT).contains(q)) { ids.add(allIds.get(i)); names.add(allNames.get(i)); }
+            }
+            if (searchBtn != null) searchBtn.setText(query.isEmpty() ? "⌕ Search" : "⌕ “" + shortName(query) + "”");
+        }
+
+        void search() {
+            android.widget.EditText box = new android.widget.EditText(a);
+            box.setSingleLine(true);
+            box.setText(query);
+            box.setHint("Part of a name, e.g. sports");
+            box.setTextColor(Theme.TEXT);
+            box.setHintTextColor(Theme.HINT);
+            LinearLayout wrap = new LinearLayout(a);
+            wrap.setPadding(a.dp(24), a.dp(8), a.dp(24), 0);
+            wrap.addView(box, new LinearLayout.LayoutParams(-1, -2));
+            Dialogs.Builder d = new Dialogs.Builder(a);
+            d.setTitle("⌕  Search " + groups.get(current).name)
+                    .setMessage("Shows only the " + what + " whose name contains this, here and when you pick another list on the left.")
+                    .setView(wrap)
+                    .setPositiveButton("Search", (x, w) -> { query = box.getText().toString().trim(); applyQuery(); right.setSelection(0); refresh(); (ids.isEmpty() ? searchBtn : right).requestFocus(); });
+            if (!query.isEmpty()) d.setNeutralButton("Show all", (x, w) -> { query = ""; applyQuery(); refresh(); right.requestFocus(); });
+            d.setNegativeButton("Cancel", null).show();
+            box.requestFocus();
+        }
 
         boolean changed() {
             for (String k : saved.keySet()) if (!saved.get(k).equals(edited.get(k))) return true;
@@ -313,8 +451,18 @@ final class Manage {
             save = a.button("✓ Save", bar, this::save);
             TextView tickAll = tickBtn = a.button("☑ Tick all", bar, () -> tickAll(true));
             TextView untickAll = untickBtn = a.button("☐ Untick all", bar, () -> tickAll(false));
+            searchBtn = a.button("⌕ Search", bar, this::search);
             TextView exit = a.button("✕ Exit", bar, this::exit);
-            for (TextView t : new TextView[]{save, tickAll, untickAll, exit}) { t.setLayoutParams(a.rowLp()); t.setTextSize(16); t.setGravity(Gravity.CENTER); t.setPadding(a.dp(10), a.dp(7), a.dp(10), a.dp(7)); }
+            if (extra != null) {
+                TextView more = a.button(extraLabel, bar, () -> {
+                    if (changed()) { Toast.makeText(a, "Save your changes first (or Exit without saving).", Toast.LENGTH_LONG).show(); return; }
+                    ui.removeCallbacksAndMessages(null);
+                    if (page == this) page = null;
+                    extra.run();
+                });
+                more.setLayoutParams(a.rowLp()); more.setTextSize(16); more.setGravity(Gravity.CENTER); more.setPadding(a.dp(10), a.dp(7), a.dp(10), a.dp(7));
+            }
+            for (TextView t : new TextView[]{save, tickAll, untickAll, searchBtn, exit}) { t.setLayoutParams(a.rowLp()); t.setTextSize(16); t.setGravity(Gravity.CENTER); t.setPadding(a.dp(10), a.dp(7), a.dp(10), a.dp(7)); }
 
             info = a.label("", 14);
             info.setTextColor(Theme.MUTED);
@@ -339,7 +487,7 @@ final class Manage {
                         return t;
                     }
                     int n = g.showCount ? edited.get(g.key).size() : -1;
-                    TextView t = text(v, g.label + (n > 0 ? "   (" + n + " " + offWord + ")" : ""));
+                    TextView t = text(v, g.label + (n > 0 ? "   (" + n + " " + (ticked ? onWord : offWord) + ")" : ""));
                     t.setBackground(i == current ? a.bg(a.PANEL) : null);
                     t.setTextColor(i == current ? Theme.TEXT : Theme.MUTED);
                     return t;
@@ -366,11 +514,11 @@ final class Manage {
             rightAdapter = new Rows() {
                 @Override public int getCount() { return ids.size(); }
                 @Override public View getView(int i, View v, ViewGroup parent) {
-                    boolean shown = !hidden().contains(ids.get(i));
+                    boolean shown = isTicked(ids.get(i));
                     TextView[] t = new TextView[1];
                     LinearLayout row = checkRow(v, t);
                     ((CheckBox) row.getChildAt(0)).setChecked(shown);
-                    t[0].setText(names.get(i));
+                    t[0].setText(isLocked(ids.get(i)) ? names.get(i) + "   🔒" : names.get(i));
                     t[0].setTextColor(shown ? Theme.TEXT : Theme.MUTED);
                     return row;
                 }
@@ -380,6 +528,11 @@ final class Manage {
                 String rowId = ids.get(pos);
                 if (!hidden().remove(rowId)) hidden().add(rowId);
                 refresh();
+            });
+            right.setOnItemLongClickListener((p, v, pos, id) -> {
+                if (!lockable()) return false;
+                toggleLock(ids.get(pos));
+                return true;
             });
 
             left.setSelection(current);
@@ -455,16 +608,17 @@ final class Manage {
             current = i;
             focusListOnLoad = focusList;
             int gen = ++loadGeneration;
-            ids = new ArrayList<>(); names = new ArrayList<>();
+            ids = new ArrayList<>(); names = new ArrayList<>(); allIds = ids; allNames = names;
             rightAdapter.notifyDataSetChanged();
             leftAdapter.notifyDataSetChanged();
             info.setText("Loading " + groups.get(i).name + "…");
             groups.get(i).loader.load((newIds, newNames, empty) -> {
                 if (page != this || gen != loadGeneration) return;
-                ids = newIds; names = newNames;
+                allIds = newIds; allNames = newNames;
+                applyQuery();
                 right.setSelection(0);
                 refresh();
-                if (ids.isEmpty()) info.setText(empty + (changed() ? "   •   unsaved changes" : ""));
+                if (ids.isEmpty()) info.setText((allIds.isEmpty() ? empty : "Nothing in " + groups.get(current).name + " matches “" + query + "”. Press Search to change it.") + (changed() ? "   •   unsaved changes" : ""));
                 if (focusListOnLoad) { focusListOnLoad = false; (ids.isEmpty() ? (groups.size() > 1 ? left : save) : right).requestFocus(); }
             });
         }
@@ -474,9 +628,10 @@ final class Manage {
             leftAdapter.notifyDataSetChanged();
             int on = 0;
             Set<String> h = hidden();
-            for (String id : ids) if (!h.contains(id)) on++;
+            for (String id : ids) if (ticked == h.contains(id)) on++;
             String name = groups.get(current).name;
-            info.setText(name + "   •   " + on + " " + onWord + ", " + (ids.size() - on) + " " + offWord + "   •   ticked are " + onWord + ", OK ticks or unticks"
+            info.setText(name + (query.isEmpty() ? "" : "   •   search “" + query + "”: " + ids.size() + " of " + allIds.size()) + "   •   " + on + " " + onWord + ", " + (ids.size() - on) + " " + offWord + "   •   ticked are " + onWord + ", OK ticks or unticks"
+                    + (lockable() ? "   •   hold OK = 🔒 lock / unlock" : "")
                     + (changed() ? "   •   unsaved changes" : "") + "   •   Back = menu bar");
             save.setText(changed() ? "✓ Save changes" : "✓ Save");
             // Tick all / Untick all change only the list on the right, so say which one.
@@ -490,7 +645,7 @@ final class Manage {
         void tickAll(boolean show) {
             if (ids.isEmpty()) return;
             Set<String> h = hidden();
-            for (String id : ids) { if (show) h.remove(id); else h.add(id); }
+            for (String id : ids) { if (show != ticked) h.remove(id); else h.add(id); }
             refresh();
         }
 
@@ -525,7 +680,7 @@ final class Manage {
             }
             e.apply();
             if ((hid > 0 || back > 0) && onSaved != null) onSaved.run();
-            String msg = hid == 0 && back == 0 ? "No changes" : (hid > 0 ? hid + " " + offWord : "") + (hid > 0 && back > 0 ? ", " : "") + (back > 0 ? back + " " + onWord + " again" : "");
+            String msg = hid == 0 && back == 0 ? "No changes" : (hid > 0 ? hid + " " + (ticked ? onWord : offWord) : "") + (hid > 0 && back > 0 ? ", " : "") + (back > 0 ? back + " " + (ticked ? offWord : onWord) + (ticked ? "" : " again") : "");
             Toast.makeText(a, msg, Toast.LENGTH_SHORT).show();
             close();
         }

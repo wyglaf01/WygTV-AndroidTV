@@ -14,6 +14,9 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
+
+
+import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.HttpDataSource;
@@ -48,8 +51,12 @@ final class Players {
     /** Settings: which video decoders to try first. */
     static final String PREF_DECODER = "video_decoder";
     static final String[] DECODER_KEYS = {"auto", "hardware", "software"};
-    static final String[] DECODER_LABELS = {"Automatic (device default)", "Hardware first", "Software first (recommended)"};
-    static final String DECODER_DEFAULT = "software";
+    // WygOTA plays only antenna TV (MPEG-2): the box's own decoder handles it and keeps the processor cool. Software
+    // decoding a 1080i channel works a TV box's processor flat out, and boxes have restarted while doing it.
+    static final String[] DECODER_LABELS = Brand.OTA
+            ? new String[] {"Automatic (device default, recommended)", "Hardware first", "Software first"}
+            : new String[] {"Automatic (device default)", "Hardware first", "Software first (recommended)"};
+    static final String DECODER_DEFAULT = Brand.OTA ? "auto" : "software";
 
     /** Seconds loaded before playback starts for a buffer choice; 0 keeps Media3's own 2.5 s start. */
     static int bufferSeconds(String key) {
@@ -72,19 +79,22 @@ final class Players {
         return new int[] { min, max, start, Math.max(DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS, start * 2) };
     }
 
-    /** The guide preview: quick start, no extra buffer. */
-    static ExoPlayer create(Context c) { return create(c, 0); }
+    /** The guide preview: quick start and only a few seconds held in memory (see {@link #previewLoad}). */
+    static ExoPlayer create(Context c) { return create(c, PREVIEW, "Guide preview"); }
+
+    /** bufferSeconds value that asks for the small guide-preview buffer. */
+    private static final int PREVIEW = -1;
 
     /** The full-screen player, with the buffer and decoder chosen in Settings. */
     static ExoPlayer create(Context c, SharedPreferences prefs) {
-        return create(c, bufferSeconds(prefs.getString(PREF_BUFFER, BUFFER_DEFAULT)), prefs.getString(PREF_DECODER, DECODER_DEFAULT));
+        return create(c, bufferSeconds(prefs.getString(PREF_BUFFER, BUFFER_DEFAULT)), prefs.getString(PREF_DECODER, DECODER_DEFAULT), "Full screen");
     }
 
-    private static ExoPlayer create(Context c, int bufferSeconds) {
-        return create(c, bufferSeconds, c.getSharedPreferences("wygtv", Context.MODE_PRIVATE).getString(PREF_DECODER, DECODER_DEFAULT));
+    private static ExoPlayer create(Context c, int bufferSeconds, String role) {
+        return create(c, bufferSeconds, c.getSharedPreferences("wygtv", Context.MODE_PRIVATE).getString(PREF_DECODER, DECODER_DEFAULT), role);
     }
 
-    private static ExoPlayer create(Context c, int bufferSeconds, String decoder) {
+    private static ExoPlayer create(Context c, int bufferSeconds, String decoder, String role) {
         DefaultRenderersFactory renderers = new DefaultRenderersFactory(c)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
                 .setEnableDecoderFallback(true)
@@ -94,15 +104,67 @@ final class Players {
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(12_000)
                 .setReadTimeoutMs(15_000);
-        int[] b = bufferMs(bufferSeconds);
-        DefaultLoadControl load = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(b[0], b[1], b[2], b[3])
-                .setPrioritizeTimeOverSizeThresholds(true)
-                .build();
-        return new ExoPlayer.Builder(c, renderers)
-                .setMediaSourceFactory(new DefaultMediaSourceFactory(new DefaultDataSource.Factory(c, http)))
+        DefaultLoadControl load = bufferSeconds == PREVIEW ? previewLoad() : fullLoad(bufferSeconds);
+        ExoPlayer p = new ExoPlayer.Builder(c, renderers)
+                .setMediaSourceFactory(mediaSources(new DefaultDataSource.Factory(c, http)))
                 .setLoadControl(load)
+                // Keeps Wi-Fi and the processor awake while something plays, so a long session doesn't drop when
+                // the box saves power (the screen staying on doesn't stop Wi-Fi power saving on every box).
+                .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build();
+        Restarts.watch(c, p, role);
+        return p;
+    }
+
+    /**
+     * The guide preview only needs to keep a small picture moving: 5 to 10 seconds ahead, and never more than a few MB.
+     * Media3's own default lets a player load up to 50 seconds and well over 100 MB of video into the app's memory,
+     * which, on a Fire TV or other 1-2 GB box, is enough for Android to close the app (Dec 10 2026: "ran out of memory"
+     * during a guide preview on a Fire TV).
+     */
+    static DefaultLoadControl previewLoad() {
+        return new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(5_000, 10_000, DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS, 5_000)
+                .setTargetBufferBytes(bufferBytes(16, 8, 16))
+                .setPrioritizeTimeOverSizeThresholds(false)
+                .build();
+    }
+
+    /**
+     * The full-screen player: the seconds chosen in Settings > Buffer, but never more memory than about a quarter of what
+     * Android lets the app use (at most 64 MB). Before, time came first, so a fast stream on "Large" could fill 100+ MB.
+     */
+    static DefaultLoadControl fullLoad(int bufferSeconds) {
+        int[] b = bufferMs(bufferSeconds);
+        return new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(b[0], b[1], b[2], b[3])
+                .setTargetBufferBytes(bufferBytes(4, 24, 64))
+                .setPrioritizeTimeOverSizeThresholds(false)
+                .build();
+    }
+
+    /** A share (1/divisor) of the app's memory limit, kept between min and max MB. */
+    static int bufferBytes(int divisor, int minMb, int maxMb) {
+        long share = Runtime.getRuntime().maxMemory() / divisor;
+        return (int) Math.max(minMb * 1024L * 1024L, Math.min(maxMb * 1024L * 1024L, share));
+    }
+
+    /** How streams are opened: the usual factory, with closed captions looked for in every live and HLS stream ({@link Captions}). */
+    static androidx.media3.exoplayer.source.MediaSource.Factory mediaSources(DataSource.Factory data) {
+        return new Captions.SourceFactory(new DefaultMediaSourceFactory(data, liveExtractors()), data);
+    }
+
+    /**
+     * How MPEG-TS live streams are read, set the way IPTV players commonly do: find each video frame by itself (many
+     * IPTV and antenna streams don't mark frame boundaries) and accept streams that start without a full key frame.
+     * Closed captions (CEA-608/708) ride inside those video frames, so reading every frame keeps them coming.
+     */
+    static androidx.media3.extractor.DefaultExtractorsFactory liveExtractors() {
+        return new androidx.media3.extractor.DefaultExtractorsFactory().setTsExtractorFlags(
+                androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS
+                        | androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES)
+                // Look for CC1, CC3 and digital (CEA-708) captions, not only CC1, when the stream doesn't list its own.
+                .setTsSubtitleFormats(Captions.FORMATS);
     }
 
     /** Errors from a decoder or the audio output: the ones FFmpeg can get around when it's the audio part that failed. */
@@ -133,6 +195,20 @@ final class Players {
         ts.setParameters(ts.buildUponParameters().setRendererDisabled(e.rendererIndex, true));
         return true;
     }
+
+    /**
+     * Switches a player to another stream with a brand-new video decoder. stop() releases the decoders, so the next
+     * prepare() starts fresh ones instead of flushing the running decoder and feeding it the new channel mid-stream.
+     * Some TV boxes' own decoders (Amlogic, e.g. the onn 4K Pro) restart the whole box when they're flushed or
+     * interrupted while decoding interlaced 1080i MPEG-2 antenna TV; a fresh decoder for every change avoids that.
+     */
+    static void switchTo(ExoPlayer p, androidx.media3.common.MediaItem item, long positionMs) {
+        p.stop();
+        if (positionMs == C.TIME_UNSET) p.setMediaItem(item); else p.setMediaItem(item, positionMs);
+        p.prepare();
+    }
+
+    static void switchTo(ExoPlayer p, androidx.media3.common.MediaItem item) { switchTo(p, item, C.TIME_UNSET); }
 
     /** Puts hardware or software video decoders first; audio and "auto" keep the device's own order. */
     static MediaCodecSelector codecs(String decoder) {
