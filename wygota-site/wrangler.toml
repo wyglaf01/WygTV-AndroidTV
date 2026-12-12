@@ -1,0 +1,11 @@
+# WygOTA's page at https://wyglaf.com/wygota/ (Cloudflare Worker that shows docs/wygota.html from GitHub Pages).
+# Deployed by .github/workflows/wygota-site.yml with the same CLOUDFLARE_API_TOKEN secret as backup-server/.
+name = "wygota-site"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+routes = [
+  { pattern = "wyglaf.com/wygota", zone_name = "wyglaf.com" },
+  { pattern = "wyglaf.com/wygota/*", zone_name = "wyglaf.com" },
+]
