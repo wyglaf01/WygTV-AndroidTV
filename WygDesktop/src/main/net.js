@@ -43,4 +43,4 @@ async function stream(url, opts) {
   return Readable.fromWeb(res.body);
 }
 
-module.exports = { get, text, json, stream, setUserAgent, getUserAgent };
+module.exports = { get, text, json, stream, setUserAgent, getUserAgent, fetch: doFetch };

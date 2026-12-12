@@ -10,6 +10,7 @@ const stream = require('./stream');
 const updater = require('./updater');
 const { EpgStore } = require('./epg');
 const smoke = require('./smoke');
+const online = require('./online');
 
 // The Mac build is WygTV-Mac (its settings live in ~/Library/Application Support/WygTV-Mac).
 const MAC = process.platform === 'darwin';
@@ -120,6 +121,10 @@ handle('file:open', async () => {
   if (r.canceled || !r.filePaths.length) return null;
   return { path: r.filePaths[0], text: fs.readFileSync(r.filePaths[0], 'utf8') };
 });
+handle('online:create', () => online.create());
+handle('online:save', (code, name, desktop, androidPrefs) => online.save(code, name, desktop, androidPrefs));
+handle('online:load', (code) => online.load(code));
+handle('online:remove', (code) => online.remove(code));
 handle('update:check', () => updater.check(app.getVersion()));
 handle('update:install', (info) => updater.install(info, (p) => win && win.webContents.send('update:progress', p)));
 

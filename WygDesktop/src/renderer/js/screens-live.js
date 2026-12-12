@@ -100,7 +100,9 @@
           // Web browsers can't reach antenna tuners; the web version offers the free demo playlist instead.
           W.isWeb ? btn({ class: 'tile', onclick: () => W.api.addDemo() }, h('div', { class: 'tile-icon' }, '▶'), h('div', { class: 'tile-label' }, 'Try the demo'))
             : btn({ class: 'tile', onclick: () => W.addPlaylist('hdhr') }, h('div', { class: 'tile-icon' }, '📡'), h('div', { class: 'tile-label' }, 'Antenna TV (HDHomeRun)')),
-          btn({ class: 'tile', onclick: () => W.restoreBackup() }, h('div', { class: 'tile-icon' }, '⤓'), h('div', { class: 'tile-label' }, 'Restore a backup'))));
+          btn({ class: 'tile', onclick: () => W.restoreBackup() }, h('div', { class: 'tile-icon' }, '⤓'), h('div', { class: 'tile-label' }, 'Restore a backup')),
+          // Online backup code (Electron builds only; the same codes as WygTV on Android).
+          W.api.online && W.api.online.load ? btn({ class: 'tile', onclick: () => W.onlineRestore() }, h('div', { class: 'tile-icon' }, '☁'), h('div', { class: 'tile-label' }, 'Restore with a code')) : null));
     },
   };
 
