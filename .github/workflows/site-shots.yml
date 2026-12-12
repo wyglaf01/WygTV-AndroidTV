@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -67,6 +67,17 @@ jobs:
       - name: Provider log
         if: always()
         run: tail -n 80 "$RUNNER_TEMP/provider.log" || true
+
+      # On a work branch, the pictures are also committed to that branch (site-shots-out/), so they can be
+      # fetched with git. Never on app.
+      - name: Commit the pictures to this work branch
+        if: always() && github.ref != 'refs/heads/app'
+        run: |
+          rm -rf site-shots-out && mkdir -p site-shots-out
+          cp -r "$RUNNER_TEMP/shots/." site-shots-out/ || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add -A site-shots-out && git commit -qm "site-shots: pictures from run ${{ github.run_number }}" && git push origin HEAD:${{ github.ref_name }} || echo "nothing to commit"
 
       - uses: actions/upload-artifact@v4
         if: always()
