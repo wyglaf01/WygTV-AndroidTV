@@ -261,6 +261,8 @@
   };
 
   const demoPlaylist = () => ({ id: 'demo', type: 'm3u', name: 'WygTV demo', url: new URL('../demo.m3u', location.href).href });
+  // Free channels list kept on the website (docs/wyglaf.m3u): official free news, sports and movie channels.
+  const freePlaylist = () => ({ id: 'free', type: 'm3u', name: 'Free channels', url: new URL('../wyglaf.m3u', location.href).href });
   const ok = (v) => Promise.resolve(v);
   const no = (why) => () => Promise.reject(new Error(why));
   const NO_TUNER = 'Antenna TV needs the WygTV app (Android TV, Fire TV, Windows, Mac or Linux): web browsers can’t reach tuners on your home network.';
@@ -275,6 +277,15 @@
       if (!list.some((p) => p.id === 'demo')) list.push(demoPlaylist());
       W.saveSettings();
       const b = W.busy('Loading the demo…');
+      try { await W.data.loadAll(); } finally { b.close(); }
+      W.home();
+    },
+    /** Adds the website's free channels list (official free streams from the channels' owners). */
+    addFree: async () => {
+      const list = W.settings.playlists || (W.settings.playlists = []);
+      if (!list.some((p) => p.id === 'free')) list.push(freePlaylist());
+      W.saveSettings();
+      const b = W.busy('Loading free channels…');
       try { await W.data.loadAll(); } finally { b.close(); }
       W.home();
     },
@@ -316,13 +327,13 @@
   // Lets anyone try the screens with no TV service: docs/demo.m3u plays public test videos.
   try {
     const q = new URLSearchParams(location.search);
-    if (q.has('demo')) {
+    // ?free adds the free channels list the same way.
+    const adds = [['demo', demoPlaylist], ['free', freePlaylist]].filter(([k]) => q.has(k));
+    if (adds.length) {
       const s = JSON.parse(localStorage.getItem('wyg.settings') || '{}');
       s.playlists = s.playlists || [];
-      if (!s.playlists.some((p) => p.id === 'demo')) {
-        s.playlists.push(demoPlaylist());
-        localStorage.setItem('wyg.settings', JSON.stringify(s));
-      }
+      for (const [k, make] of adds) if (!s.playlists.some((p) => p.id === k)) s.playlists.push(make());
+      localStorage.setItem('wyg.settings', JSON.stringify(s));
       history.replaceState(null, '', location.pathname);
     }
   } catch (e) { }
