@@ -81,3 +81,4 @@ k DPAD_UP DPAD_CENTER; s settings-d1-open 3
 for t in midnight gold steampunk cyan brown contrast amber; do prefs live $t; launch 12; k DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 4; k DPAD_DOWN; s "theme-$t" 6; done
 adb shell am force-stop $PKG
 echo done
+# Pictures land in site-shots-out/ on a work branch, or in the site-shots artifact.
