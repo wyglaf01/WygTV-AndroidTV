@@ -14,6 +14,9 @@
 //   DELETE /tvbackup/admin/<id>        remove one
 // The only readable things the server keeps are the backup's name, its size and when it was saved.
 //
+// Also: GET /wyglaf.m3u returns Eddie's channel list, fetched from the website copy (docs/wyglaf.m3u), cached 5 min,
+// so editing that file is all it takes to update it.
+//
 // Backups nobody touches for two years are dropped by KV on its own.
 
 const ID = /^[0-9a-f]{64}$/;
@@ -27,10 +30,21 @@ function reply(status, body, type = "application/json") {
   });
 }
 
+const PLAYLIST = "https://wyglaf01.github.io/WygTV-AndroidTV/wyglaf.m3u";
+
+async function playlist() {
+  const res = await fetch(PLAYLIST, { cf: { cacheTtl: 300, cacheEverything: true } });
+  if (!res.ok) return reply(502, "Playlist not available right now.", "text/plain");
+  return new Response(res.body, {
+    headers: { "content-type": "audio/x-mpegurl; charset=utf-8", "cache-control": "public, max-age=300", "access-control-allow-origin": "*" },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "");
+    if (path === "/wyglaf.m3u") return playlist();
     if (path === "/tvbackup" || path === "") {
       return reply(200, "WygTV online backup. Use Settings > Manage app > Online backup in WygTV.", "text/plain");
     }
