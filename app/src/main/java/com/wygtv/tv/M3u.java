@@ -20,6 +20,9 @@ final class M3u {
 
     static final class Channel {
         final String id, name, url, group, logo, tvgId, tvgName, number;
+        /** Catch-up (see {@link Catchup}): its kind, address template and days of archive; days 0 = none. */
+        String catchup = "", catchupSource = "";
+        int catchupDays;
         Channel(String id, String name, String url, String group, String logo, String tvgId, String tvgName, String number) {
             this.id = id; this.name = name; this.url = url; this.group = group;
             this.logo = logo; this.tvgId = tvgId; this.tvgName = tvgName; this.number = number;
@@ -33,6 +36,8 @@ final class M3u {
         final Map<String, Channel> byId = new HashMap<>();
         /** The guide address the playlist itself advertises (url-tvg / x-tvg-url), or "". */
         String guideUrl = "";
+        /** True when any channel has catch-up. */
+        boolean hasCatchup;
     }
 
     private static final char BOM = (char) 0xFEFF;
@@ -43,6 +48,7 @@ final class M3u {
         if (text == null) return p;
         if (!text.isEmpty() && text.charAt(0) == BOM) text = text.substring(1);
         Map<String, String> pending = null;
+        Map<String, String> head = new HashMap<>();
         String pendingName = null, pendingGroup = null;
         Map<String, Integer> seen = new HashMap<>();
         LinkedHashMap<String, Boolean> groups = new LinkedHashMap<>();
@@ -50,7 +56,7 @@ final class M3u {
             String line = raw.trim();
             if (line.isEmpty()) continue;
             if (line.regionMatches(true, 0, "#EXTM3U", 0, 7)) {
-                Map<String, String> head = attributes(line);
+                head = attributes(line);
                 String guide = first(head, "url-tvg", "x-tvg-url", "tvg-url");
                 if (!guide.isEmpty()) p.guideUrl = guide.split(",")[0].trim();
                 continue;
@@ -77,6 +83,8 @@ final class M3u {
             String id = count == 1 ? base : base + "-" + count;
             Channel c = new Channel(id, name, line, group, first(a, "tvg-logo", "logo"), first(a, "tvg-id"), first(a, "tvg-name"),
                     first(a, "tvg-chno", "channel-number", "tvg-num"));
+            readCatchup(c, a, head);
+            if (c.catchupDays > 0) p.hasCatchup = true;
             p.channels.add(c);
             p.byId.put(id, c);
             groups.put(group, Boolean.TRUE);
@@ -84,6 +92,24 @@ final class M3u {
         }
         p.groups.addAll(groups.keySet());
         return p;
+    }
+
+    /**
+     * A channel's catch-up from its own attributes, else the #EXTM3U line's: catchup, catchup-source,
+     * catchup-days (also timeshift / tvg-rec as days). A channel with only a source or only days still counts.
+     */
+    static void readCatchup(Channel c, Map<String, String> a, Map<String, String> head) {
+        String mode = first(a, "catchup", "catchup-type"), src = first(a, "catchup-source");
+        String days = first(a, "catchup-days", "timeshift", "tvg-rec");
+        boolean own = !mode.isEmpty() || !src.isEmpty() || !days.isEmpty();
+        if (!own) { mode = first(head, "catchup", "catchup-type"); src = first(head, "catchup-source"); days = first(head, "catchup-days", "timeshift", "tvg-rec"); }
+        if (mode.isEmpty() && src.isEmpty() && days.isEmpty()) return;
+        if (mode.equalsIgnoreCase("disabled") || mode.equalsIgnoreCase("none") || mode.equals("0")) return;
+        int d = Catchup.parseDays(days);
+        if (d == 0 && !days.isEmpty() && mode.isEmpty() && src.isEmpty()) return; // catchup-days="0"
+        c.catchup = mode;
+        c.catchupSource = src;
+        c.catchupDays = Math.min(Catchup.MAX_DAYS, d > 0 ? d : Catchup.DEFAULT_DAYS);
     }
 
     static Map<String, String> attributes(String line) {
