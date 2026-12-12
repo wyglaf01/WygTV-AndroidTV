@@ -42,43 +42,42 @@ s() { # s <name>: screenshot + what has focus
   echo "shot $f"
 }
 
-# ---- Live TV
+# ---- Live TV: open the first playlist, highlight a category, move into its channels, play one
 prefs live midnight; launch 15
-s live-start
-k DPAD_DOWN; s live-d1
-k DPAD_DOWN DPAD_DOWN; s live-d3
-k DPAD_RIGHT; s live-r1 4
-k DPAD_DOWN; s live-r1d1 6
-k DPAD_RIGHT; s live-r2 6
+k DPAD_DOWN DPAD_DOWN DPAD_CENTER; s live-open 6
+k DPAD_DOWN; s live-cat1 6
+k DPAD_DOWN; s live-cat2 6
+k DPAD_RIGHT; s live-guide 6
+k DPAD_DOWN; s live-guide-d1 6
 k DPAD_CENTER; s live-play 10
 k DPAD_CENTER; s live-bar 2
-k BACK; s live-back1
-k BACK; s live-back2
+k DPAD_RIGHT; s live-bar-r 2
 
 # ---- TV Guide
 prefs guide midnight; launch 15
-s guide-start 4
-k DPAD_DOWN; s guide-d1 3
+s guide-start 6
+k DPAD_DOWN DPAD_DOWN; s guide-d2 4
 
-# ---- Side menu, Movies, Settings
+# ---- Movies (side menu from Home; Home itself is never kept: it shows real posters from the internet)
 prefs home midnight; launch 15
-s home
-k BACK; s home-rail
-k DPAD_DOWN; s rail-d1
-k DPAD_DOWN; s rail-d2
-k DPAD_DOWN; s rail-d3
-k DPAD_DOWN; s rail-d4
-k DPAD_CENTER; s rail-open 8
-k DPAD_RIGHT; s rail-open-r 6
-k DPAD_CENTER; s poster-ok 6
-k DPAD_CENTER; s movie-play 10
+k BACK DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER; s movies 8
+k DPAD_RIGHT; s movies-r 4
+k DPAD_CENTER; s movie-details 6
+k DPAD_CENTER; s movie-play 12
 k DPAD_CENTER; s movie-bar 2
-k BACK BACK BACK; s after-movie
-k BACK; s after-movie-rail
-for i in 1 2 3 4 5 6 7 8; do k DPAD_DOWN; done; s rail-bottom
-k DPAD_CENTER; s rail-bottom-open 5
 
-# ---- Themes (Live TV screen)
-for t in midnight gold steampunk cyan brown contrast amber; do prefs live $t; launch 12; k DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_RIGHT; s "theme-$t" 4; done
+# ---- Settings
+prefs home midnight; launch 15
+k BACK; for i in 1 2 3 4 5 6 7; do k DPAD_DOWN; done; s rail-settings 1
+k DPAD_CENTER; s settings 5
+k DPAD_DOWN; s settings-d1 2
+k DPAD_DOWN; s settings-d2 2
+k DPAD_CENTER; s settings-d2-open 3
+k DPAD_DOWN; s settings-d2-open-d1 2
+k BACK; s settings-back 2
+k DPAD_UP DPAD_CENTER; s settings-d1-open 3
+
+# ---- Themes (Live TV with a category highlighted)
+for t in midnight gold steampunk cyan brown contrast amber; do prefs live $t; launch 12; k DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 4; k DPAD_DOWN; s "theme-$t" 6; done
 adb shell am force-stop $PKG
 echo done

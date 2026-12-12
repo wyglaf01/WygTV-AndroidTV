@@ -33,25 +33,45 @@ const series = data.series.map((s, i) => ({
   last_modified: String(1764000000 - i * 86400),
 }));
 
-function xmltv() {
+function programmes(i) {
   const now = Date.now();
   const start = Math.floor(now / 1800e3) * 1800e3 - 3 * 3600e3;
+  const shows = data.shows[data.channels[i].cat] || data.shows.News;
+  const out = [];
+  let t = start, k = i;
+  while (t < now + 30 * 3600e3) {
+    const len = [30, 60, 90, 45, 60][k % 5] * 60e3;
+    const title = shows[k % shows.length];
+    out.push({ start: t, stop: t + len, title, desc: `${title} on ${data.channels[i].name}. A made-up programme for the WygTV demo.` });
+    t += len; k++;
+  }
+  return out;
+}
+
+function xmltv() {
   const fmt = (t) => new Date(t).toISOString().replace(/[-:T]/g, '').slice(0, 14) + ' +0000';
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   let x = '<?xml version="1.0" encoding="UTF-8"?>\n<tv>\n';
   streams.forEach((s, i) => { x += `<channel id="${s.epg_channel_id}"><display-name>${esc(data.channels[i].name)}</display-name></channel>\n`; });
-  streams.forEach((s, i) => {
-    const shows = data.shows[data.channels[i].cat] || data.shows.News;
-    let t = start, k = i;
-    while (t < now + 30 * 3600e3) {
-      const len = [30, 60, 90, 45, 60][k % 5] * 60e3;
-      const title = shows[k % shows.length];
-      x += `<programme start="${fmt(t)}" stop="${fmt(t + len)}" channel="${s.epg_channel_id}"><title>${esc(title)}</title><desc>${esc(`${title} on ${data.channels[i].name}. A made-up programme for the WygTV demo.`)}</desc></programme>\n`;
-      t += len; k++;
-    }
-  });
+  streams.forEach((s, i) => programmes(i).forEach((p) => {
+    x += `<programme start="${fmt(p.start)}" stop="${fmt(p.stop)}" channel="${s.epg_channel_id}"><title>${esc(p.title)}</title><desc>${esc(p.desc)}</desc></programme>\n`;
+  }));
   return x + '</tv>\n';
 }
+
+function shortEpg(streamId, limit) {
+  const i = +streamId - 100;
+  if (!data.channels[i]) return { epg_listings: [] };
+  const now = Date.now();
+  const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
+  const two = (n) => String(n).padStart(2, '0');
+  const fmt = (t) => { const d = new Date(t); return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}:00`; };
+  const list = programmes(i).filter((p) => p.stop > now).slice(0, limit || 4);
+  return { epg_listings: list.map((p, n) => ({ id: String(i * 1000 + n), epg_id: `ch${i}.demo`, channel_id: `ch${i}.demo`, lang: 'en',
+    title: b64(p.title), description: b64(p.desc), start: fmt(p.start), end: fmt(p.stop),
+    start_timestamp: String(p.start / 1000), stop_timestamp: String(p.stop / 1000), now_playing: p.start <= now ? 1 : 0 })) };
+}
+
 const guide = zlib.gzipSync(xmltv());
 
 function send(res, code, body, type) {
@@ -103,7 +123,7 @@ http.createServer((req, res) => {
           },
         });
       }
-      case 'get_short_epg': case 'get_simple_data_table': return send(res, 200, { epg_listings: [] });
+      case 'get_short_epg': case 'get_simple_data_table': return send(res, 200, shortEpg(q.get('stream_id'), +q.get('limit') || 4));
       default: return send(res, 200, []);
     }
   }
