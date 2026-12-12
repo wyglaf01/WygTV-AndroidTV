@@ -113,6 +113,108 @@
     } catch (e) { W.alert('Restore', 'That file could not be restored: ' + e.message); }
   };
 
+  // ------------------------------------------------------------------ online backup (Electron builds; same service and codes as WygTV on Android)
+  // Saved here: { code, name, when, prefs } where prefs = the Android settings of a TV backup restored here, sent back on the
+  // next backup so a TV restoring it keeps its favorites and look. Never part of a file backup.
+  const onlineState = () => W.load('online', {});
+  const hasOnline = () => !!(W.api.online && W.api.online.save);
+
+  async function onlineUpload(code, name, isNew) {
+    const st = onlineState();
+    const b = W.busy('Saving the online backup…');
+    try {
+      const r = await W.api.online.save(code, name, JSON.parse(W.backupText()), st.prefs || null);
+      W.save('online', Object.assign({}, st, { code: r.code, name, when: r.when }));
+      b.close();
+      W.refresh();
+      if (isNew) onlineShowCode('Backup saved');
+      else W.toast('Online backup saved to ' + r.code);
+    } catch (e) { b.close(); W.alert('Online backup', 'Online backup failed. ' + e.message); }
+  }
+
+  function onlineShowCode(title) {
+    const st = onlineState();
+    return W.alert(title || 'Your online backup code', 'Code:  ' + st.code + (st.name ? '\nName:  ' + st.name : '') +
+      '\n\nTo use it on another computer: Settings → Backup → Restore with a code. On a TV with WygTV: Settings → Manage app → Online backup → Restore with a code.' +
+      '\n\nAnyone with this code can restore your playlists and logins and back up over them, so only give it to people you trust.');
+  }
+
+  async function onlineNew() {
+    const r = await W.form('New online backup', [{ key: 'name', label: 'Backup name (e.g. Smith family)', value: onlineState().name || '' }],
+      { okLabel: 'Back up', text: 'Give this backup a name so people know whose it is when they restore it. You\'ll get a code to share with family and friends.' });
+    if (!r) return;
+    onlineUpload(await W.api.online.create(), r.name.trim(), true);
+  }
+
+  async function onlineRestore(code) {
+    if (!code) {
+      const r = await W.form('Restore with a code', [{ key: 'code', label: 'Backup code', placeholder: 'K7QM-4XHT-9RPB' }], {
+        okLabel: 'Restore', text: 'Type the 12-character code you were given. Dashes and capitals don\'t matter.',
+        validate: (v) => (v.code.replace(/[\s\-_.]/g, '').length !== 12 ? 'A backup code has 12 letters and numbers, like K7QM-4XHT-9RPB.' : ''),
+      });
+      if (!r) return;
+      code = r.code;
+    }
+    const b = W.busy('Getting the online backup…');
+    let got;
+    try { got = await W.api.online.load(code); } catch (e) { b.close(); W.alert('Online backup', e.message); return; }
+    b.close();
+    const what = (got.name ? '"' + got.name + '"' : 'online backup ' + got.code) + (got.created ? ' from ' + got.created : '');
+    const lists = got.desktop && got.desktop.settings ? (got.desktop.settings.playlists || []).length : got.playlists.length;
+    const text = got.desktop
+      ? 'This replaces your playlists, favorites, My List, watch progress and settings with the ones in the backup (' + lists + ' playlist' + (lists === 1 ? '' : 's') + ').'
+      : 'This backup was made on a TV. Its playlists and antenna tuners (' + lists + ') replace the ones on this computer. Favorites, My List and settings stay as they are here.';
+    if (!(await W.confirm('Restore ' + what + '?', text, 'Restore'))) return;
+    const keep = { code: got.code, name: got.name, when: onlineState().code === got.code ? onlineState().when : '', prefs: Object.assign({}, got.prefs) };
+    delete keep.prefs.playlists;
+    if (got.desktop) {
+      const d = got.desktop;
+      W.save('settings', Object.assign({}, W.settings, d.settings || {}));
+      for (const k of ['favs', 'recent', 'mylist', 'progress', 'hidden']) if (d[k]) W.save(k, d[k]);
+    } else {
+      W.save('settings', Object.assign({}, W.settings, { playlists: got.playlists }));
+    }
+    W.save('online', keep);
+    location.reload();
+  }
+
+  W.onlineRestore = () => onlineRestore();
+
+  async function onlineDelete() {
+    const st = onlineState();
+    if (!(await W.confirm('Delete online backup ' + st.code + '?', 'The backup is removed from the server and the code stops working for everyone. What\'s on this computer stays as it is.', 'Delete'))) return;
+    const b = W.busy('Deleting the online backup…');
+    try { await W.api.online.remove(st.code); } catch (e) { b.close(); W.alert('Online backup', 'Couldn\'t delete the online backup. ' + e.message); return; }
+    b.close();
+    W.save('online', {});
+    W.refresh();
+    W.toast('Online backup deleted');
+  }
+
+  function onlineRows() {
+    const st = onlineState();
+    if (!st.code) {
+      return [
+        h('div', { class: 'set-text' }, 'Save your playlists online with a code. Family and friends type the code on their computer or TV (WygTV on Android) to get the same playlists. The backup is locked with the code before it leaves this computer.'),
+        h('div', { class: 'set-buttons' },
+          btn({ class: 'button', onclick: onlineNew }, '☁ Make an online backup'),
+          btn({ class: 'button', onclick: () => onlineRestore() }, '⤓ Restore with a code')),
+      ];
+    }
+    return [
+      btn({ class: 'set-row', onclick: () => onlineShowCode() }, h('div', { class: 'set-label' }, 'Code ' + st.code + (st.name ? ' (' + st.name + ')' : '')),
+        h('div', { class: 'set-sub' }, (st.when ? 'Last saved ' + st.when : 'Not saved from this computer yet') + ' · show the code to share')),
+      h('div', { class: 'set-buttons' },
+        btn({ class: 'button', onclick: () => onlineUpload(st.code, st.name || '', false) }, '⤒ Back up now'),
+        btn({ class: 'button', onclick: () => onlineRestore(st.code) }, '⤓ Restore from ' + st.code),
+        btn({ class: 'button', onclick: () => onlineRestore() }, 'Use a different code')),
+      h('div', { class: 'set-buttons' },
+        btn({ class: 'button', onclick: onlineNew }, 'Make a new code'),
+        btn({ class: 'button', onclick: () => { W.save('online', {}); W.refresh(); } }, 'Stop using this code here'),
+        btn({ class: 'button', onclick: onlineDelete }, 'Delete this online backup')),
+    ];
+  }
+
   const sections = {
     playlists: {
       label: '📺 Playlists',
@@ -247,6 +349,8 @@
           h('div', { class: 'set-buttons' },
             btn({ class: 'button', onclick: async () => { const p = await W.api.file.save(W.isIOS ? 'wygtv-ios-backup.json' : W.isTV ? 'wygtv-tv-backup.json' : W.isWeb ? 'wygtv-web-backup.json' : 'wygdesktop-backup.json', W.backupText()); if (p) W.toast('Saved to ' + p); } }, '⤒ Save a backup'),
             btn({ class: 'button', onclick: () => W.restoreBackup() }, '⤓ Restore a backup')),
+          hasOnline() ? h('div', { class: 'set-group' }, '☁ Online backup') : null,
+          ...(hasOnline() ? onlineRows() : []),
           h('div', { class: 'set-group' }, 'Hidden categories'),
           btn({ class: 'set-row', onclick: () => { W.hidden = {}; W.save('hidden', W.hidden); W.toast('All categories are showing again'); W.refresh(); } },
             h('div', { class: 'set-label' }, 'Show every hidden category'), h('div', { class: 'set-sub' }, Object.keys(W.hidden).length + ' hidden')),
