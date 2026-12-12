@@ -5,9 +5,6 @@ name: Website screenshots
 # Actions tab; the pictures come back as the "site-shots" artifact.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-a8yg44]
-    paths: ["tools/site-shots/**", ".github/workflows/site-shots.yml"]
 
 jobs:
   shots:
