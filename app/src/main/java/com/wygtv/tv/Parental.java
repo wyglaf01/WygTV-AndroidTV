@@ -79,7 +79,7 @@ final class Parental {
      */
     static boolean lockedStream(MainActivity a, String type, String id) {
         if (open(a)) return false;
-        String section = type.equals("live") ? "live" : type.equals("series") ? "series" : "vod";
+        String section = type.equals("live") || type.equals("catchup") ? "live" : type.equals("series") ? "series" : "vod";
         String pre = a.accountPrefix();
         if (section.equals("live") && set(a, chanKey(pre)).contains(id)) return true;
         String cat = categoryIn(a.items, id);
