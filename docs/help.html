@@ -46,6 +46,7 @@
     <a href="#home">4. Home &amp; side menu</a>
     <a href="#live">5. Live TV</a>
     <a href="#guide">6. TV Guide</a>
+    <a class="l2" href="#catchup">Catch-up TV</a>
     <a href="#player">7. Watching (the player)</a>
     <a href="#vod">8. Movies &amp; Series</a>
     <a href="#mine">9. Favorites, groups, hiding</a>
@@ -219,6 +220,14 @@
     </table>
     <p>The header has <b>☰ Showing:</b>, which picks what the guide lists: Favorites, 📡 Antenna TV, one of your channel groups, or a playlist. Each playlist is a heading (OK opens or closes it) with <b>All channels</b> and its categories underneath; every switched-on playlist is listed, and any of their categories opens right in the guide. Next to it, <b>⌕ Search</b> finds a channel.</p>
     <p>Program info comes from your provider, your playlist's guide link, the HDHomeRun guide, or <a href="#set-playlists">Extra TV guides</a> you add.</p>
+    <h3 id="catchup">↺ Catch-up TV (watch shows that already aired)</h3>
+    <p>Some playlists keep recent shows for a few days. Their channels show <b>↺</b> under the channel name in the TV Guide and in Live TV. WygTV finds this by itself; there is nothing to switch on.</p>
+    <table>
+      <tr><th>Where</th><th>What to do</th></tr>
+      <tr><td>TV Guide</td><td>On a ↺ channel, press <kbd>◀</kbd> to go back in time (as far as the playlist keeps shows). Past shows you can watch start with ↺; press <kbd>OK</kbd> on one to watch it from the start. Pause, ◀ ▶ seek and Back work like a movie, and Back returns to the same spot in the guide. Past shows that can't be watched again look faded.</td></tr>
+      <tr><td>Show on now</td><td>Hold <kbd>OK</kbd> on it in the TV Guide or in Live TV, or hold <kbd>OK</kbd> while the channel plays, and pick <b>↺ Watch from the start (catch-up)</b>.</td></tr>
+    </table>
+    <p>Xtream Codes playlists say which channels keep shows and for how many days. M3U playlists do it with the <code>catchup</code>, <code>catchup-source</code> and <code>catchup-days</code> tags (WygTV reads the default, append, shift, flussonic and xc kinds). If a past show doesn't play, your provider may not keep that channel or that day.</p>
 
     <!-- ============================================================ PLAYER -->
     <h2 id="player">7. Watching (the player)</h2>

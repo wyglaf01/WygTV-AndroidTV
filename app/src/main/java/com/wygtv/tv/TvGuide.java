@@ -38,6 +38,7 @@ import org.json.JSONObject;
  * Full-screen TV guide: channels down the side, a two-hour EPG timeline across,
  * program info top-left and a live preview of the focused channel top-right.
  * OK opens the channel full screen; Back from the player returns here.
+ * Catch-up channels (see {@link Catchup}) can go back in time with ◀, and OK on a past show plays it from the archive.
  */
 final class TvGuide {
     private static final int PAGE = 40;
@@ -60,6 +61,8 @@ final class TvGuide {
     private int sourceId = View.NO_ID;
     private long focusTime;
     private boolean rebuilding;
+    /** Coming back from a catch-up show: keep the guide where it was in the past instead of jumping to now. */
+    private boolean keepPast;
     private View shownRoot;
     private ExecutorService pool;
     private ExoPlayer preview;
@@ -116,8 +119,11 @@ final class TvGuide {
         pool = Executors.newFixedThreadPool(3);
         timeFmt = android.text.format.DateFormat.getTimeFormat(a);
         long n = now();
-        if (focusTime < n) focusTime = n;
-        if (winStart + EpgGrid.WINDOW <= n || winStart < EpgGrid.windowStart(n)) winStart = EpgGrid.windowStart(n);
+        if (!keepPast) {
+            if (focusTime < n) focusTime = n;
+            if (winStart + EpgGrid.WINDOW <= n || winStart < EpgGrid.windowStart(n)) winStart = EpgGrid.windowStart(n);
+        }
+        keepPast = false;
 
         // Tighter header and footer than the list screens so more channel rows fit on a TV.
         View header = a.root.getChildAt(0);
@@ -165,7 +171,8 @@ final class TvGuide {
         bar.addView(clock, new LinearLayout.LayoutParams(-2, -1));
         a.root.addView(bar, 0, new LinearLayout.LayoutParams(-1, a.dp(44)));
         a.status.setLayoutParams(new LinearLayout.LayoutParams(-1, a.dp(24)));
-        a.status.setText("OK  Watch full screen      ◀ ▶  Move through time      ▲ ▼  Change channel      " + "Hold OK  Favorite, hide, group      " + "▲ from the top  Pick Favorites or a category, or Search      BACK  " + (a.liveOnly() ? "Exit" : "Live TV"));
+        a.status.setText("OK  Watch full screen      ◀ ▶  Move through time      ▲ ▼  Change channel      " + "Hold OK  Favorite, hide, group      " + "▲ from the top  Pick Favorites or a category, or Search      BACK  " + (a.liveOnly() ? "Exit" : "Live TV")
+                + (anyCatchup() ? "      ↺ Catch-up channels: ◀ goes back in time, OK on a past show watches it" : ""));
 
         int screenW = a.getResources().getDisplayMetrics().widthPixels;
         chanW = a.dp(200);
@@ -329,6 +336,8 @@ final class TvGuide {
         // Just the channel's logo, its name and (small, underneath) its category; hold OK on a programme for ★ Favorites.
         boolean hiddenCh = GuideOptions.isHidden(a, ch);
         String chLabel = ch.optString("name", "Channel"), sub = hiddenCh ? "Hidden" : subLabel(i);
+        // ↺ marks a channel whose playlist keeps past shows (catch-up).
+        if (Catchup.has(ch)) sub = sub.isEmpty() ? "↺ Catch-up" : "↺ " + sub;
         TextView name = text(chLabel, 14, Theme.TEXT, true);
         name.setSingleLine(true);
         if (!sub.isEmpty()) {
@@ -403,21 +412,24 @@ final class TvGuide {
         v.setTag(c);
         long winEnd = winStart + EpgGrid.WINDOW;
         EpgGrid.Program p = c.program;
+        final boolean replay = canReplay(row, p);
         String title = p == null ? (loading ? "Loading guide…" : "No guide information")
-                : (p.start < winStart ? "‹ " : "") + (p.title.isEmpty() ? "Untitled" : p.title) + (p.end > winEnd ? " ›" : "");
+                : (p.start < winStart ? "‹ " : "") + (replay ? "↺ " : "") + (p.title.isEmpty() ? "Untitled" : p.title) + (p.end > winEnd ? " ›" : "");
         TextView t = text(title, 14, Theme.TEXT, true);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         v.addView(t);
         TextView sub = null;
         if (width > a.dp(90)) {
-            sub = text(p == null ? "Press OK to watch" : fmt(p.start) + " – " + fmt(p.end), 11, Theme.MUTED, false);
+            sub = text(p == null ? "Press OK to watch" : fmt(p.start) + " – " + fmt(p.end) + (replay ? "  ·  Catch-up" : ""), 11, Theme.MUTED, false);
             sub.setSingleLine(true);
             v.addView(sub);
         }
         final TextView subText = sub;
         boolean airing = p != null && p.start <= now() && now() < p.end;
         v.setBackground(cellBg(false, airing));
+        // A show that already aired and can't be watched again looks faded.
+        if (p != null && p.end <= now() && !replay) v.setAlpha(.55f);
         v.setOnFocusChangeListener((view, focused) -> {
             v.setBackground(cellBg(focused, airing));
             t.setTextColor(focused ? Theme.INK : Theme.TEXT);
@@ -425,6 +437,8 @@ final class TvGuide {
             if (focused && !rebuilding) onCellFocused(row, c);
         });
         v.setOnClickListener(view -> {
+            // A past show on a catch-up channel plays from the archive.
+            if (replay) { playCatchup(row, p); return; }
             // A tap on a show opens it full screen (tap the channel name to preview instead).
             if (view.isInTouchMode()) { playFullScreen(row); return; }
             // "OK only" preview: the first OK previews this channel, OK again opens it full screen.
@@ -437,7 +451,7 @@ final class TvGuide {
         if (topRow(row)) v.setNextFocusUpId(sourceId);
         // Scrolled later than "now": Left on the first show steps back in time (the key listener below), so keep the
         // highlight here rather than letting NavRail treat it as the screen's left edge and open the side menu.
-        if (first && winStart > EpgGrid.windowStart(now())) { v.setId(View.generateViewId()); v.setNextFocusLeftId(v.getId()); }
+        if (first && winStart > minWindow(row)) { v.setId(View.generateViewId()); v.setNextFocusLeftId(v.getId()); }
         v.setOnKeyListener((view, key, e) -> {
             if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (key == KeyEvent.KEYCODE_DPAD_RIGHT && last) {
@@ -445,8 +459,9 @@ final class TvGuide {
                 return true;
             }
             if (key == KeyEvent.KEYCODE_DPAD_LEFT && first) {
-                // At "now" there is nothing earlier to show: Left is the screen's left edge and opens the side menu (NavRail.blocksArrow).
-                if (winStart <= EpgGrid.windowStart(now())) return false;
+                // At "now" (or a catch-up channel's oldest show) there is nothing earlier to show: Left is the screen's
+                // left edge and opens the side menu (NavRail.blocksArrow).
+                if (winStart <= minWindow(row)) return false;
                 shiftWindow(row, -2 * EpgGrid.SLOT, c.start - 1);
                 return true;
             }
@@ -473,7 +488,7 @@ final class TvGuide {
     }
 
     private void shiftWindow(int row, long by, long target) {
-        long min = EpgGrid.windowStart(now());
+        long min = Math.min(minWindow(row), winStart);
         winStart = Math.max(min, winStart + by);
         focusRow = row;
         focusTime = target;
@@ -590,10 +605,11 @@ final class TvGuide {
         if (p.start <= n && n < p.end) {
             progress.setVisibility(View.VISIBLE);
             progress.setProgress(EpgGrid.progressPercent(p, n));
-            infoLeft.setText(EpgGrid.minutesLeft(p, n) + " min left");
+            infoLeft.setText(EpgGrid.minutesLeft(p, n) + " min left" + (startOverOk(row, p) ? "   ·   ↺ Hold OK to watch from the start" : ""));
         } else {
             progress.setVisibility(View.GONE);
-            infoLeft.setText(p.start > n ? "   Starts in " + duration(p.start - n) : "");
+            infoLeft.setText(p.start > n ? "   Starts in " + duration(p.start - n)
+                    : canReplay(row, p) ? "   ↺ Catch-up  ·  press OK to watch" : "   Already aired");
         }
         infoDesc.setText(p.description);
         EpgGrid.Program nx = progs == null ? null : EpgGrid.next(progs, p);
@@ -642,6 +658,8 @@ final class TvGuide {
         JSONObject ch = channels.optJSONObject(row);
         final int s = session;
         // Showing one of your channel groups: its pop-up also has Remove from / Add / remove channels.
+        EpgGrid.Program shown = focusedProgram(row);
+        Runnable startOver = shown != null && startOverOk(row, shown) ? () -> playCatchup(row, shown) : null;
         GuideOptions.show(a, ch, VirtualCategories.isVirtual(a.category) ? a.category : null, (hidden, fav) -> {
             if (s != session) return;
             // Taken off Favorites while showing Favorites: the row leaves. A hidden row stays, dimmed, so it can be switched back.
@@ -651,6 +669,52 @@ final class TvGuide {
                 page = focusRow / PAGE;
             }
             buildRows();
+        }, startOver);
+    }
+
+    // ---------------------------------------------------------------- catch-up
+
+    private boolean anyCatchup() {
+        for (int i = 0; i < channels.length(); i++) if (Catchup.has(channels.optJSONObject(i))) return true;
+        return false;
+    }
+
+    /** How far back the window can go on this row: now, or the oldest show a catch-up channel keeps. */
+    private long minWindow(int row) {
+        JSONObject ch = channels.optJSONObject(row);
+        long n = now();
+        return EpgGrid.windowStart(Catchup.has(ch) ? Catchup.earliest(ch, n) + EpgGrid.SLOT : n);
+    }
+
+    /** A show that already aired on a catch-up channel, still in its archive. */
+    private boolean canReplay(int row, EpgGrid.Program p) {
+        return p != null && p.end <= now() && Catchup.playable(channels.optJSONObject(row), p.start, p.end, now());
+    }
+
+    /** The show on now (or one that aired) on a catch-up channel: it can be watched from its start. */
+    private boolean startOverOk(int row, EpgGrid.Program p) {
+        return p != null && Catchup.playable(channels.optJSONObject(row), p.start, p.end, now());
+    }
+
+    /** The show under the highlight on this row, or null. */
+    private EpgGrid.Program focusedProgram(int row) {
+        View f = a.getCurrentFocus();
+        if (f != null && f.getTag() instanceof EpgGrid.Cell && rowCells.get(row) == f.getParent()) return ((EpgGrid.Cell) f.getTag()).program;
+        return null;
+    }
+
+    /** Plays a past show (or the one on now, from its start) from the channel's archive; Back returns to this spot in the guide. */
+    private void playCatchup(int row, EpgGrid.Program p) {
+        JSONObject ch = channels.optJSONObject(row);
+        if (ch == null || p == null) return;
+        focusRow = row;
+        focusTime = p.start + 1;
+        releasePreview();
+        a.playCatchup(ch, p.title, p.start, p.end, () -> {
+            keepPast = true;
+            a.tvGuide = this;
+            a.playerReturn = this::show;
+            a.zapList = null;
         });
     }
 
@@ -680,13 +744,26 @@ final class TvGuide {
         final int s = session;
         final JSONObject other = otherPlaylist(row);
         final String action = "get_short_epg&stream_id=" + a.enc(sid) + "&limit=12";
+        // Catch-up channels also need the shows that already aired: Xtream's full guide table, or an M3U guide from that day on.
+        JSONObject chRow = channels.optJSONObject(row);
+        final boolean catchup = Catchup.has(chRow);
+        final boolean m3uList = other == null ? a.library.activeIsM3u() : Library.M3U.equals(other.optString("type"));
+        final String pastAction = !catchup ? null : m3uList ? action + "&from=" + (Catchup.earliest(chRow, now()) / 1000)
+                : "get_simple_data_table&stream_id=" + a.enc(sid);
         pool.execute(() -> {
             List<EpgGrid.Program> progs = new ArrayList<>();
             try {
                 // Provider guide, the playlist's XMLTV guide, or the guide link set in Settings.
                 {
                     if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
-                    JSONArray list = (other == null ? a.apiBlocking(action) : a.library.epgFor(other, action)).optJSONArray("epg_listings");
+                    JSONArray list = null;
+                    if (pastAction != null) {
+                        try { list = (other == null ? a.apiBlocking(pastAction) : a.library.epgFor(other, pastAction)).optJSONArray("epg_listings"); }
+                        catch (InterruptedException | java.io.InterruptedIOException stop) { throw stop; }
+                        catch (Exception fallBack) { list = null; }
+                    }
+                    if (list == null || list.length() == 0)
+                        list = (other == null ? a.apiBlocking(action) : a.library.epgFor(other, action)).optJSONArray("epg_listings");
                     TimeZone tz = TimeZone.getDefault();
                     if (list != null) for (int k = 0; k < list.length(); k++) {
                         JSONObject e = list.optJSONObject(k);
