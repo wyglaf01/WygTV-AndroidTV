@@ -39,6 +39,20 @@
     return [...out];
   };
 
+  /** Where a channel comes from: its playlist's name (📡 for antenna tuners), like Android's Source line. */
+  D.sourceName = (item) => {
+    const st = item && D.lists.get(item.pid);
+    if (!st) return '';
+    return (st.pl.type === 'hdhr' ? '📡 ' : '') + D.playlistName(st.pl);
+  };
+  /** The longer form for info panels: name and what kind of source it is. */
+  D.sourceLabel = (item) => {
+    const st = item && D.lists.get(item.pid);
+    if (!st) return '';
+    const kind = st.pl.type === 'hdhr' ? 'HDHomeRun antenna' : st.pl.type === 'xtream' ? 'Xtream Codes' : 'M3U playlist';
+    return D.sourceName(item) + '  ·  ' + kind;
+  };
+
   D.playlistName = (pl) => pl.name || (pl.type === 'hdhr' ? 'Antenna TV' : pl.type === 'xtream' ? (() => { try { return new URL(pl.host).hostname; } catch { return 'Xtream'; } })() : 'M3U playlist');
 
   // ------------------------------------------------------------------ loading
