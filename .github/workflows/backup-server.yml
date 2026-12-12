@@ -47,3 +47,4 @@ jobs:
           curl -fsS https://wyglaf.com/tvbackup/ && echo
           code=$(curl -s -o /dev/null -w '%{http_code}' https://wyglaf.com/tvbackup/$(printf 'ci-check' | sha256sum | cut -c1-64))
           echo "lookup of a missing backup -> $code"; test "$code" = 404
+          curl -fsS https://wyglaf.com/wyglaf.m3u | head -3
