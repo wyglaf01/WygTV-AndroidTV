@@ -154,7 +154,7 @@
       let filler = null;
 
       const showInfo = async (ch) => {
-        info.replaceChildren(h('div', { class: 'li-name' }, (ch.num ? ch.num + '  ' : '') + ch.name));
+        info.replaceChildren(h('div', { class: 'li-name' }, (ch.num ? ch.num + '  ' : '') + ch.name), D.sourceLabel(ch) ? h('div', { class: 'li-src' }, 'Source: ' + D.sourceLabel(ch)) : null);
         const g = await W.guide.get([ch]);
         if (!info.isConnected) return;
         const list = g[ch.key] || [];
@@ -219,7 +219,7 @@
           },
           h('span', { class: 'ch-num' }, ch.num || ''),
           W.img(ch.logo, 'ch-logo', (ch.name || '?').slice(0, 1)),
-          h('span', { class: 'ch-text' }, h('span', { class: 'ch-name' }, ch.name, W.isFav(ch.key) ? h('span', { class: 'star' }, ' ★') : ''), h('span', { class: 'ch-now' }), h('span', { class: 'ch-bar' }, h('span'))));
+          h('span', { class: 'ch-text' }, h('span', { class: 'ch-name' }, ch.name, W.isFav(ch.key) ? h('span', { class: 'star' }, ' ★') : ''), h('span', { class: 'ch-src' }, D.sourceName(ch)), h('span', { class: 'ch-now' }), h('span', { class: 'ch-bar' }, h('span'))));
           row._ch = ch;
           row._long = () => W.channelOptions(ch, { list: chans, sel, changed: () => W.refresh() });
           row._onfocus = W.debounce(() => { if (row === document.activeElement) showInfo(ch); }, 200);
@@ -302,6 +302,7 @@
         detail.replaceChildren(
           h('div', { class: 'gd-title' }, p ? p[2] : ch.name),
           h('div', { class: 'gd-sub' }, (ch.num ? ch.num + ' · ' : '') + ch.name + (p ? ' · ' + W.fmtTime(p[0]) + ' – ' + W.fmtTime(p[1]) : '')),
+          D.sourceLabel(ch) ? h('div', { class: 'gd-src' }, 'Source: ' + D.sourceLabel(ch)) : null,
           p && p[3] ? h('div', { class: 'gd-desc' }, p[3]) : null);
       };
 
@@ -345,7 +346,7 @@
       for (const ch of chans) {
         const row = h('div', { class: 'g-row' },
           btn({ class: 'g-chan', 'data-k': 'gc:' + ch.key, onclick: () => W.player.playChannel(ch, { full: true, list: chans, sel }), _onfocus: null },
-            h('span', { class: 'ch-num' }, ch.num || ''), W.img(ch.logo, 'ch-logo', (ch.name || '?')[0]), h('span', { class: 'ch-name' }, ch.name, W.isFav(ch.key) ? ' ★' : '')),
+            h('span', { class: 'ch-num' }, ch.num || ''), W.img(ch.logo, 'ch-logo', (ch.name || '?')[0]), h('span', { class: 'ch-text' }, h('span', { class: 'ch-name' }, ch.name, W.isFav(ch.key) ? ' ★' : ''), h('span', { class: 'ch-src' }, D.sourceName(ch)))),
           h('div', { class: 'g-track', style: { width: width + 'px' } }, h('div', { class: 'g-loading' }, '…')));
         row._ch = ch;
         row.firstChild._onfocus = () => showDetail(ch, null);

@@ -116,11 +116,13 @@ body { font-size: 16px; }
 /* ------------------------------------------------------------------ Live TV */
 .live-body { display: grid; grid-template-columns: minmax(240px, 25%) minmax(300px, 33%) 1fr; gap: 16px; padding: 0 28px 24px; min-height: 0; }
 .chan-col { background: var(--panel-end); border: 1px solid rgba(var(--stroke-rgb), .5); border-radius: var(--radius); padding: 10px; }
-.chan { display: grid; grid-template-columns: 44px 64px 1fr; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; border: 1px solid transparent; content-visibility: auto; contain-intrinsic-size: auto 62px; }
+.chan { display: grid; grid-template-columns: 44px 64px 1fr; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; border: 1px solid transparent; content-visibility: auto; contain-intrinsic-size: auto 78px; }
 .ch-num { color: var(--hint); font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
 .ch-logo { width: 64px; height: 44px; border-radius: 6px; }
 .ch-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ch-name { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-src { font-size: 12px; color: var(--accent); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li-src, .gd-src { color: var(--muted); font-size: 14px; margin: 2px 0 6px; }
 .ch-now { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 17px; }
 .ch-bar { height: 3px; background: rgba(var(--stroke-rgb), .3); border-radius: 2px; overflow: hidden; }
 .ch-bar span { display: block; height: 100%; width: 0; background: var(--copper); }
@@ -161,6 +163,7 @@ body { font-size: 16px; }
 .g-chan .ch-num { width: 36px; flex: 0 0 auto; }
 .g-chan .ch-logo { width: 52px; height: 36px; flex: 0 0 auto; }
 .g-chan .ch-name { font-size: 15px; }
+.g-chan .ch-text { flex: 1 1 auto; }
 .g-chan:focus, .g-chan:hover { background: var(--focus); }
 .g-track { position: relative; height: 100%; }
 .g-loading { color: var(--hint); padding: 16px; }
