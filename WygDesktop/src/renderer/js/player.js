@@ -436,7 +436,7 @@
   function renderOsd() {
     if (!item) return;
     osdTitle.textContent = (item.num ? item.num + '  ' : '') + item.name;
-    osdSub.textContent = item.kind === 'live' ? (W.data.selName && opts.listName || '') : item.sub || '';
+    osdSub.textContent = item.kind === 'live' ? [opts.listName || '', item.ch && W.data.sourceLabel ? W.data.sourceLabel(item.ch) : ''].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join('   ·   ') : item.sub || '';
     osdButtons.replaceChildren();
     const b = (label, fn, title) => W.btn({ class: 'osd-btn', onclick: () => { fn(); showOsd(); }, title }, label);
     if (item.kind === 'live') {
