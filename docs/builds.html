@@ -40,6 +40,16 @@
     .files td.acts-cell { grid-column: 1 / -1; }
     .acts { justify-content: flex-start; }
   }
+  .dlstats { border: 1px solid var(--bronze); border-radius: var(--radius); padding: 22px; background: var(--plate); box-shadow: var(--lift); margin-bottom: 18px; }
+  .dlstats h3 { margin: 0 0 4px; font: 700 22px var(--serif); color: var(--gold); }
+  .dlstats .big { font: 800 40px var(--sans); color: var(--text); margin: 2px 0 14px; }
+  .dlstats .big small { font: 500 15px var(--sans); color: var(--muted); margin-left: 8px; }
+  .dlgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .dlapp { border: 1px solid rgba(205, 127, 50, .35); border-radius: 10px; padding: 12px 14px; background: rgba(205, 127, 50, .06); }
+  .dlapp .n { font: 800 26px var(--sans); color: var(--text); }
+  .dlapp .name { font-weight: 600; color: var(--muted); font-size: 14px; }
+  .dlapp .wk { color: var(--dim); font-size: 13px; }
+  .dlstats .meta { margin: 12px 0 0; }
 </style>
 </head>
 <body>
@@ -63,7 +73,14 @@
   <div class="wrap">
     <div class="tagline">Builds</div>
     <h2>Every build and its address</h2>
-    <p class="sub">Each change merged on GitHub is built automatically, and the newest files replace the old ones at the same addresses, so a link copied from here never goes stale. The dates, sizes and download counts below come live from GitHub.</p>
+    <p class="sub">Each change merged on GitHub is built automatically, and the newest files replace the old ones at the same addresses, so a link copied from here never goes stale. The dates, sizes and download counts below come live from GitHub; the totals at the top add up every build so far.</p>
+
+    <div class="dlstats" id="dlstats" hidden>
+      <h3>Downloads so far</h3>
+      <div class="big" id="dltotal"></div>
+      <div class="dlgrid" id="dlgrid"></div>
+      <p class="meta" id="dlnote"></p>
+    </div>
 
     <div class="builds" id="builds"></div>
   </div>
@@ -242,7 +259,7 @@
     metas[b.id || b.tag] = card.appendChild(el("p", "meta", "Checking GitHub for the newest build…"));
     card.appendChild(el("p", null, b.text));
     var t = el("table", "files");
-    t.innerHTML = "<thead><tr><th>File</th><th>Address</th><th style='text-align:right'>Size</th><th style='text-align:right'>Downloads</th><th></th></tr></thead>";
+    t.innerHTML = "<thead><tr><th>File</th><th>Address</th><th style='text-align:right'>Size</th><th style='text-align:right;white-space:nowrap'>This build</th><th></th></tr></thead>";
     var tb = el("tbody");
     b.files.forEach(function (f) {
       var tr = el("tr");
@@ -270,6 +287,29 @@
     var ac = el("td", "acts-cell"); var acts = el("div", "acts"); acts.appendChild(copyBtn(x[1])); ac.appendChild(acts); tr.appendChild(ac);
     at.appendChild(tr);
   });
+
+  // Running download totals for each app, kept by the "Download counts" workflow on the download-stats branch.
+  // GitHub's own count starts again at 0 each time a build replaces its file; these totals carry on.
+  fetch("https://raw.githubusercontent.com/" + REPO + "/download-stats/downloads.json", { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (d) {
+      var box = document.getElementById("dlstats"), grid = document.getElementById("dlgrid");
+      var big = document.getElementById("dltotal");
+      big.textContent = d.total.toLocaleString();
+      var wk = d.apps.reduce(function (t, a) { return t + a.last7days; }, 0);
+      big.appendChild(el("small", null, "downloads of all apps · +" + wk.toLocaleString() + " in the last 7 days"));
+      d.apps.forEach(function (a) {
+        var c = el("div", "dlapp");
+        c.appendChild(el("div", "n", a.total.toLocaleString()));
+        c.appendChild(el("div", "name", a.name));
+        c.appendChild(el("div", "wk", "+" + a.last7days.toLocaleString() + " in the last 7 days"));
+        grid.appendChild(c);
+      });
+      document.getElementById("dlnote").textContent = "Every app file downloaded from GitHub, including in-app updates. Released WygTV versions count from the first release; files that are replaced with each build count from "
+        + new Date(d.since).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) + ". Updated " + when(d.updated) + ".";
+      box.hidden = false;
+    })
+    .catch(function () { /* no totals yet: the section stays hidden */ });
 
   // Live details from GitHub (no sign-in needed; the page still works if this fails).
   fetch("https://api.github.com/repos/" + REPO + "/releases?per_page=30")
