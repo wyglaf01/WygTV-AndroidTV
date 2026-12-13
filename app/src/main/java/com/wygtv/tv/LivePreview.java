@@ -9,7 +9,6 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -144,7 +143,7 @@ final class LivePreview {
                 @Override public void onRenderedFirstFrame() { if (label != null) label.setVisibility(View.GONE); }
             });
         }
-        Players.switchTo(player, MediaItem.fromUri(url)); // a fresh decoder for each channel (see Players.switchTo)
+        Players.switchTo(player, PlaybackMedia.fromUri(url)); // a fresh decoder for each channel (see Players.switchTo)
         player.play();
     }
 
