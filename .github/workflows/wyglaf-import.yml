@@ -1,0 +1,46 @@
+# One-time: copy the live wyglaf.com pages and its Cloudflare setup into the repo (work branch only).
+name: Import wyglaf.com
+on:
+  push:
+    branches: [claude/project-thread-lgr5l1]
+    paths: [".github/workflows/wyglaf-import.yml"]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cloudflare setup (routes, domains, workers)
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          mkdir -p wyglaf-import/cf
+          api() { curl -sS -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/$1"; }
+          [ -n "$A" ] || A=$(api accounts | jq -r '.result[0].id')
+          api "accounts/$A/workers/scripts" | jq '[.result[]|{id,modified_on,has_assets,has_modules,handlers,usage_model}]' > wyglaf-import/cf/scripts.json
+          api "accounts/$A/workers/domains" | jq '.result' > wyglaf-import/cf/domains.json
+          Z=$(api "zones?name=wyglaf.com" | jq -r '.result[0].id')
+          api "zones/$Z/workers/routes" | jq '.result' > wyglaf-import/cf/routes.json
+          for s in wygtv quiet-boat-d45d; do
+            api "accounts/$A/workers/scripts/$s/settings" | jq '.result' > "wyglaf-import/cf/$s-settings.json" || true
+            curl -sS -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts/$s/content/v2" -o "wyglaf-import/cf/$s-script.txt" || true
+            api "accounts/$A/workers/services/$s/environments/production/subdomain" | jq '.result' > "wyglaf-import/cf/$s-subdomain.json" || true
+          done
+          cat wyglaf-import/cf/*.json | head -200
+      - name: Mirror the site
+        run: |
+          mkdir -p wyglaf-import/site && cd wyglaf-import/site
+          wget -q -r -l 6 -p -nH -e robots=off --domains=wyglaf.com \
+            --exclude-directories=/wygota,/tvbackup \
+            https://wyglaf.com/ https://wyglaf.com/wygiptv/ https://wyglaf.com/base64 https://wyglaf.com/base64/ \
+            https://wyglaf.com/robots.txt https://wyglaf.com/sitemap.xml https://wyglaf.com/favicon.ico https://wyglaf.com/404 || true
+          for p in / /wygiptv /wygiptv/ /base64 /base64/ /wyglaf.m3u /nope-404-test; do
+            echo "$p $(curl -s -o /dev/null -w '%{http_code} %{redirect_url} %{content_type}' https://wyglaf.com$p)"
+          done | tee ../paths.txt
+          find . -type f | sort | tee ../files.txt
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add wyglaf-import && git commit -m "Import wyglaf.com snapshot" && git push
