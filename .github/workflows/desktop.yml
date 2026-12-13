@@ -195,6 +195,12 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Save download counts before replacing files
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/download-counts.sh
+
       - name: Update the WygDesktop release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

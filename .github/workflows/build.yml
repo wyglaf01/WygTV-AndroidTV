@@ -223,6 +223,12 @@ jobs:
           name: wygtv
           path: dist
 
+      - name: Save download counts before replacing files
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/download-counts.sh
+
       - name: Update the WygTV Beta pre-release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -276,6 +282,12 @@ jobs:
         with:
           name: wygota-linux
           path: dist
+
+      - name: Save download counts before replacing files
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/download-counts.sh
 
       - name: Update the WygOTA release
         env:
