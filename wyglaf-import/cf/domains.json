@@ -1,0 +1,35 @@
+[
+  {
+    "id": "01c5f48e99d24154ed4f8bb31804d71fc1fbaf22",
+    "zone_id": "0ea0eaf05c417c9e68d5265939c6b64f",
+    "zone_name": "wyglaf.com",
+    "hostname": "wyglaf.com",
+    "service": "quiet-boat-d45d",
+    "environment": "production",
+    "cert_id": "ea1aea45-8693-436a-a949-857abb378467",
+    "previews_enabled": false,
+    "enabled": true
+  },
+  {
+    "id": "fed68bdaf2a64bc8637f36ba6ad3d85c0551f928",
+    "zone_id": "0ea0eaf05c417c9e68d5265939c6b64f",
+    "zone_name": "wyglaf.com",
+    "hostname": "www.wyglaf.com",
+    "service": "quiet-boat-d45d",
+    "environment": "production",
+    "cert_id": "e3c6b443-be5e-42d4-8436-916d00b1c04b",
+    "previews_enabled": false,
+    "enabled": true
+  },
+  {
+    "id": "b3abcb5512f57405ab1edd1d05d9d842608ee1c4",
+    "zone_id": "0ea0eaf05c417c9e68d5265939c6b64f",
+    "zone_name": "wyglaf.com",
+    "hostname": "wygtv.wyglaf.com",
+    "service": "wygtv",
+    "environment": "production",
+    "cert_id": "7d4dbe72-2791-4ede-87dd-9d5a4e85ade3",
+    "previews_enabled": false,
+    "enabled": true
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "quiet-boat-d45d",
+    "modified_on": "2026-12-13T04:57:32.284407Z",
+    "has_assets": true,
+    "has_modules": false,
+    "handlers": [
+      "fetch"
+    ],
+    "usage_model": "standard"
+  },
+  {
+    "id": "wygota-site",
+    "modified_on": "2026-12-12T10:45:55.726573Z",
+    "has_assets": false,
+    "has_modules": true,
+    "handlers": [
+      "fetch"
+    ],
+    "usage_model": "standard"
+  },
+  {
+    "id": "wygtv",
+    "modified_on": "2026-12-13T16:32:46.270336Z",
+    "has_assets": true,
+    "has_modules": false,
+    "handlers": [
+      "fetch"
+    ],
+    "usage_model": "standard"
+  },
+  {
+    "id": "wygtv-backup",
+    "modified_on": "2026-12-12T23:40:08.39225Z",
+    "has_assets": false,
+    "has_modules": true,
+    "handlers": [
+      "fetch"
+    ],
+    "usage_model": "standard"
+  }
+]
