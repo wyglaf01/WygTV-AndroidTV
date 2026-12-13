@@ -2,14 +2,16 @@
  "since": "2026-12-13T08:26:58Z",
  "retired": {
   "wygtv-beta": 1,
-  "wygota": 0
+  "wygota": 0,
+  "wygdesktop": 2,
+  "wygtv-mac": 1
  },
- "updated": "2026-12-13T08:35:05Z",
+ "updated": "2026-12-13T16:15:20Z",
  "apps": [
   {
    "id": "wygtv",
    "name": "WygTV for Android TV & Fire TV",
-   "total": 169,
+   "total": 170,
    "last7days": 0
   },
   {
@@ -21,7 +23,7 @@
   {
    "id": "wygota",
    "name": "WygOTA",
-   "total": 0,
+   "total": 2,
    "last7days": 0
   },
   {
@@ -55,12 +57,12 @@
    "last7days": 0
   }
  ],
- "total": 175,
+ "total": 178,
  "history": {
   "2026-12-13": {
-   "wygtv": 169,
+   "wygtv": 170,
    "wygtv-beta": 1,
-   "wygota": 0,
+   "wygota": 2,
    "wygtvorg": 1,
    "wygiptv": 1,
    "wygdesktop": 2,
@@ -415,43 +417,7 @@
    "app": "wygtv",
    "tag": "wygtv-v1.0.661",
    "name": "wygtv-1.0.661.apk",
-   "count": 1
-  },
-  "872158420": {
-   "app": "wygdesktop",
-   "tag": "wygdesktop-latest",
-   "name": "WygDesktop-Portable.exe",
-   "count": 0
-  },
-  "872158422": {
-   "app": "wygdesktop",
-   "tag": "wygdesktop-latest",
-   "name": "WygDesktop-Setup.exe",
-   "count": 0
-  },
-  "872158424": {
-   "app": "wygdesktop",
-   "tag": "wygdesktop-latest",
-   "name": "WygDesktop-linux.AppImage",
-   "count": 0
-  },
-  "872158426": {
-   "app": "wygdesktop",
-   "tag": "wygdesktop-latest",
-   "name": "WygDesktop-linux.deb",
    "count": 2
-  },
-  "872158428": {
-   "app": "wygtv-mac",
-   "tag": "wygdesktop-latest",
-   "name": "WygTV-Mac-AppleSilicon.dmg",
-   "count": 1
-  },
-  "872158711": {
-   "app": "wygtv-mac",
-   "tag": "wygdesktop-latest",
-   "name": "WygTV-Mac-Intel.dmg",
-   "count": 0
   },
   "872188700": {
    "app": "wygtv-ios",
@@ -475,12 +441,48 @@
    "app": "wygota",
    "tag": "wygota-latest",
    "name": "wygota_amd64.deb",
-   "count": 0
+   "count": 1
   },
   "873754981": {
    "app": "wygota",
    "tag": "wygota-latest",
    "name": "wygota.apk",
+   "count": 1
+  },
+  "873765590": {
+   "app": "wygdesktop",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-Setup.exe",
+   "count": 0
+  },
+  "873765591": {
+   "app": "wygdesktop",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-linux.AppImage",
+   "count": 0
+  },
+  "873765592": {
+   "app": "wygdesktop",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-linux.deb",
+   "count": 0
+  },
+  "873765595": {
+   "app": "wygtv-mac",
+   "tag": "wygdesktop-latest",
+   "name": "WygTV-Mac-AppleSilicon.dmg",
+   "count": 0
+  },
+  "873765598": {
+   "app": "wygdesktop",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-Portable.exe",
+   "count": 0
+  },
+  "873765869": {
+   "app": "wygtv-mac",
+   "tag": "wygdesktop-latest",
+   "name": "WygTV-Mac-Intel.dmg",
    "count": 0
   }
  }
