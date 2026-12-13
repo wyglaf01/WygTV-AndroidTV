@@ -22,13 +22,17 @@ APPS = {
     "wygtv-beta": "WygTV Beta",
     "wygota": "WygOTA",
     "wygtvorg": "WygTVorg",
-    "wygiptv": "WygIPTV",
+    "wygfreetv": "WygFreeTv",
     "wygdesktop": "WygDesktop (Windows & Ubuntu)",
     "wygtv-mac": "WygTV-Mac",
     "wygtv-ios": "WygTV for iPhone & iPad",
 }
 FILES = re.compile(r"\.(apk|deb|exe|appimage|dmg|ipa|wgt)$", re.I)
 KEEP_DAYS = 400
+RENAMED = {"wygiptv": "wygfreetv"}  # old app id -> new
+# Apps that publish from their own repository: every installable file there belongs to that app.
+# Old repository names still work (GitHub redirects). If one can't be read, its last counts are kept.
+OTHER_REPOS = {"wyglaf01/WygIPTV": "wygfreetv"}
 
 
 def app_of(tag, name):
@@ -43,8 +47,8 @@ def app_of(tag, name):
         return "wygota"
     if tag.startswith("wygtvorg"):
         return "wygtvorg"
-    if tag.startswith("wygiptv"):
-        return "wygiptv"
+    if tag.startswith(("wygiptv", "wygfreetv")):
+        return "wygfreetv"
     if tag.startswith("wygdesktop"):
         return "wygtv-mac" if name.lower().endswith(".dmg") else "wygdesktop"
     if tag.startswith("wygtv-ios"):
@@ -53,13 +57,14 @@ def app_of(tag, name):
 
 
 def releases(repo, token):
+    """All releases of a repository. Any error stops: never guess."""
     out, page = [], 1
     while True:
         req = urllib.request.Request(
             f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}",
             headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}",
                      "User-Agent": "wygtv-download-counts"})
-        with urllib.request.urlopen(req, timeout=60) as r:  # any error stops the run: never guess
+        with urllib.request.urlopen(req, timeout=60) as r:
             batch = json.load(r)
         out += batch
         if len(batch) < 100:
@@ -78,18 +83,35 @@ def main(path):
         state = {}
     state.setdefault("since", now.strftime("%Y-%m-%dT%H:%M:%SZ"))
     retired = state.setdefault("retired", {})
+    for old, new in RENAMED.items():
+        if old in retired:
+            retired[new] = retired.get(new, 0) + retired.pop(old)
     seen = state.get("files", {})
+    for f in seen.values():
+        f["app"] = RENAMED.get(f["app"], f["app"])
+        f.setdefault("repo", repo)
 
     files = {}
-    for rel in releases(repo, token):
-        if rel.get("draft"):
-            continue
+
+    def add(rel_repo, rel, app):
         for a in rel.get("assets", []):
-            app = app_of(rel["tag_name"], a["name"])
-            if app:
+            if app and FILES.search(a["name"]):
                 old = seen.get(str(a["id"]), {}).get("count", 0)
-                files[str(a["id"])] = {"app": app, "tag": rel["tag_name"], "name": a["name"],
+                files[str(a["id"])] = {"app": app, "repo": rel_repo, "tag": rel["tag_name"], "name": a["name"],
                                        "count": max(a["download_count"], old)}
+
+    for rel in releases(repo, token):
+        if not rel.get("draft"):
+            for a in rel.get("assets", []):
+                add(repo, {"tag_name": rel["tag_name"], "assets": [a]}, app_of(rel["tag_name"], a["name"]))
+    for other, app in OTHER_REPOS.items():
+        try:
+            for rel in releases(other, token):
+                if not rel.get("draft"):
+                    add(other, rel, app)
+        except Exception as e:  # can't read it now: keep its files as they were, don't count them as gone
+            print(f"::warning::Couldn't read releases of {other}: {e}")
+            files.update({fid: f for fid, f in seen.items() if f["repo"] == other})
     for fid, f in seen.items():  # replaced or deleted since the last run: keep what it had
         if fid not in files:
             retired[f["app"]] = retired.get(f["app"], 0) + f["count"]
@@ -99,6 +121,10 @@ def main(path):
         totals[f["app"]] = totals.get(f["app"], 0) + f["count"]
 
     history = state.get("history", {})
+    for day in history.values():
+        for old, new in RENAMED.items():
+            if old in day:
+                day[new] = day.get(new, 0) + day.pop(old)
     history[now.strftime("%Y-%m-%d")] = totals
     cutoff = (now - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
     history = {d: v for d, v in sorted(history.items()) if d >= cutoff}

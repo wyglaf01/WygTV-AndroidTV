@@ -295,7 +295,7 @@
     .then(function (d) {
       var box = document.getElementById("dlstats"), grid = document.getElementById("dlgrid");
       var big = document.getElementById("dltotal");
-      var HIDDEN = ["wygiptv"]; // counted in downloads.json, not shown on the site
+      var HIDDEN = ["wygfreetv", "wygiptv"]; // counted in downloads.json, not shown on the site
       var apps = d.apps.filter(function (a) { return HIDDEN.indexOf(a.id) < 0; });
       big.textContent = apps.reduce(function (t, a) { return t + a.total; }, 0).toLocaleString();
       var wk = apps.reduce(function (t, a) { return t + a.last7days; }, 0);
