@@ -4,9 +4,10 @@
   "wygtv-beta": 1,
   "wygota": 2,
   "wygdesktop": 2,
-  "wygtv-mac": 1
+  "wygtv-mac": 1,
+  "wygfreetv": 21
  },
- "updated": "2026-12-13T16:18:13Z",
+ "updated": "2026-12-13T16:20:18Z",
  "apps": [
   {
    "id": "wygtv",
@@ -33,9 +34,9 @@
    "last7days": 0
   },
   {
-   "id": "wygfreetv",
-   "name": "WygFreeTv",
-   "total": 22,
+   "id": "wygiptv",
+   "name": "WygIPTV",
+   "total": 1,
    "last7days": 0
   },
   {
@@ -57,14 +58,14 @@
    "last7days": 0
   }
  ],
- "total": 199,
+ "total": 178,
  "history": {
   "2026-12-13": {
    "wygtv": 170,
    "wygtv-beta": 1,
    "wygota": 2,
    "wygtvorg": 1,
-   "wygfreetv": 22,
+   "wygiptv": 1,
    "wygdesktop": 2,
    "wygtv-mac": 1,
    "wygtv-ios": 0
@@ -73,567 +74,414 @@
  "files": {
   "759582968": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "androidtv",
    "name": "app-debug.apk",
    "count": 11
   },
   "783475022": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-latest",
    "name": "wygtv.apk",
    "count": 5
   },
   "785813017": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.297",
    "name": "wygtv-1.0.297.apk",
    "count": 3
   },
   "785813021": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.297",
    "name": "wygtv.apk",
    "count": 1
   },
   "785891538": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.310",
    "name": "wygtv.apk",
    "count": 6
   },
   "785891539": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.310",
    "name": "wygtv-1.0.310.apk",
    "count": 2
   },
   "791573026": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.356",
    "name": "wygtv.apk",
    "count": 1
   },
   "791573032": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.356",
    "name": "wygtv-1.0.356.apk",
    "count": 3
   },
   "791623053": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.367",
    "name": "wygtv-1.0.367.apk",
    "count": 5
   },
   "791623061": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.367",
    "name": "wygtv.apk",
    "count": 2
   },
   "793806579": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.380",
    "name": "wygtv-1.0.380.apk",
    "count": 6
   },
   "793806581": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.380",
    "name": "wygtv.apk",
    "count": 6
   },
   "803611494": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.423",
    "name": "wygtv.apk",
    "count": 2
   },
   "803611496": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.423",
    "name": "wygtv-1.0.423.apk",
    "count": 4
   },
   "803701752": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.438",
    "name": "wygtv.apk",
    "count": 5
   },
   "803701755": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.438",
    "name": "wygtv-1.0.438.apk",
    "count": 5
   },
   "806393917": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.474",
    "name": "wygtv-1.0.474.apk",
    "count": 6
   },
   "806393924": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.474",
    "name": "wygtv.apk",
    "count": 1
   },
   "807082930": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.489",
    "name": "wygtv-1.0.489.apk",
    "count": 4
   },
   "807082931": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.489",
    "name": "wygtv.apk",
    "count": 0
   },
   "807216409": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.504",
    "name": "wygtv.apk",
    "count": 1
   },
   "807216413": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.504",
    "name": "wygtv-1.0.504.apk",
    "count": 2
   },
   "807233204": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.508",
    "name": "wygtv-1.0.508.apk",
    "count": 5
   },
   "807233219": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.508",
    "name": "wygtv.apk",
    "count": 1
   },
   "807573574": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.515",
    "name": "wygtv.apk",
    "count": 3
   },
   "807573575": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.515",
    "name": "wygtv-1.0.515.apk",
    "count": 6
   },
   "809401164": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.539",
    "name": "wygtv.apk",
    "count": 2
   },
   "809401166": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.539",
    "name": "wygtv-1.0.539.apk",
    "count": 0
   },
   "809912756": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.550",
    "name": "wygtv-1.0.550.apk",
    "count": 3
   },
   "809912760": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.550",
    "name": "wygtv.apk",
    "count": 4
   },
   "815124303": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.562",
    "name": "wygtv-1.0.562.apk",
    "count": 2
   },
   "815124305": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.562",
    "name": "wygtv.apk",
    "count": 1
   },
   "816160354": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.564",
    "name": "wygtv-1.0.564.apk",
    "count": 4
   },
   "816160356": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.564",
    "name": "wygtv.apk",
    "count": 9
   },
-  "830668319": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygIPTV",
-   "tag": "v1.0.146-3",
-   "name": "wygiptv.apk",
-   "count": 1
-  },
-  "832066539": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygIPTV",
-   "tag": "v1.0.146-12",
-   "name": "wygiptv.apk",
-   "count": 1
-  },
   "835065171": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.584",
    "name": "wygtv.apk",
    "count": 2
   },
   "835065173": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.584",
    "name": "wygtv-1.0.584.apk",
    "count": 0
   },
   "835125336": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.586",
    "name": "wygtv-1.0.586.apk",
    "count": 1
   },
   "835125338": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.586",
    "name": "wygtv.apk",
    "count": 2
   },
-  "835144814": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygIPTV",
-   "tag": "v1.0.146-15",
-   "name": "wygiptv.apk",
-   "count": 1
-  },
-  "835423469": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygIPTV",
-   "tag": "v1.0.146-19",
-   "name": "wygiptv.apk",
-   "count": 1
-  },
-  "835462040": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygIPTV",
-   "tag": "v1.0.146-25",
-   "name": "wygiptv.apk",
-   "count": 1
-  },
   "835586221": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.589",
    "name": "wygtv-1.0.589.apk",
    "count": 2
   },
   "835586223": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.589",
    "name": "wygtv.apk",
    "count": 2
   },
   "839180706": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.593",
    "name": "wygtv.apk",
    "count": 5
   },
   "839180712": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.593",
    "name": "wygtv-1.0.593.apk",
    "count": 0
   },
-  "848815791": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygIPTV",
-   "tag": "v1.0.146-28",
-   "name": "wygiptv.apk",
-   "count": 1
-  },
-  "852951545": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygIPTV",
-   "tag": "v1.0.146-30",
-   "name": "wygiptv.apk",
-   "count": 8
-  },
   "853985572": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.614",
    "name": "wygtv-1.0.614.apk",
    "count": 1
   },
   "853985573": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.614",
    "name": "wygtv.apk",
    "count": 2
   },
   "855398376": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.625",
    "name": "wygtv-1.0.625.apk",
    "count": 1
   },
   "855398381": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.625",
    "name": "wygtv.apk",
    "count": 3
   },
   "858633338": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.632",
    "name": "wygtv.apk",
    "count": 3
   },
   "858633343": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.632",
    "name": "wygtv-1.0.632.apk",
    "count": 0
   },
   "858908205": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.638",
    "name": "wygtv-1.0.638.apk",
    "count": 1
   },
   "858908212": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.638",
    "name": "wygtv.apk",
    "count": 1
   },
   "860449864": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.648",
    "name": "wygtv.apk",
    "count": 3
   },
   "860449867": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.648",
    "name": "wygtv-1.0.648.apk",
    "count": 1
   },
   "862281194": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.651",
    "name": "wygtv-1.0.651.apk",
    "count": 2
   },
   "862281198": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.651",
    "name": "wygtv.apk",
    "count": 6
   },
   "863094700": {
    "app": "wygtvorg",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtvorg-latest",
    "name": "wygtvorg.apk",
    "count": 1
   },
   "863106627": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
+   "app": "wygiptv",
    "tag": "wygiptv-latest",
    "name": "wygiptv.apk",
    "count": 1
   },
   "871002959": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.661",
    "name": "wygtv.apk",
    "count": 9
   },
   "871002966": {
    "app": "wygtv",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.661",
    "name": "wygtv-1.0.661.apk",
    "count": 2
   },
   "872188700": {
    "app": "wygtv-ios",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-ios-latest",
    "name": "WygTV-iOS.ipa",
    "count": 0
   },
-  "872678878": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygIPTV",
-   "tag": "v1.0.146-33",
-   "name": "wygiptv.apk",
-   "count": 1
-  },
-  "872724142": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygIPTV",
-   "tag": "v1.0.146-35",
-   "name": "wygiptv.apk",
-   "count": 1
-  },
-  "872801845": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygIPTV",
-   "tag": "v1.0.146-38",
-   "name": "wygiptv.apk",
-   "count": 2
-  },
   "873765590": {
    "app": "wygdesktop",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygdesktop-latest",
    "name": "WygDesktop-Setup.exe",
    "count": 0
   },
   "873765591": {
    "app": "wygdesktop",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygdesktop-latest",
    "name": "WygDesktop-linux.AppImage",
    "count": 0
   },
   "873765592": {
    "app": "wygdesktop",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygdesktop-latest",
    "name": "WygDesktop-linux.deb",
    "count": 0
   },
   "873765595": {
    "app": "wygtv-mac",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygdesktop-latest",
    "name": "WygTV-Mac-AppleSilicon.dmg",
    "count": 0
   },
   "873765598": {
    "app": "wygdesktop",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygdesktop-latest",
    "name": "WygDesktop-Portable.exe",
    "count": 0
   },
   "873765869": {
    "app": "wygtv-mac",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygdesktop-latest",
    "name": "WygTV-Mac-Intel.dmg",
    "count": 0
   },
-  "873786744": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygIPTV",
-   "tag": "v1.0.146-41",
-   "name": "wygiptv.apk",
-   "count": 2
-  },
-  "873786747": {
-   "app": "wygfreetv",
-   "repo": "wyglaf01/WygIPTV",
-   "tag": "v1.0.146-41",
-   "name": "wygfreetv.apk",
-   "count": 1
-  },
   "875341890": {
    "app": "wygtv-beta",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-beta",
    "name": "wygtv-beta-1.0.677.apk",
    "count": 0
   },
   "875341918": {
    "app": "wygtv-beta",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-beta",
    "name": "wygtv-beta.apk",
    "count": 0
   },
   "875343966": {
    "app": "wygota",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygota-latest",
    "name": "wygota.apk",
    "count": 0
   },
   "875343969": {
    "app": "wygota",
-   "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygota-latest",
    "name": "wygota_amd64.deb",
    "count": 0
