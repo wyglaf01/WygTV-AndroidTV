@@ -295,10 +295,12 @@
     .then(function (d) {
       var box = document.getElementById("dlstats"), grid = document.getElementById("dlgrid");
       var big = document.getElementById("dltotal");
-      big.textContent = d.total.toLocaleString();
-      var wk = d.apps.reduce(function (t, a) { return t + a.last7days; }, 0);
+      var HIDDEN = ["wygiptv"]; // counted in downloads.json, not shown on the site
+      var apps = d.apps.filter(function (a) { return HIDDEN.indexOf(a.id) < 0; });
+      big.textContent = apps.reduce(function (t, a) { return t + a.total; }, 0).toLocaleString();
+      var wk = apps.reduce(function (t, a) { return t + a.last7days; }, 0);
       big.appendChild(el("small", null, "downloads of all apps · +" + wk.toLocaleString() + " in the last 7 days"));
-      d.apps.forEach(function (a) {
+      apps.forEach(function (a) {
         var c = el("div", "dlapp");
         c.appendChild(el("div", "n", a.total.toLocaleString()));
         c.appendChild(el("div", "name", a.name));
