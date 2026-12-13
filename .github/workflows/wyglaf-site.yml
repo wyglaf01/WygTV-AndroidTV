@@ -32,3 +32,5 @@ jobs:
             curl -fsS -o /dev/null -w "$p -> %{http_code}\n" "https://wyglaf.com$p"
           done
           curl -sS -o /dev/null -w '/wygiptv/ -> %{http_code} %{redirect_url}\n' https://wyglaf.com/wygiptv/
+          curl -sS -o /dev/null -w '/wygfreetv/wygfreetv.apk -> %{http_code} %{redirect_url}\n' https://wyglaf.com/wygfreetv/wygfreetv.apk
+          curl -sS -w '\n/wygfreetv/version.json -> %{http_code}\n' https://wyglaf.com/wygfreetv/version.json

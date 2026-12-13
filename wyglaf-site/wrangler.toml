@@ -1,8 +1,10 @@
-# wyglaf.com (and www.wyglaf.com): Eddie's home page. Static files in public/, served by the
+# wyglaf.com (and www.wyglaf.com): Eddie's home page. Static files in public/ (worker.js adds the
+# WygFreeTv download + update-check paths), served by the
 # Cloudflare Worker "quiet-boat-d45d" (the name it was first made with on Cloudflare; kept so the
 # custom domains stay attached). Deployed by .github/workflows/wyglaf-site.yml.
 # /wygota/*, /tvbackup/* and /wyglaf.m3u are other workers' routes and win over this site.
 name = "quiet-boat-d45d"
+main = "worker.js"
 compatibility_date = "2026-12-13"
 
 routes = [
@@ -11,6 +13,7 @@ routes = [
 ]
 
 [assets]
+binding = "ASSETS"
 directory = "./public"
 html_handling = "auto-trailing-slash"
 not_found_handling = "none"
