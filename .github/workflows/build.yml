@@ -1,6 +1,6 @@
-name: Build WygIPTV Android APK
+name: Build WygFreeTv Android APK
 
-# WygIPTV = WygTV as its own app (com.wygtv.iptv) with its own updates. Android only.
+# WygFreeTv = WygTV as its own app (com.wygtv.iptv) with its own updates. Android only.
 # Builds and publishes only from its own branch, so WygTV's releases are never touched.
 on:
   workflow_dispatch:
@@ -61,20 +61,20 @@ jobs:
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
         run: gradle --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
 
-      - name: Name the APK wygiptv.apk
+      - name: Name the APK wygfreetv.apk
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/*.apk dist/wygiptv.apk
-          # WygIPTV's in-app updater reads this to know whether a newer build exists.
+          cp app/build/outputs/apk/debug/*.apk dist/wygfreetv.apk
+          # WygFreeTv's in-app updater reads this to know whether a newer build exists.
           echo "{\"versionCode\": ${GITHUB_RUN_NUMBER}, \"versionName\": \"1.0.${GITHUB_RUN_NUMBER}\"}" > dist/version.json
           cat dist/version.json
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: wygiptv
+          name: wygfreetv
           path: |
-            dist/wygiptv.apk
+            dist/wygfreetv.apk
             dist/version.json
           if-no-files-found: error
 
@@ -83,12 +83,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: WygIPTV-check-reports
+          name: WygFreeTv-check-reports
           path: app/build/reports/
           if-no-files-found: ignore
 
-  # Publishes wygiptv.apk to its own pre-release (never "latest", so WygTV's link is untouched):
-  # https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygiptv-latest/wygiptv.apk
+  # Publishes wygfreetv.apk to its own pre-release (never "latest", so WygTV's link is untouched):
+  # https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygfreetv-latest/wygfreetv.apk
   publish:
     needs: build
     runs-on: ubuntu-latest
@@ -101,22 +101,25 @@ jobs:
       - name: Download APK
         uses: actions/download-artifact@v4
         with:
-          name: wygiptv
+          name: wygfreetv
           path: dist
 
-      - name: Update the WygIPTV release
+      - name: Update the WygFreeTv release (and the old WygIPTV one, so old installs update)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: wygiptv-latest
         run: |
-          git tag -f "$TAG"
-          git push -f origin "refs/tags/$TAG"
-          NOTES="WygIPTV 1.0.${GITHUB_RUN_NUMBER} from ${GITHUB_REF_NAME} (${GITHUB_SHA::7}), $(date -u '+%Y-%m-%d %H:%M UTC').
+          cp dist/wygfreetv.apk dist/wygiptv.apk
+          for TAG in wygfreetv-latest wygiptv-latest; do
+            APK=wygfreetv.apk; [ "$TAG" = wygiptv-latest ] && APK=wygiptv.apk
+            git tag -f "$TAG"
+            git push -f origin "refs/tags/$TAG"
+            NOTES="WygFreeTv (formerly WygIPTV) 1.0.${GITHUB_RUN_NUMBER} from ${GITHUB_REF_NAME} (${GITHUB_SHA::7}), $(date -u '+%Y-%m-%d %H:%M UTC').
 
-          Direct download: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/wygiptv.apk"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "WygIPTV 1.0.${GITHUB_RUN_NUMBER}" --notes "$NOTES" --prerelease --latest=false
-          else
-            gh release create "$TAG" --title "WygIPTV 1.0.${GITHUB_RUN_NUMBER}" --notes "$NOTES" --prerelease --latest=false
-          fi
-          gh release upload "$TAG" dist/wygiptv.apk dist/version.json --clobber
+          Direct download: https://github.com/${GITHUB_REPOSITORY}/releases/download/wygfreetv-latest/wygfreetv.apk"
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release edit "$TAG" --title "WygFreeTv 1.0.${GITHUB_RUN_NUMBER}" --notes "$NOTES" --prerelease --latest=false
+            else
+              gh release create "$TAG" --title "WygFreeTv 1.0.${GITHUB_RUN_NUMBER}" --notes "$NOTES" --prerelease --latest=false
+            fi
+            gh release upload "$TAG" "dist/$APK" dist/version.json --clobber
+          done
