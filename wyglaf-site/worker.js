@@ -14,10 +14,10 @@ export default {
       return Response.redirect(LATEST + "wygfreetv.apk", 302);
     }
     if (path === "/wygfreetv/version.json") {
-      const upstream = await fetch(LATEST + "version.json", { redirect: "follow", cf: { cacheTtl: 300, cacheEverything: true } });
+      const upstream = await fetch(LATEST + "version.json", { redirect: "follow", cf: { cacheTtl: 0, cacheEverything: false } });
       if (!upstream.ok) return new Response("Not found", { status: 404 });
       return new Response(upstream.body, {
-        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300", "access-control-allow-origin": "*" },
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, no-cache, must-revalidate", "access-control-allow-origin": "*" },
       });
     }
     return env.ASSETS.fetch(request);
