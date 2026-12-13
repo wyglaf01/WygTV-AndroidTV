@@ -7,7 +7,7 @@
   "wygtv-mac": 1,
   "wygfreetv": 21
  },
- "updated": "2026-12-13T16:20:18Z",
+ "updated": "2026-12-13T16:20:49Z",
  "apps": [
   {
    "id": "wygtv",
@@ -462,18 +462,6 @@
    "name": "WygTV-Mac-Intel.dmg",
    "count": 0
   },
-  "875341890": {
-   "app": "wygtv-beta",
-   "tag": "wygtv-beta",
-   "name": "wygtv-beta-1.0.677.apk",
-   "count": 0
-  },
-  "875341918": {
-   "app": "wygtv-beta",
-   "tag": "wygtv-beta",
-   "name": "wygtv-beta.apk",
-   "count": 0
-  },
   "875343966": {
    "app": "wygota",
    "tag": "wygota-latest",
@@ -484,6 +472,18 @@
    "app": "wygota",
    "tag": "wygota-latest",
    "name": "wygota_amd64.deb",
+   "count": 0
+  },
+  "875359622": {
+   "app": "wygtv-beta",
+   "tag": "wygtv-beta",
+   "name": "wygtv-beta-1.0.679.apk",
+   "count": 0
+  },
+  "875359645": {
+   "app": "wygtv-beta",
+   "tag": "wygtv-beta",
+   "name": "wygtv-beta.apk",
    "count": 0
   }
  }
