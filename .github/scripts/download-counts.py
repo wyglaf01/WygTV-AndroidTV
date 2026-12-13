@@ -31,8 +31,8 @@ FILES = re.compile(r"\.(apk|deb|exe|appimage|dmg|ipa|wgt)$", re.I)
 KEEP_DAYS = 400
 RENAMED = {"wygiptv": "wygfreetv"}  # old app id -> new
 # Apps that publish from their own repository: every installable file there belongs to that app.
-# Old repository names still work (GitHub redirects). If one can't be read, its last counts are kept.
-OTHER_REPOS = {"wyglaf01/WygIPTV": "wygfreetv"}
+# If one can't be read, its last counts are kept.
+OTHER_REPOS = {"wyglaf01/WygFreeTv": "wygfreetv"}
 
 
 def app_of(tag, name):
@@ -90,6 +90,8 @@ def main(path):
     for f in seen.values():
         f["app"] = RENAMED.get(f["app"], f["app"])
         f.setdefault("repo", repo)
+        if f["repo"] == "wyglaf01/WygIPTV":
+            f["repo"] = "wyglaf01/WygFreeTv"
 
     files = {}
 
