@@ -1,7 +1,0 @@
-/ 200  text/html
-/wygiptv 307 https://wyglaf.com/wygiptv/ 
-/wygiptv/ 200  text/html
-/base64 307 https://wyglaf.com/base64/ 
-/base64/ 200  text/html
-/wyglaf.m3u 200  audio/x-mpegurl; charset=utf-8
-/nope-404-test 404  

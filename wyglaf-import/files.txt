@@ -1,8 +1,0 @@
-./base64/snapshot.html
-./img/favicon.png
-./img/wyglaf.png
-./img/wygota-icon.png
-./img/wygtv-icon.png
-./index.html
-./robots.txt
-./wygiptv/index.html
