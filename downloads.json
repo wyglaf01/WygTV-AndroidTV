@@ -1,0 +1,484 @@
+{
+ "since": "2026-12-13T08:26:58Z",
+ "retired": {},
+ "updated": "2026-12-13T08:26:58Z",
+ "apps": [
+  {
+   "id": "wygtv",
+   "name": "WygTV for Android TV & Fire TV",
+   "total": 169,
+   "last7days": 0
+  },
+  {
+   "id": "wygtv-beta",
+   "name": "WygTV Beta",
+   "total": 1,
+   "last7days": 0
+  },
+  {
+   "id": "wygota",
+   "name": "WygOTA",
+   "total": 0,
+   "last7days": 0
+  },
+  {
+   "id": "wygtvorg",
+   "name": "WygTVorg",
+   "total": 1,
+   "last7days": 0
+  },
+  {
+   "id": "wygiptv",
+   "name": "WygIPTV",
+   "total": 1,
+   "last7days": 0
+  },
+  {
+   "id": "wygdesktop",
+   "name": "WygDesktop (Windows & Ubuntu)",
+   "total": 2,
+   "last7days": 0
+  },
+  {
+   "id": "wygtv-mac",
+   "name": "WygTV-Mac",
+   "total": 1,
+   "last7days": 0
+  },
+  {
+   "id": "wygtv-ios",
+   "name": "WygTV for iPhone & iPad",
+   "total": 0,
+   "last7days": 0
+  }
+ ],
+ "total": 175,
+ "history": {
+  "2026-12-13": {
+   "wygtv": 169,
+   "wygtv-beta": 1,
+   "wygota": 0,
+   "wygtvorg": 1,
+   "wygiptv": 1,
+   "wygdesktop": 2,
+   "wygtv-mac": 1,
+   "wygtv-ios": 0
+  }
+ },
+ "files": {
+  "759582968": {
+   "app": "wygtv",
+   "tag": "androidtv",
+   "name": "app-debug.apk",
+   "count": 11
+  },
+  "783475022": {
+   "app": "wygtv",
+   "tag": "wygtv-latest",
+   "name": "wygtv.apk",
+   "count": 5
+  },
+  "785813017": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.297",
+   "name": "wygtv-1.0.297.apk",
+   "count": 3
+  },
+  "785813021": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.297",
+   "name": "wygtv.apk",
+   "count": 1
+  },
+  "785891538": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.310",
+   "name": "wygtv.apk",
+   "count": 6
+  },
+  "785891539": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.310",
+   "name": "wygtv-1.0.310.apk",
+   "count": 2
+  },
+  "791573026": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.356",
+   "name": "wygtv.apk",
+   "count": 1
+  },
+  "791573032": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.356",
+   "name": "wygtv-1.0.356.apk",
+   "count": 3
+  },
+  "791623053": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.367",
+   "name": "wygtv-1.0.367.apk",
+   "count": 5
+  },
+  "791623061": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.367",
+   "name": "wygtv.apk",
+   "count": 2
+  },
+  "793806579": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.380",
+   "name": "wygtv-1.0.380.apk",
+   "count": 6
+  },
+  "793806581": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.380",
+   "name": "wygtv.apk",
+   "count": 6
+  },
+  "803611494": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.423",
+   "name": "wygtv.apk",
+   "count": 2
+  },
+  "803611496": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.423",
+   "name": "wygtv-1.0.423.apk",
+   "count": 4
+  },
+  "803701752": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.438",
+   "name": "wygtv.apk",
+   "count": 5
+  },
+  "803701755": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.438",
+   "name": "wygtv-1.0.438.apk",
+   "count": 5
+  },
+  "806393917": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.474",
+   "name": "wygtv-1.0.474.apk",
+   "count": 6
+  },
+  "806393924": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.474",
+   "name": "wygtv.apk",
+   "count": 1
+  },
+  "807082930": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.489",
+   "name": "wygtv-1.0.489.apk",
+   "count": 4
+  },
+  "807082931": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.489",
+   "name": "wygtv.apk",
+   "count": 0
+  },
+  "807216409": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.504",
+   "name": "wygtv.apk",
+   "count": 1
+  },
+  "807216413": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.504",
+   "name": "wygtv-1.0.504.apk",
+   "count": 2
+  },
+  "807233204": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.508",
+   "name": "wygtv-1.0.508.apk",
+   "count": 5
+  },
+  "807233219": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.508",
+   "name": "wygtv.apk",
+   "count": 1
+  },
+  "807573574": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.515",
+   "name": "wygtv.apk",
+   "count": 3
+  },
+  "807573575": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.515",
+   "name": "wygtv-1.0.515.apk",
+   "count": 6
+  },
+  "809401164": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.539",
+   "name": "wygtv.apk",
+   "count": 2
+  },
+  "809401166": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.539",
+   "name": "wygtv-1.0.539.apk",
+   "count": 0
+  },
+  "809912756": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.550",
+   "name": "wygtv-1.0.550.apk",
+   "count": 3
+  },
+  "809912760": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.550",
+   "name": "wygtv.apk",
+   "count": 4
+  },
+  "815124303": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.562",
+   "name": "wygtv-1.0.562.apk",
+   "count": 2
+  },
+  "815124305": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.562",
+   "name": "wygtv.apk",
+   "count": 1
+  },
+  "816160354": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.564",
+   "name": "wygtv-1.0.564.apk",
+   "count": 4
+  },
+  "816160356": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.564",
+   "name": "wygtv.apk",
+   "count": 9
+  },
+  "835065171": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.584",
+   "name": "wygtv.apk",
+   "count": 2
+  },
+  "835065173": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.584",
+   "name": "wygtv-1.0.584.apk",
+   "count": 0
+  },
+  "835125336": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.586",
+   "name": "wygtv-1.0.586.apk",
+   "count": 1
+  },
+  "835125338": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.586",
+   "name": "wygtv.apk",
+   "count": 2
+  },
+  "835586221": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.589",
+   "name": "wygtv-1.0.589.apk",
+   "count": 2
+  },
+  "835586223": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.589",
+   "name": "wygtv.apk",
+   "count": 2
+  },
+  "839180706": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.593",
+   "name": "wygtv.apk",
+   "count": 5
+  },
+  "839180712": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.593",
+   "name": "wygtv-1.0.593.apk",
+   "count": 0
+  },
+  "853985572": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.614",
+   "name": "wygtv-1.0.614.apk",
+   "count": 1
+  },
+  "853985573": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.614",
+   "name": "wygtv.apk",
+   "count": 2
+  },
+  "855398376": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.625",
+   "name": "wygtv-1.0.625.apk",
+   "count": 1
+  },
+  "855398381": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.625",
+   "name": "wygtv.apk",
+   "count": 3
+  },
+  "858633338": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.632",
+   "name": "wygtv.apk",
+   "count": 3
+  },
+  "858633343": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.632",
+   "name": "wygtv-1.0.632.apk",
+   "count": 0
+  },
+  "858908205": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.638",
+   "name": "wygtv-1.0.638.apk",
+   "count": 1
+  },
+  "858908212": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.638",
+   "name": "wygtv.apk",
+   "count": 1
+  },
+  "860449864": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.648",
+   "name": "wygtv.apk",
+   "count": 3
+  },
+  "860449867": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.648",
+   "name": "wygtv-1.0.648.apk",
+   "count": 1
+  },
+  "862281194": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.651",
+   "name": "wygtv-1.0.651.apk",
+   "count": 2
+  },
+  "862281198": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.651",
+   "name": "wygtv.apk",
+   "count": 6
+  },
+  "863094700": {
+   "app": "wygtvorg",
+   "tag": "wygtvorg-latest",
+   "name": "wygtvorg.apk",
+   "count": 1
+  },
+  "863106627": {
+   "app": "wygiptv",
+   "tag": "wygiptv-latest",
+   "name": "wygiptv.apk",
+   "count": 1
+  },
+  "871002959": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.661",
+   "name": "wygtv.apk",
+   "count": 9
+  },
+  "871002966": {
+   "app": "wygtv",
+   "tag": "wygtv-v1.0.661",
+   "name": "wygtv-1.0.661.apk",
+   "count": 1
+  },
+  "872158420": {
+   "app": "wygdesktop",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-Portable.exe",
+   "count": 0
+  },
+  "872158422": {
+   "app": "wygdesktop",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-Setup.exe",
+   "count": 0
+  },
+  "872158424": {
+   "app": "wygdesktop",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-linux.AppImage",
+   "count": 0
+  },
+  "872158426": {
+   "app": "wygdesktop",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-linux.deb",
+   "count": 2
+  },
+  "872158428": {
+   "app": "wygtv-mac",
+   "tag": "wygdesktop-latest",
+   "name": "WygTV-Mac-AppleSilicon.dmg",
+   "count": 1
+  },
+  "872158711": {
+   "app": "wygtv-mac",
+   "tag": "wygdesktop-latest",
+   "name": "WygTV-Mac-Intel.dmg",
+   "count": 0
+  },
+  "872188700": {
+   "app": "wygtv-ios",
+   "tag": "wygtv-ios-latest",
+   "name": "WygTV-iOS.ipa",
+   "count": 0
+  },
+  "872690299": {
+   "app": "wygtv-beta",
+   "tag": "wygtv-beta",
+   "name": "wygtv-beta-1.0.670.apk",
+   "count": 0
+  },
+  "872690316": {
+   "app": "wygtv-beta",
+   "tag": "wygtv-beta",
+   "name": "wygtv-beta.apk",
+   "count": 1
+  },
+  "872691683": {
+   "app": "wygota",
+   "tag": "wygota-latest",
+   "name": "wygota.apk",
+   "count": 0
+  },
+  "872691686": {
+   "app": "wygota",
+   "tag": "wygota-latest",
+   "name": "wygota_amd64.deb",
+   "count": 0
+  }
+ }
+}
