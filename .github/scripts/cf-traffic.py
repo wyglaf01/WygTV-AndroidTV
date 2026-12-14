@@ -44,7 +44,7 @@ if not ACCOUNT and z.get("result"):
 
 today = dt.date.today()
 d30 = (today - dt.timedelta(days=30)).isoformat()
-now = dt.datetime.utcnow().replace(microsecond=0)
+now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).replace(microsecond=0)
 
 if zone_id:
     data = gql("daily", """query($z:String!,$s:Date!){viewer{zones(filter:{zoneTag:$z}){
@@ -100,18 +100,28 @@ if zone_id:
             break
 
 if ACCOUNT:
-    s = (now - dt.timedelta(days=7)).isoformat() + "Z"
-    data = gql("workers", """query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){
-      workersInvocationsAdaptive(limit:20,filter:{datetime_geq:$s,datetime_lt:$e}){
-        dimensions{scriptName} sum{requests errors}}}}}""",
-               {"a": ACCOUNT, "s": s, "e": now.isoformat() + "Z"})
-    if data:
-        rows = {}
-        for g in data["viewer"]["accounts"][0]["workersInvocationsAdaptive"]:
-            n = g["dimensions"]["scriptName"]
-            rows[n] = rows.get(n, 0) + g["sum"]["requests"]
-        out["workers_last7"] = sorted(rows.items(), key=lambda x: -x[1])
+    # Worker request counts per day (all visitors incl. bots), last 30 days.
+    for days in (30, 14, 7):
+        s = (now - dt.timedelta(days=days)).isoformat() + "Z"
+        data = gql("workers", """query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){
+          workersInvocationsAdaptive(limit:2000,filter:{datetime_geq:$s,datetime_lt:$e}){
+            dimensions{scriptName date status} sum{requests errors}}}}}""",
+                   {"a": ACCOUNT, "s": s, "e": now.isoformat() + "Z"})
+        if data:
+            out["errors"].pop("workers", None)
+            out["workers_window_days"] = days
+            per = {}
+            for g in data["viewer"]["accounts"][0]["workersInvocationsAdaptive"]:
+                dm = g["dimensions"]
+                w = per.setdefault(dm["scriptName"], {"total": 0, "last7": 0, "errors": 0, "days": {}})
+                w["total"] += g["sum"]["requests"]
+                w["errors"] += g["sum"]["errors"]
+                w["days"][dm["date"]] = w["days"].get(dm["date"], 0) + g["sum"]["requests"]
+                if dm["date"] > (today - dt.timedelta(days=7)).isoformat():
+                    w["last7"] += g["sum"]["requests"]
+            out["workers"] = per
+            break
 
 json.dump(out, open("traffic.json", "w"), indent=1)
-print(json.dumps({k: out.get(k) for k in ("token_status", "last7", "last30", "top_window_hours", "workers_last7")}, indent=1))
+print(json.dumps({k: out.get(k) for k in ("token_status", "last7", "last30", "top_window_hours", "top", "workers_window_days", "workers")}))
 print("errors:", json.dumps(out["errors"])[:3000])
