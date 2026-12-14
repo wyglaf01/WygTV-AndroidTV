@@ -124,6 +124,25 @@ if ACCOUNT:
             out["workers"] = per
             break
 
+if ACCOUNT:
+    # Cloudflare Web Analytics (real browsers running the beacon; bots mostly excluded).
+    s = (now - dt.timedelta(days=7)).isoformat() + "Z"
+    rum = {}
+    for dim in ("requestPath", "refererHost", "countryName", "deviceType", "requestHost"):
+        data = gql("rum_" + dim, """query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){
+          rumPageloadEventsAdaptiveGroups(limit:15,filter:{datetime_geq:$s,datetime_lt:$e},orderBy:[count_DESC]){
+            count sum{visits} dimensions{%s}}}}}""" % dim, {"a": ACCOUNT, "s": s, "e": now.isoformat() + "Z"})
+        if data:
+            rum[dim] = [(g["dimensions"][dim], g["count"], g["sum"]["visits"])
+                        for g in data["viewer"]["accounts"][0]["rumPageloadEventsAdaptiveGroups"]]
+    data = gql("rum_daily", """query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){
+      rumPageloadEventsAdaptiveGroups(limit:100,filter:{datetime_geq:$s,datetime_lt:$e},orderBy:[date_ASC]){
+        count sum{visits} dimensions{date}}}}}""", {"a": ACCOUNT, "s": s, "e": now.isoformat() + "Z"})
+    if data:
+        rum["daily"] = [(g["dimensions"]["date"], g["count"], g["sum"]["visits"])
+                        for g in data["viewer"]["accounts"][0]["rumPageloadEventsAdaptiveGroups"]]
+    out["web_analytics_last7"] = rum
+
 json.dump(out, open("traffic.json", "w"), indent=1)
-print(json.dumps({k: out.get(k) for k in ("token_status", "daily", "last7", "last30", "top_window_hours", "top", "workers_window_days", "workers")}))
+print(json.dumps({k: out.get(k) for k in ("token_status", "daily", "last7", "last30", "top_window_hours", "top", "workers_window_days", "workers", "web_analytics_last7")}))
 print("errors:", json.dumps(out["errors"])[:3000])
