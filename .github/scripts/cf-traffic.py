@@ -88,6 +88,8 @@ if zone_id:
               httpRequestsAdaptiveGroups(limit:15,filter:{datetime_geq:$s,datetime_lt:$e,requestSource:"eyeball"},
                 orderBy:[count_DESC]){count dimensions{%s}}}}}""" % dim, {"z": zone_id, "s": s, "e": e})
             if data is None:
+                if "does not have access to the field" in json.dumps(out["errors"].get("adaptive_" + dim)):
+                    continue  # field not on this plan; skip it
                 ok = False
                 break
             res[dim] = [(g["dimensions"][dim], g["count"]) for g in data["viewer"]["zones"][0]["httpRequestsAdaptiveGroups"]]
@@ -123,5 +125,5 @@ if ACCOUNT:
             break
 
 json.dump(out, open("traffic.json", "w"), indent=1)
-print(json.dumps({k: out.get(k) for k in ("token_status", "last7", "last30", "top_window_hours", "top", "workers_window_days", "workers")}))
+print(json.dumps({k: out.get(k) for k in ("token_status", "daily", "last7", "last30", "top_window_hours", "top", "workers_window_days", "workers")}))
 print("errors:", json.dumps(out["errors"])[:3000])
