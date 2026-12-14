@@ -25,13 +25,14 @@ export default {
         headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, no-cache, must-revalidate", "access-control-allow-origin": "*" },
       });
     }
-    // Seasonal home-page portrait: the Christmas picture shows through Dec 26, 2026 (Central time),
-    // then the page goes back to img/wyglaf.png on its own. Safe to delete this block afterwards.
-    if ((path === "/" || path === "/index.html") && Date.now() < SEASONAL_UNTIL) {
+    // Seasonal home-page portrait (see SEASONAL below). Outside every window the page shows
+    // img/wyglaf.png as usual. Safe to delete this block after the last window ends.
+    const season = (path === "/" || path === "/index.html") && SEASONAL.find((s) => Date.now() >= s.from && Date.now() < s.until);
+    if (season) {
       const res = await env.ASSETS.fetch(request);
       if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
       const out = new HTMLRewriter()
-        .on(".portrait img", { element(el) { el.setAttribute("src", SEASONAL_IMG); el.setAttribute("alt", "Wyglaf, Christmas 2026"); } })
+        .on(".portrait img", { element(el) { el.setAttribute("src", season.img); el.setAttribute("alt", season.alt); } })
         .transform(res);
       const headers = new Headers(out.headers);
       headers.set("cache-control", "no-cache");
@@ -41,6 +42,10 @@ export default {
   },
 };
 
-// Midnight starting Dec 27, 2026 in Chicago (CST, UTC-6).
-const SEASONAL_UNTIL = Date.parse("2026-12-27T06:00:00Z");
-const SEASONAL_IMG = "img/wyglaf-christmas.webp";
+// Times are midnight in Chicago (CST, UTC-6 = 06:00 UTC).
+const SEASONAL = [
+  // Christmas: now through Dec 25, 2026.
+  { from: 0, until: Date.parse("2026-12-26T06:00:00Z"), img: "img/wyglaf-christmas.webp", alt: "Wyglaf, Christmas 2026" },
+  // New Year: Dec 26, 2026 through Jan 1, 2027; back to the regular picture on Jan 2.
+  { from: Date.parse("2026-12-26T06:00:00Z"), until: Date.parse("2027-01-02T06:00:00Z"), img: "img/wyglaf-newyear-2027.webp", alt: "Wyglaf, New Year 2027" },
+];
