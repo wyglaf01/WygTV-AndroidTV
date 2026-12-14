@@ -25,6 +25,22 @@ export default {
         headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, no-cache, must-revalidate", "access-control-allow-origin": "*" },
       });
     }
+    // Seasonal home-page portrait: the Christmas picture shows through Dec 26, 2026 (Central time),
+    // then the page goes back to img/wyglaf.png on its own. Safe to delete this block afterwards.
+    if ((path === "/" || path === "/index.html") && Date.now() < SEASONAL_UNTIL) {
+      const res = await env.ASSETS.fetch(request);
+      if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
+      const out = new HTMLRewriter()
+        .on(".portrait img", { element(el) { el.setAttribute("src", SEASONAL_IMG); el.setAttribute("alt", "Wyglaf, Christmas 2026"); } })
+        .transform(res);
+      const headers = new Headers(out.headers);
+      headers.set("cache-control", "no-cache");
+      return new Response(out.body, { status: out.status, headers });
+    }
     return env.ASSETS.fetch(request);
   },
 };
+
+// Midnight starting Dec 27, 2026 in Chicago (CST, UTC-6).
+const SEASONAL_UNTIL = Date.parse("2026-12-27T06:00:00Z");
+const SEASONAL_IMG = "img/wyglaf-christmas.webp";
