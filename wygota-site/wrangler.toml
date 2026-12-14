@@ -9,3 +9,9 @@ routes = [
   { pattern = "wyglaf.com/wygota", zone_name = "wyglaf.com" },
   { pattern = "wyglaf.com/wygota/*", zone_name = "wyglaf.com" },
 ]
+
+# Daily/weekly traffic report: page views (see hit-counter.js).
+[[d1_databases]]
+binding = "STATS"
+database_name = "wyglaf-stats"
+database_id = "cdf60e53-7656-45aa-a495-46ff7758c252"

@@ -8,11 +8,15 @@
 //   /wygota/         -> docs/wygota.html
 //   /wygota/<file>   -> docs/<file>   (style.css, img/..., privacy-wygota.html, ...)
 
+import { countHit } from "./hit-counter.js";
+
 const ORIGIN = "https://wyglaf01.github.io/WygTV-AndroidTV/";
 
 export default {
-  async fetch(request) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Daily traffic report: count page views in the wyglaf-stats database.
+    countHit(request, env, ctx, "wygota");
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
     if (url.pathname === "/wygota") return Response.redirect(url.origin + "/wygota/" + url.search, 301);
 
