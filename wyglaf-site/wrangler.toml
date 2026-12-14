@@ -17,4 +17,12 @@ binding = "ASSETS"
 directory = "./public"
 html_handling = "auto-trailing-slash"
 not_found_handling = "none"
+# Run worker.js before the static files so the hit counter sees page views (it skips images/css/js).
+run_worker_first = true
 
+
+# Daily/weekly traffic report: page views and APK download clicks (see hit-counter.js).
+[[d1_databases]]
+binding = "STATS"
+database_name = "wyglaf-stats"
+database_id = "cdf60e53-7656-45aa-a495-46ff7758c252"
