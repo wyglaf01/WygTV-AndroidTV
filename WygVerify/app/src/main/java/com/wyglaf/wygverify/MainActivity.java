@@ -16,7 +16,9 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     private LinearLayout panel;
-    private EditText links, accountJson;
+    private EditText provider, links, accountJson, endpoint, token;
+    private Spinner rowSelect;
+    private Button authenticate;
     private TextView result, notice;
     private final ArrayList<Row> rows = new ArrayList<>();
     private String pendingReport;
@@ -26,6 +28,7 @@ public class MainActivity extends Activity {
         String raw, host="Unknown", port="Unknown", type="Unknown", output="Unknown", user="", pass="", state="Invalid format";
         Account account;
         XtreamLink xtream;
+        String provider;
     }
     private static class Account {
         String authentication="Unknown", status="Unknown", source, expiry="Unknown", imported;
@@ -42,12 +45,21 @@ public class MainActivity extends Activity {
         scroll.addView(panel);
         setContentView(scroll);
         heading("WygVerify");
-        text("Paste one Xtream-style M3U link. The app extracts the account fields on this device and does not connect to the playlist server.");
+        text("Add one known provider at a time. Nothing is imported from WygTV.");
+        provider=field("Provider label (optional)",false);
         links = field("Paste one M3U playlist link",true);
         heading("Account response (optional)");
         text("For account status, connection limits and expiration, paste the JSON response from a provider or player you’re authorized to use.");
         accountJson=field("Paste account response JSON",true);
-        button("Convert and show results",this::inspect);
+        button("Add or update provider",this::inspect);
+        heading("Check one authorized account");
+        text("Select a provider, then use its documented HTTPS account endpoint and an access token issued for that endpoint. A playlist password is not an access token.");
+        rowSelect=new Spinner(this);
+        panel.addView(rowSelect,new LinearLayout.LayoutParams(-1,dp(46)));
+        endpoint=field("Documented HTTPS account endpoint",false);
+        token=field("Provider-issued access token",false);
+        token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        authenticate=button("Check selected account",this::retrieve);
         notice=text("");
         heading("Results");
         result=text("No link inspected.");
@@ -64,8 +76,9 @@ public class MainActivity extends Activity {
             try{startActivityForResult(i,SAVE);}catch(ActivityNotFoundException ex){pendingReport=null;message("No document picker. Use Copy results instead.");}
         });
         button("Clear all",()->{
-            rows.clear();links.setText("");accountJson.setText("");pendingReport=null;render();message("Cleared.");
+            rows.clear();provider.setText("");links.setText("");accountJson.setText("");endpoint.setText("");token.setText("");pendingReport=null;render();message("Cleared.");
         });
+        render();
     }
     private int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
     private TextView text(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(16);t.setTextColor(Color.WHITE);t.setPadding(0,dp(5),0,dp(9));panel.addView(t);return t;}
@@ -75,12 +88,13 @@ public class MainActivity extends Activity {
     private void message(String s){notice.setText(s);}
     private static boolean validHttp(URI uri){return uri.getHost()!=null&&("http".equalsIgnoreCase(uri.getScheme())||"https".equalsIgnoreCase(uri.getScheme()))&&(uri.getPort()==-1||(uri.getPort()>0&&uri.getPort()<=65535));}
     private void inspect(){
-        rows.clear();
         String line=links.getText().toString().trim();
         if(line.isEmpty()||line.length()>16384||line.indexOf('\n')>=0||line.indexOf('\r')>=0){
             render();message("Paste one playlist URL.");return;
         }
         Row row=new Row();row.raw=line;
+        row.provider=provider.getText().toString().trim();
+        if(row.provider.length()>64){message("Use a provider label of 64 characters or less.");return;}
         try{
             URI uri=new URI(line);
             if(!validHttp(uri)||uri.getRawUserInfo()!=null)throw new IllegalArgumentException();
@@ -92,7 +106,19 @@ public class MainActivity extends Activity {
             row.output=clean(Uri.parse(line).getQueryParameter("output"));
             row.state="Converted locally; no server sign-in performed";
         }catch(Exception e){render();message("Enter a valid HTTP or HTTPS playlist link.");return;}
-        rows.add(row);
+        if(row.provider.isEmpty())row.provider=row.host;
+        int idx=-1;
+        for(int i=0;i<rows.size();i++){
+            Row prior=rows.get(i);
+            if(prior.xtream.server.equals(row.xtream.server)&&prior.user.equals(row.user)){idx=i;row.account=prior.account;break;}
+        }
+        if(idx<0){
+            if(rows.size()>=25){message("Limit: 25 accounts per session. Save and clear the current results first.");return;}
+            idx=rows.size();rows.add(row);
+        }else rows.set(idx,row);
+        render();
+        rowSelect.setSelection(idx);
+        provider.setText("");links.setText("");
         String response=accountJson.getText().toString().trim();
         if(response.isEmpty()){render();message("Converted. Add a provider account response to see subscription details.");return;}
         try{
@@ -148,11 +174,71 @@ public class MainActivity extends Activity {
         return a;
     }
     private static String utc(long ms){SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd HH:mm:ss 'UTC'",Locale.ROOT);f.setTimeZone(TimeZone.getTimeZone("UTC"));return f.format(new Date(ms));}
-    private void render(){result.setText(rows.isEmpty()?"No link inspected.":report());}
+    private void render(){
+        int selected=rowSelect.getSelectedItemPosition();
+        ArrayAdapter<String> list=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item);
+        list.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        if(rows.isEmpty())list.add("No provider added");
+        for(int i=0;i<rows.size();i++)list.add((i+1)+". "+rows.get(i).provider);
+        rowSelect.setAdapter(list);rowSelect.setSelection(Math.max(0,Math.min(selected,list.getCount()-1)));
+        StringBuilder b=new StringBuilder();
+        for(Row r:rows){
+            Account a=r.account;
+            b.append(r.provider).append('\n');
+            if(a==null)b.append("No account response. Expiration and connections unknown.\n\n");
+            else b.append("Status: ").append(a.status).append(" · ").append(a.source).append("\nExpires: ").append(a.expiry)
+                .append("\nDays remaining: ").append(days(a))
+                .append("\nMost simultaneous connections: ").append(numeric(a.max))
+                .append(" · In use: ").append(numeric(a.active)).append("\n\n");
+        }
+        result.setText(rows.isEmpty()?"No provider added.":b.toString());
+    }
+    private static String days(Account a){return a.expires<0?"Unknown":Long.toString(Math.max(0,(long)Math.ceil((a.expires-System.currentTimeMillis())/86400000.0)));}
+    private Row selected(){int i=rowSelect.getSelectedItemPosition();return i<0||i>=rows.size()?null:rows.get(i);}
+    private void retrieve(){
+        Row row=selected();
+        if(row==null){message("Add and select a provider first.");return;}
+        final String url=endpoint.getText().toString().trim(),key=token.getText().toString().trim();
+        final URI uri;
+        try{
+            uri=new URI(url);
+            if(!"https".equalsIgnoreCase(uri.getScheme())||!validHttp(uri)||uri.getRawUserInfo()!=null||uri.getRawQuery()!=null||uri.getRawFragment()!=null||key.isEmpty()||key.length()>8192||key.matches("(?s).*\\s.*"))throw new IllegalArgumentException();
+        }catch(Exception e){message("Enter a documented HTTPS account endpoint without a query, and its access token.");return;}
+        new android.app.AlertDialog.Builder(this).setTitle("Check "+row.provider+"?")
+            .setMessage("Send the access token once to "+uri.getRawAuthority()+"? Continue only if this is the provider’s documented endpoint. Playlist passwords are never sent.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Check",(d,w)->{
+                token.setText("");authenticate.setEnabled(false);message("Checking one account…");
+                new Thread(()->{
+                    Account a=null;String detail;javax.net.ssl.HttpsURLConnection c=null;
+                    try{
+                        c=(javax.net.ssl.HttpsURLConnection)uri.toURL().openConnection();
+                        c.setInstanceFollowRedirects(false);c.setConnectTimeout(10000);c.setReadTimeout(10000);c.setUseCaches(false);
+                        c.setRequestProperty("Authorization","Bearer "+key);c.setRequestProperty("Accept","application/json");
+                        int code=c.getResponseCode();
+                        if(code!=200)detail="Provider returned HTTP "+code+". No new account details.";
+                        else{
+                            ByteArrayOutputStream out=new ByteArrayOutputStream();
+                            try(InputStream in=c.getInputStream()){
+                                byte[] buf=new byte[8192];int n;
+                                while((n=in.read(buf))!=-1){if(out.size()+n>1024*1024)throw new IOException();out.write(buf,0,n);}
+                            }
+                            JSONObject response=new JSONObject(out.toString("UTF-8"));
+                            JSONObject user=response.optJSONObject("user_info");
+                            if(user==null)throw new IOException();
+                            String name=user.optString("username","");
+                            if(!name.isEmpty()&&!name.equals(row.user))detail="Response username does not match the selected playlist.";
+                            else{a=parseAccount(response,"HTTPS provider response");detail="Provider response received.";}
+                        }
+                    }catch(Exception e){detail="Could not read an account response from this endpoint.";}finally{if(c!=null)c.disconnect();}
+                    final Account got=a;final String text=detail;
+                    runOnUiThread(()->{authenticate.setEnabled(true);if(!rows.contains(row))return;if(got!=null)row.account=got;render();message(text);});
+                }).start();
+            }).show();
+    }
     private static String numeric(long v){return v<0?"Unknown":Long.toString(v);}
     private String report(){
         StringBuilder b=new StringBuilder("WYGVERIFY IPTV REPORT\nGenerated: "+utc(System.currentTimeMillis())+"\nPRIVATE: plaintext credentials included.\n");
-        for(int i=0;i<rows.size();i++){Row r=rows.get(i);Account a=r.account;b.append("\n--------------------\nResult ").append(i+1).append("\nURL: ").append(r.raw).append("\nServer: ").append(r.host).append("\nPort: ").append(r.port).append("\nUsername: ").append(r.user).append("\nPassword: ").append(r.pass).append("\nFormat: ").append(r.type).append("\nOutput: ").append(r.output).append("\nLink: ").append(r.state);
+        for(int i=0;i<rows.size();i++){Row r=rows.get(i);Account a=r.account;b.append("\n--------------------\nResult ").append(i+1).append(" · ").append(r.provider).append("\nURL: ").append(r.raw).append("\nServer: ").append(r.host).append("\nPort: ").append(r.port).append("\nUsername: ").append(r.user).append("\nPassword: ").append(r.pass).append("\nFormat: ").append(r.type).append("\nOutput: ").append(r.output).append("\nLink: ").append(r.state);
             if(r.xtream!=null)b.append("\nXtream server URL: ").append(r.xtream.server);
             b.append("\nAccount source: ").append(a==null?"Not supplied":a.source).append("\nAuthentication reported: ").append(a==null?"Unverified":a.authentication).append("\nAccount status: ").append(a==null?"Unverified":a.status).append("\nMaximum connections: ").append(a==null?"Unknown":numeric(a.max)).append("\nActive connections: ").append(a==null?"Unknown":numeric(a.active)).append("\nExpiration: ").append(a==null?"Unknown":a.expiry).append("\nDays remaining: ").append(a==null||a.expires<0?"Unknown":Long.toString(Math.max(0,(long)Math.ceil((a.expires-System.currentTimeMillis())/86400000.0)))).append("\nResponse processed: ").append(a==null?"Unknown":a.imported).append("\n");
         }return b.toString();
