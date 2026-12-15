@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Base64 Decoder &amp; Playlist Verifier · Wyglaf</title>
+  <title>Base64 Decoder · Wyglaf</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -147,8 +147,6 @@
     @media (max-width: 600px) {
       .row { flex-direction: column; }
       button { width: 100%; }
-      .link-item { align-items: flex-start; flex-wrap: wrap; }
-      .badge { white-space: normal; }
     }
   </style>
 </head>
@@ -164,7 +162,7 @@
   </header>
 
   <div class="wrap">
-    <h1>Base64 Decoder &amp; Playlist Verifier</h1>
+    <h1>Base64 Decoder</h1>
     <p class="subtitle">Decode Base64-encoded posts, playlists, and media links. Everything runs locally in your browser.</p>
 
     <div class="card">
@@ -193,26 +191,8 @@
       <div id="links" class="links"></div>
     </div>
 
-    <section class="card" id="verifier">
-      <h2>Playlist Link Verifier</h2>
-      <p class="subtitle">Inspect one link or paste multiple links, one per line. Credential-bearing URLs are checked locally for format only. Live checks are available for public HTTPS playlist files without credentials or query parameters.</p>
-      <label for="verifyInput">Playlist links</label>
-      <textarea id="verifyInput" spellcheck="false" autocomplete="off" placeholder="https://example.org/public.m3u"></textarea>
-      <div class="row">
-        <button id="inspectBtn">Inspect Links</button>
-        <button id="liveBtn">Check Public Playlists</button>
-        <button class="secondary" id="useDecodedBtn">Use Decoded Links</button>
-        <button class="secondary" id="verifyClearBtn">Clear Results</button>
-      </div>
-      <p id="verifySummary" class="status" role="status" aria-live="polite"></p>
-      <div id="verifyResults" class="links"></div>
-      <label for="playlistFile" style="margin-top:1.5rem">Inspect a downloaded M3U playlist locally</label>
-      <input id="playlistFile" type="file" accept=".m3u,.m3u8,.txt">
-      <p id="fileInfo" class="status" role="status"></p>
-    </section>
-
     <footer>
-      Local decoding and inspection • Public checks contact the selected playlist host • <a href="https://wyglaf.com">wyglaf.com</a>
+      Client-side only • No data leaves your browser • <a href="https://wyglaf.com">wyglaf.com</a>
     </footer>
   </div>
 
@@ -377,137 +357,6 @@
         timeout = setTimeout(doDecode, 600);
       }
     });
-
-    const verifyInput = document.getElementById('verifyInput');
-    const verifyResults = document.getElementById('verifyResults');
-    const verifySummary = document.getElementById('verifySummary');
-    const liveBtn = document.getElementById('liveBtn');
-    const inspectBtn = document.getElementById('inspectBtn');
-    let checkGeneration = 0;
-
-    function inspectLink(raw) {
-      try {
-        const u = new URL(raw);
-        if (!['http:', 'https:'].includes(u.protocol)) throw new Error();
-        const type = u.searchParams.get('type');
-        const format = ['m3u', 'm3u_plus'].includes(type) ? type : /\.m3u8$/i.test(u.pathname) ? 'M3U8' : /\.m3u$/i.test(u.pathname) ? 'M3U' : 'Unknown';
-        const account = u.searchParams.has('username') || u.searchParams.has('password') || u.username || u.password;
-        const complete = !!u.searchParams.get('username') && !!u.searchParams.get('password');
-        const publicFile = u.protocol === 'https:' && !u.search && !u.hash && !account && /^\/[a-z0-9._/-]+\.m3u8?$/i.test(u.pathname);
-        return { u, format, publicFile, label: u.origin + (publicFile ? u.pathname : ''), detail: 'Format: ' + format + ' · ' + (u.protocol === 'https:' ? 'HTTPS' : 'HTTP (unencrypted)') + (account ? ' · Credentials masked' + (complete ? ' · Username/password fields present' : ' · Check credential fields') : ''), status: account ? 'Credential URL — format only' : 'Format valid — not live-tested' };
-      } catch {
-        return { label: 'Invalid URL', detail: 'Enter a complete HTTP or HTTPS URL.', status: 'Invalid format' };
-      }
-    }
-
-    function playlistInfo(text) {
-      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
-      const valid = lines[0].trim() === '#EXTM3U' || /^#EXTM3U\s/.test(lines[0].trim());
-      const entries = lines.filter(x => /^#EXTINF:/i.test(x.trim())).length;
-      const groups = new Set();
-      for (const line of lines) {
-        if (!/^#EXTINF:/i.test(line.trim())) continue;
-        const group = line.match(/\bgroup-title="([^"]+)"/i);
-        if (group) groups.add(group[1]);
-      }
-      return {valid, entries, groups: groups.size};
-    }
-
-    function drawResults(rows) {
-      verifyResults.replaceChildren();
-      for (const [index, item] of rows.entries()) {
-        const div = document.createElement('div');
-        div.className = 'link-item';
-        const info = document.createElement('div');
-        info.style.flex = '1';
-        const title = document.createElement('strong');
-        title.textContent = (index + 1) + '. ' + item.label;
-        title.style.overflowWrap = 'anywhere';
-        const detail = document.createElement('p');
-        detail.style.margin = '.3rem 0';
-        detail.textContent = item.detail;
-        const result = document.createElement('span');
-        result.className = 'badge';
-        result.textContent = item.status;
-        info.append(title, detail, result);
-        div.append(info);
-        verifyResults.append(div);
-      }
-      const confirmed = rows.filter(x => x.status === 'Playlist retrieved').length;
-      verifySummary.textContent = rows.length + ' unique link(s) · ' + confirmed + ' playlist(s) retrieved. Retrieval does not guarantee channel playback.';
-    }
-
-    async function runVerification(live) {
-      const generation = ++checkGeneration;
-      const raw = verifyInput.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-      const unique = [...new Set(raw)];
-      if (unique.length > 100) {
-        verifySummary.textContent = 'Please inspect no more than 100 links at a time.';
-        return;
-      }
-      const rows = unique.map(inspectLink);
-      drawResults(rows);
-      if (!live) return;
-      liveBtn.disabled = true;
-      try {
-        for (const item of rows) {
-          if (generation !== checkGeneration) return;
-          if (!item.publicFile) continue;
-          const started = performance.now();
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 10000);
-          try {
-            const response = await fetch(item.u.href, {credentials:'omit', redirect:'error', referrerPolicy:'no-referrer', cache:'no-store', signal:controller.signal});
-            item.detail += ' · HTTP ' + response.status + ' · ' + Math.round(performance.now()-started) + ' ms';
-            if (!response.ok) { item.status = 'HTTP error'; continue; }
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-            let text = '', size = 0, truncated = false;
-            while (true) {
-              const {done, value} = await reader.read();
-              if (done) break;
-              size += value.byteLength;
-              if (size > 2 * 1024 * 1024) { truncated = true; await reader.cancel(); break; }
-              text += decoder.decode(value, {stream:true});
-            }
-            text += decoder.decode();
-            const data = playlistInfo(text);
-            item.status = data.valid ? 'Playlist retrieved' : 'Not recognized as M3U';
-            if (data.valid) item.detail += ' · ' + (truncated ? 'At least ' : '') + data.entries + ' entries · ' + data.groups + ' groups' + (truncated ? ' (partial file)' : '');
-          } catch {
-            item.status = 'Unverified — network, CORS, redirect or timeout';
-          } finally {
-            clearTimeout(timer);
-            if (generation === checkGeneration) drawResults(rows);
-          }
-        }
-      } finally {
-        liveBtn.disabled = false;
-      }
-    }
-    inspectBtn.addEventListener('click', () => runVerification(false));
-    liveBtn.addEventListener('click', () => runVerification(true));
-    document.getElementById('useDecodedBtn').addEventListener('click', () => {
-      verifyInput.value = output.classList.contains('empty') ? '' : extractLinks(output.textContent).join('\n');
-      runVerification(false);
-    });
-    document.getElementById('verifyClearBtn').addEventListener('click', () => {
-      checkGeneration++;
-      verifyInput.value = '';
-      verifyResults.replaceChildren();
-      verifySummary.textContent = '';
-    });
-    document.getElementById('playlistFile').addEventListener('change', async e => {
-      const file = e.target.files[0];
-      const info = document.getElementById('fileInfo');
-      if (!file) { info.textContent = ''; return; }
-      if (file.size > 20 * 1024 * 1024) { info.textContent = 'File exceeds 20 MB.'; return; }
-      try {
-        const data = playlistInfo(await file.text());
-        info.textContent = data.valid ? 'Valid M3U header · ' + data.entries + ' entries · ' + data.groups + ' groups. Playback not tested.' : 'No valid M3U header found.';
-      } catch { info.textContent = 'File could not be read.'; }
-    });
-
   </script>
 </body>
 </html>
