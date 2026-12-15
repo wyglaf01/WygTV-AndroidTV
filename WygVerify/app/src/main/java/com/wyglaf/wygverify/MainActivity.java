@@ -16,9 +16,9 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     private LinearLayout panel;
-    private EditText provider, links, accountJson, endpoint, token;
+    private EditText provider, links, loginName, loginPassword, accountJson, endpoint, token;
     private Spinner rowSelect;
-    private Button authenticate;
+    private Button authenticate, checkLogin;
     private TextView result, notice;
     private final ArrayList<Row> rows = new ArrayList<>();
     private String pendingReport;
@@ -47,7 +47,10 @@ public class MainActivity extends Activity {
         heading("WygVerify");
         text("Add one known provider at a time. Nothing is imported from WygTV.");
         provider=field("Provider label (optional)",false);
-        links = field("Paste one M3U playlist link",true);
+        links = field("Paste one M3U link or enter the provider server URL",true);
+        loginName=field("Username (optional if already in link)",false);
+        loginPassword=field("Password (optional if already in link)",false);
+        loginPassword.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         heading("Account response (optional)");
         text("For account status, connection limits and expiration, paste the JSON response from a provider or player you’re authorized to use.");
         accountJson=field("Paste account response JSON",true);
@@ -59,7 +62,8 @@ public class MainActivity extends Activity {
         endpoint=field("Documented HTTPS account endpoint",false);
         token=field("Provider-issued access token",false);
         token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        authenticate=button("Check selected account",this::retrieve);
+        checkLogin=button("Check selected Xtream login (HTTPS)",this::retrieveLogin);
+        authenticate=button("Check selected account with access token",this::retrieve);
         notice=text("");
         heading("Results");
         result=text("No link inspected.");
@@ -76,7 +80,7 @@ public class MainActivity extends Activity {
             try{startActivityForResult(i,SAVE);}catch(ActivityNotFoundException ex){pendingReport=null;message("No document picker. Use Copy results instead.");}
         });
         button("Clear all",()->{
-            rows.clear();provider.setText("");links.setText("");accountJson.setText("");endpoint.setText("");token.setText("");pendingReport=null;render();message("Cleared.");
+            rows.clear();provider.setText("");links.setText("");loginName.setText("");loginPassword.setText("");accountJson.setText("");endpoint.setText("");token.setText("");pendingReport=null;render();message("Cleared.");
         });
         render();
     }
@@ -101,7 +105,15 @@ public class MainActivity extends Activity {
             row.host=uri.getHost();
             row.port=String.valueOf(uri.getPort()==-1?("https".equalsIgnoreCase(uri.getScheme())?443:80):uri.getPort());
             row.xtream=parseXtreamLink(uri);
-            if(row.xtream==null){render();message("This URL does not contain the credentials and format needed for Xtream conversion.");return;}
+            String user=loginName.getText().toString(), pass=loginPassword.getText().toString();
+            if(!user.isEmpty()||!pass.isEmpty()){
+                if(user.trim().isEmpty()||pass.trim().isEmpty()||uri.getRawFragment()!=null||uri.getRawQuery()!=null||uri.getRawPath()==null||uri.getRawPath().endsWith("/get.php")){
+                    render();message("For a separate username and password, enter the base server URL without a query, and fill in both fields.");return;
+                }
+                String prefix=uri.getRawPath().replaceAll("/+$","");
+                row.xtream=new XtreamLink(uri.getScheme()+"://"+uri.getRawAuthority()+prefix,user,pass,"m3u_plus");
+            }
+            if(row.xtream==null){render();message("Paste an Xtream playlist link, or use a base server URL with the username and password fields.");return;}
             row.user=row.xtream.username;row.pass=row.xtream.password;row.type=row.xtream.type;
             row.output=clean(Uri.parse(line).getQueryParameter("output"));
             row.state="Converted locally; no server sign-in performed";
@@ -118,7 +130,7 @@ public class MainActivity extends Activity {
         }else rows.set(idx,row);
         render();
         rowSelect.setSelection(idx);
-        provider.setText("");links.setText("");
+        provider.setText("");links.setText("");loginName.setText("");loginPassword.setText("");
         String response=accountJson.getText().toString().trim();
         if(response.isEmpty()){render();message("Converted. Add a provider account response to see subscription details.");return;}
         try{
@@ -186,7 +198,7 @@ public class MainActivity extends Activity {
             Account a=r.account;
             b.append(r.provider).append('\n');
             if(a==null)b.append("No account response. Expiration and connections unknown.\n\n");
-            else b.append("Status: ").append(a.status).append(" · ").append(a.source).append("\nExpires: ").append(a.expiry)
+            else b.append("Login: ").append(a.authentication).append(" · Status: ").append(a.status).append(" · ").append(a.source).append("\nExpires: ").append(a.expiry)
                 .append("\nDays remaining: ").append(days(a))
                 .append("\nMost simultaneous connections: ").append(numeric(a.max))
                 .append(" · In use: ").append(numeric(a.active)).append("\n\n");
@@ -195,6 +207,52 @@ public class MainActivity extends Activity {
     }
     private static String days(Account a){return a.expires<0?"Unknown":Long.toString(Math.max(0,(long)Math.ceil((a.expires-System.currentTimeMillis())/86400000.0)));}
     private Row selected(){int i=rowSelect.getSelectedItemPosition();return i<0||i>=rows.size()?null:rows.get(i);}
+    private void retrieveLogin(){
+        Row row=selected();
+        if(row==null){message("Add and select a provider first.");return;}
+        final URI target;
+        try{
+            URI origin=new URI(row.xtream.server);
+            if(!"https".equalsIgnoreCase(origin.getScheme())||!validHttp(origin)||origin.getRawUserInfo()!=null
+                    ||origin.getRawQuery()!=null||origin.getRawFragment()!=null){
+                message("Login checking requires your provider’s HTTPS server URL. HTTP links can be converted but not checked.");return;
+            }
+            String path=origin.getRawPath();
+            if(path==null||!origin.normalize().equals(origin))throw new IllegalArgumentException();
+            target=new URI(origin.toASCIIString()+"/player_api.php?username="+URLEncoder.encode(row.user,"UTF-8")+"&password="+URLEncoder.encode(row.pass,"UTF-8"));
+            if(!origin.getRawAuthority().equals(target.getRawAuthority()))throw new IllegalArgumentException();
+        }catch(Exception e){message("The selected account does not have a valid Xtream HTTPS server URL.");return;}
+        new android.app.AlertDialog.Builder(this).setTitle("Verify "+row.provider+"?")
+            .setMessage("Send this account’s login once to "+target.getRawAuthority()+" over HTTPS? Only check an account you control. Redirects are not followed.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Verify",(d,w)->{
+                checkLogin.setEnabled(false);authenticate.setEnabled(false);message("Checking one account…");
+                new Thread(()->{
+                    Account a=null;String detail;javax.net.ssl.HttpsURLConnection c=null;
+                    try{
+                        c=(javax.net.ssl.HttpsURLConnection)target.toURL().openConnection();
+                        c.setInstanceFollowRedirects(false);c.setConnectTimeout(10000);c.setReadTimeout(10000);c.setUseCaches(false);
+                        c.setRequestProperty("Accept","application/json");
+                        int code=c.getResponseCode();
+                        if(code!=200)detail="Provider returned HTTP "+code+". Account details were not verified.";
+                        else{
+                            ByteArrayOutputStream out=new ByteArrayOutputStream();
+                            try(InputStream in=c.getInputStream()){
+                                byte[] buf=new byte[8192];int n;
+                                while((n=in.read(buf))!=-1){if(out.size()+n>1024*1024)throw new IOException();out.write(buf,0,n);}
+                            }
+                            JSONObject response=new JSONObject(out.toString("UTF-8"));
+                            JSONObject user=response.optJSONObject("user_info");
+                            if(user==null)throw new IOException();
+                            String name=user.optString("username","");
+                            if(!name.isEmpty()&&!name.equals(row.user))detail="Response username does not match the selected account.";
+                            else{a=parseAccount(response,"Xtream HTTPS account response");detail="Account response received. Save results to keep a copy.";}
+                        }
+                    }catch(Exception e){detail="Could not verify the login or read a response from this HTTPS endpoint.";}finally{if(c!=null)c.disconnect();}
+                    final Account got=a;final String text=detail;
+                    runOnUiThread(()->{checkLogin.setEnabled(true);authenticate.setEnabled(true);if(!rows.contains(row))return;if(got!=null)row.account=got;render();message(text);});
+                }).start();
+            }).show();
+    }
     private void retrieve(){
         Row row=selected();
         if(row==null){message("Add and select a provider first.");return;}
@@ -207,7 +265,7 @@ public class MainActivity extends Activity {
         new android.app.AlertDialog.Builder(this).setTitle("Check "+row.provider+"?")
             .setMessage("Send the access token once to "+uri.getRawAuthority()+"? Continue only if this is the provider’s documented endpoint. Playlist passwords are never sent.")
             .setNegativeButton("Cancel",null).setPositiveButton("Check",(d,w)->{
-                token.setText("");authenticate.setEnabled(false);message("Checking one account…");
+                token.setText("");authenticate.setEnabled(false);checkLogin.setEnabled(false);message("Checking one account…");
                 new Thread(()->{
                     Account a=null;String detail;javax.net.ssl.HttpsURLConnection c=null;
                     try{
@@ -231,7 +289,7 @@ public class MainActivity extends Activity {
                         }
                     }catch(Exception e){detail="Could not read an account response from this endpoint.";}finally{if(c!=null)c.disconnect();}
                     final Account got=a;final String text=detail;
-                    runOnUiThread(()->{authenticate.setEnabled(true);if(!rows.contains(row))return;if(got!=null)row.account=got;render();message(text);});
+                    runOnUiThread(()->{authenticate.setEnabled(true);checkLogin.setEnabled(true);if(!rows.contains(row))return;if(got!=null)row.account=got;render();message(text);});
                 }).start();
             }).show();
     }
