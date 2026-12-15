@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WygVerify · Wyglaf</title>
+<meta name="description" content="Confirm Xtream accounts are still active and see what each playlist includes. Android, Windows, and Ubuntu downloads.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#020a4a;--bg2:#061a8a;--panel:#0a2ad8;--bronze:#cd7f32;--bronze-lt:#e6b070;--gold:#f0c080;
+  --text:#f4efe6;--muted:#c6cadd;--dim:#8c93b8;
+  --line:rgba(205,127,50,.38);
+  --serif:"Cinzel",Georgia,"Times New Roman",serif;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--text);line-height:1.6;
+  background:radial-gradient(1200px 700px at 80% -10%,rgba(36,72,230,.55),transparent 60%),
+             radial-gradient(900px 600px at -10% 40%,rgba(6,26,138,.8),transparent 60%),var(--bg);
+  min-height:100vh}
+a{color:var(--gold)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 22px}
+header{position:sticky;top:0;z-index:5;background:rgba(2,10,74,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:62px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-weight:700;font-size:22px;letter-spacing:.08em;color:var(--text);text-decoration:none}
+.brand img{width:32px;height:32px;border-radius:50%;border:2px solid var(--bronze);object-fit:cover;object-position:top}
+nav{display:flex;gap:22px}
+nav a{color:var(--muted);text-decoration:none;font-weight:500;font-size:15px}
+nav a:hover{color:var(--gold)}
+@media (max-width:640px){nav{gap:10px} nav a{font-size:13px} .brand{font-size:18px} nav .hide-sm{display:none}}
+main{padding:56px 0 40px}
+.kicker{font-family:var(--serif);color:var(--bronze-lt);letter-spacing:.22em;font-size:13px;text-transform:uppercase}
+h1{font-family:var(--serif);font-size:clamp(36px,5vw,56px);line-height:1.05;margin:10px 0 18px;letter-spacing:.03em}
+.lead{font-size:18px;color:var(--muted);max-width:680px;margin:0 0 14px}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:28px}
+@media (max-width:860px){.apps{grid-template-columns:1fr}}
+.card{position:relative;padding:26px;border:1px solid var(--line);border-radius:4px;
+  background:linear-gradient(160deg,rgba(10,42,216,.35),rgba(2,10,74,.6));box-shadow:4px 5px 0 rgba(0,0,0,.35)}
+.card h2{font-family:var(--serif);font-size:24px;margin:0 0 8px;letter-spacing:.04em}
+.card p{color:var(--muted);margin:0 0 14px;min-height:4.5rem}
+.file{color:var(--text);font-size:14px;margin:0 0 16px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;font-weight:600;text-decoration:none;color:#1a0f02;
+  border:1px solid var(--gold);background:linear-gradient(180deg,var(--bronze-lt),var(--bronze));border-radius:3px;box-shadow:3px 4px 0 rgba(0,0,0,.35)}
+.btn:hover{transform:translateY(-2px)}
+.btn.coffee{background:#ffdd00;color:#000;border-color:#000}
+.sums{margin-top:28px;color:var(--muted);font-size:14px}
+.sums code{display:block;white-space:pre-wrap;color:var(--text);margin-top:8px}
+footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../img/wyglaf.png" alt="">WYGLAF</a>
+    <nav>
+      <a href="../#apps">Apps</a>
+      <a href="../#story" class="hide-sm">Story</a>
+      <a href="https://wygtv.wyglaf.com/" class="hide-sm">WygTV</a>
+      <a href="../wygfreetv/">WygFreeTv</a>
+      <a href="../#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="kicker">Version 1.5</div>
+    <h1>WygVerify</h1>
+    <p class="lead">Confirm each account is still active, and see what the playlist includes: expiration, time left, connection limits, and the lineup on the report.</p>
+    <p class="lead">Verify a playlist you purchased, moderate a playlist you sold, and check status for resellers and purchasers. Check up to 50 at once. Passwords stay saved in this browser and are included on the report.</p>
+    <p class="lead"><a class="btn coffee" href="https://buymeacoffee.com/wyglaf">Buy me a coffee</a></p>
+    <div class="apps">
+      <article class="card">
+        <h2>Android</h2>
+        <p>Open the APK on your Android device. Save reports before removing an older test build.</p>
+        <p class="file">WygVerify-1.5-Android.apk · 20 KB</p>
+        <a class="btn" href="https://wygverify-downloads.inwardgrebe17.chatgpt.site/WygVerify-1.5-Android.apk" download>Download APK</a>
+      </article>
+      <article class="card">
+        <h2>Windows x64</h2>
+        <p>Run the portable EXE. It opens a local browser tab and is not publisher-signed.</p>
+        <p class="file">WygVerify-1.5-Windows-x64.exe · 9.6 MB</p>
+        <a class="btn" href="https://wygverify-downloads.inwardgrebe17.chatgpt.site/WygVerify-1.5-Windows-x64.exe" download>Download EXE</a>
+      </article>
+      <article class="card">
+        <h2>Ubuntu amd64</h2>
+        <p>Install the Debian package, then open WygVerify from your apps menu. It opens a local browser tab.</p>
+        <p class="file">WygVerify-1.5-Ubuntu-amd64.deb · 3.0 MB</p>
+        <a class="btn" href="https://wygverify-downloads.inwardgrebe17.chatgpt.site/WygVerify-1.5-Ubuntu-amd64.deb" download>Download DEB</a>
+      </article>
+    </div>
+    <div class="sums">
+      <a href="https://wygverify-downloads.inwardgrebe17.chatgpt.site/SHA256SUMS.txt">SHA-256 checksums</a>
+      <code>73c1d261665ceb67dbbff8d1f42e129b161e342743274c0e6b3c3796cbff9edf  WygVerify-1.5-Android.apk
+23983ab701228b251920b76c03d082a7b4a86b13cc5162b007cfb6c7f433e4dd  WygVerify-1.5-Ubuntu-amd64.deb
+8bb51e919248616d6621f45e21c6eca939696ad2957a2370bfa9da48fcd883c4  WygVerify-1.5-Windows-x64.exe</code>
+    </div>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <span>© 2026 Wyglaf · wyglaf.com</span>
+    <span><a href="https://buymeacoffee.com/wyglaf">Buy me a coffee</a> · <a href="https://wygtv.wyglaf.com/support.html">Support</a></span>
+  </div>
+</footer>
+<script data-name="BMC-Widget" data-cfasync="false" src="https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js" data-id="wyglaf" data-description="Support me on Buy me a coffee!" data-message="" data-color="#cd7f32" data-position="Right" data-x_margin="18" data-y_margin="18"></script>
+</body>
+</html>
