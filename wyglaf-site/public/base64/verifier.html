@@ -169,6 +169,7 @@
       <h2>Playlist Link Verifier</h2>
       <p><a href="/base64/" style="color:var(--gold)">Open Base64 decoder</a></p>
       <p class="subtitle">Inspect one link or paste multiple links, one per line. Credential-bearing URLs are checked locally for format only. Live checks are available for public HTTPS playlist files without credentials or query parameters.</p>
+      <p class="subtitle"><strong>Privacy warning:</strong> Entered playlist credentials are displayed and included in downloaded or copied reports. Do not share the reports publicly.</p>
       <label for="verifyInput">Playlist links</label>
       <textarea id="verifyInput" spellcheck="false" autocomplete="off" placeholder="https://example.org/public.m3u"></textarea>
       <div class="row">
@@ -183,7 +184,7 @@
         <button class="secondary" id="copyVerificationBtn">Copy Results</button>
       </div>
       <h3>Import account information</h3>
-      <p class="subtitle">Paste a JSON account response exported from your own authorized IPTV player. Select the matching numbered result. Imported information is not a new server check; verify its date with your provider. Credentials are not included in the report.</p>
+      <p class="subtitle">Paste a JSON account response exported from your own authorized IPTV player. Select the matching numbered result. Imported information is not a new server check; verify its date with your provider. Reports contain credentials from your entered playlist links in plain text. Keep exported files private.</p>
       <label for="accountRow">Result number</label>
       <select id="accountRow" style="max-width:100%;padding:.5rem;background:#020a4a;color:white;border:1px solid var(--line)"></select>
       <label for="accountJson" style="margin-top:1rem">Account response JSON (remove credentials before pasting)</label>
@@ -227,7 +228,7 @@
         const account = u.searchParams.has('username') || u.searchParams.has('password') || u.username || u.password;
         const complete = !!u.searchParams.get('username') && !!u.searchParams.get('password');
         const publicFile = u.protocol === 'https:' && !u.search && !u.hash && !account && /^\/[a-z0-9._/-]+\.m3u8?$/i.test(u.pathname);
-        return { u, format, publicFile, label: u.origin + (publicFile ? u.pathname : ''), detail: 'Format: ' + format + ' · ' + (u.protocol === 'https:' ? 'HTTPS' : 'HTTP (unencrypted)') + (account ? ' · Credentials masked' + (complete ? ' · Username/password fields present' : ' · Check credential fields') : ''), status: account ? 'Credential URL — format only' : 'Format valid — not live-tested' };
+        return { u, format, publicFile, label: u.origin + (publicFile ? u.pathname : ''), detail: 'Format: ' + format + ' · ' + (u.protocol === 'https:' ? 'HTTPS' : 'HTTP (unencrypted)') + (account ? ' · Credentials visible locally' + (complete ? ' · Username/password fields present' : ' · Check credential fields') : ''), status: account ? 'Credential URL — format only' : 'Format valid — not live-tested' };
       } catch {
         return { label: 'Invalid URL', detail: 'Enter a complete HTTP or HTTPS URL.', status: 'Invalid format' };
       }
@@ -378,7 +379,12 @@
       const a = item.account;
       const value = n => n === null || n === undefined ? 'Unknown' : String(n);
       const remaining = a?.expiry ? Math.max(0, Math.ceil((Date.parse(a.expiry)-now)/86400000)) : null;
+      const u = item.u;
+      const safeLine = value => value ? String(value).replace(/[\r\n\u0000-\u001f\u007f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4,'0')) : 'Not supplied';
       return [
+        'Playlist URL: ' + safeLine(u?.href),
+        'Username: ' + safeLine(u?.searchParams.get('username') || u?.username),
+        'Password: ' + safeLine(u?.searchParams.get('password') || u?.password),
         'Account source: ' + (a ? 'Imported player response (not independently verified)' : 'Not supplied'),
         'Authentication: ' + (a?.auth || 'Unverified'),
         'Account status: ' + (a?.status || 'Unverified'),
@@ -390,7 +396,7 @@
       ];
     }
     function verificationReport(rows) {
-      const header = ['WYGLAF IPTV VERIFICATION REPORT', 'Generated (UTC): ' + new Date().toISOString(), 'Passwords, usernames and query parameters omitted.', 'Imported account details are not independently authenticated.', 'Playlist retrieval does not prove channel playback.', ''];
+      const header = ['WYGLAF IPTV VERIFICATION REPORT', 'Generated (UTC): ' + new Date().toISOString(), 'WARNING: This report contains plaintext credentials. Keep it private.', 'Imported account details are not independently authenticated.', 'Playlist retrieval does not prove channel playback.', ''];
       for (const [i, item] of rows.entries()) {
         header.push('----------------------------------------', 'Result ' + (i+1),
           'Server: ' + (item.u?.hostname || 'Unknown'),
