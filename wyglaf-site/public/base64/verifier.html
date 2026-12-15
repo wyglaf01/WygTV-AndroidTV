@@ -168,13 +168,14 @@
     <section class="card" id="verifier">
       <h2>Playlist Link Verifier</h2>
       <p><a href="/base64/" style="color:var(--gold)">Open Base64 decoder</a></p>
-      <p class="subtitle">Inspect one link or paste multiple links, one per line. Credential-bearing URLs are checked locally for format only. Live checks are available for public HTTPS playlist files without credentials or query parameters.</p>
+      <p class="subtitle">Inspect one link or paste multiple links, one per line. Links with a username and password get a live account check (status, expiration, time left, connections) through the Wyglaf relay. Public HTTPS playlist files are fetched directly. If the relay can't reach the provider, the link is checked for format only.</p>
+      <p class="subtitle"><strong>How live checks work:</strong> your browser sends the server, username and password to wyglaf.com, which asks the provider's <code>player_api.php</code> once and returns only the account fields. Credentials are not logged or stored. Some providers block Cloudflare addresses; those links fall back to format-only.</p>
       <p class="subtitle"><strong>Privacy warning:</strong> Entered playlist credentials are displayed and included in downloaded or copied reports. Do not share the reports publicly.</p>
       <label for="verifyInput">Playlist links</label>
       <textarea id="verifyInput" spellcheck="false" autocomplete="off" placeholder="https://example.org/public.m3u"></textarea>
       <div class="row">
         <button id="inspectBtn">Inspect Links</button>
-        <button id="liveBtn">Check Public Playlists</button>
+        <button id="liveBtn">Check Live</button>
         <button class="secondary" id="verifyClearBtn">Clear Results</button>
       </div>
       <p id="verifySummary" class="status" role="status" aria-live="polite"></p>
@@ -286,6 +287,32 @@
       verifySummary.textContent = rows.length + ' unique link(s) · ' + confirmed + ' playlist(s) retrieved. Retrieval does not guarantee channel playback.';
     }
 
+    const RELAY_ERRORS = {
+      private_host: 'server address not allowed', bad_server: 'invalid server address', timeout: 'server timed out',
+      unreachable: 'server unreachable', server_refused: 'server refused the request (it may block Cloudflare)',
+      server_error: 'server returned an error', not_xtream: 'server did not answer like an Xtream panel',
+      redirected: 'server redirected the request', response_too_large: 'response too large',
+      rate_limited: 'too many checks, wait a minute', forbidden_origin: 'relay only works from wyglaf.com'
+    };
+    async function relayCheck(item) {
+      const u = item.u;
+      const username = u.searchParams.get('username') || u.username;
+      const password = u.searchParams.get('password') || u.password;
+      if (!username || !password) return;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        const res = await fetch('/api/xtream-check', {method:'POST', headers:{'content-type':'application/json'}, credentials:'omit', cache:'no-store', signal:controller.signal, body:JSON.stringify({server:u.origin, username, password})});
+        const data = await res.json();
+        if (!data.ok) { item.detail += ' · Live check unavailable: ' + (RELAY_ERRORS[data.error] || data.error || 'unknown error') + ' (format only)'; return; }
+        item.account = parseAccountResponse({user_info:data.user_info});
+        item.accountSource = 'Live check via Wyglaf relay';
+        item.status = 'Live check — ' + item.account.status;
+      } catch {
+        item.detail += ' · Live check unavailable: relay could not be reached (format only)';
+      } finally { clearTimeout(timer); }
+    }
+
     async function runVerification(live) {
       const generation = ++checkGeneration;
       const raw = verifyInput.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
@@ -302,6 +329,13 @@
       try {
         for (const item of rows) {
           if (generation !== checkGeneration) return;
+          if (item.u && !item.publicFile && item.status.startsWith('Credential URL')) {
+            item.status = 'Checking…'; drawResults(rows);
+            await relayCheck(item);
+            if (item.status === 'Checking…') item.status = 'Credential URL — format only';
+            if (generation === checkGeneration) drawResults(rows);
+            continue;
+          }
           if (!item.publicFile) continue;
           const started = performance.now();
           const controller = new AbortController();
@@ -385,14 +419,14 @@
         'Playlist URL: ' + safeLine(u?.href),
         'Username: ' + safeLine(u?.searchParams.get('username') || u?.username),
         'Password: ' + safeLine(u?.searchParams.get('password') || u?.password),
-        'Account source: ' + (a ? 'Imported player response (not independently verified)' : 'Not supplied'),
+        'Account source: ' + (a ? (item.accountSource || 'Imported player response (not independently verified)') : 'Not supplied'),
         'Authentication: ' + (a?.auth || 'Unverified'),
         'Account status: ' + (a?.status || 'Unverified'),
         'Maximum simultaneous connections: ' + value(a?.max),
         'Active connections: ' + value(a?.active),
         'Expiration (UTC): ' + (a?.expiry || 'Unknown'),
         'Days remaining (at report time): ' + value(remaining),
-        ...(a ? ['Imported at (UTC): ' + a.recorded] : [])
+        ...(a ? [(item.accountSource ? 'Checked at (UTC): ' : 'Imported at (UTC): ') + a.recorded] : [])
       ];
     }
     function verificationReport(rows) {

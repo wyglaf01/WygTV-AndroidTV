@@ -7,12 +7,15 @@
 //   /wygfreetv/version.json   -> the newest release's version.json (versionCode, versionName, sha256)
 
 import { countHit } from "./hit-counter.js";
+import { handleXtreamCheck } from "./xtream-check.js";
 
 const LATEST = "https://github.com/wyglaf01/WygFreeTv/releases/latest/download/";
 
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
+    // Live Xtream account check for the web verifier (POST only, see xtream-check.js).
+    if (path === "/api/xtream-check") return handleXtreamCheck(request, ctx);
     // Daily traffic report: count page views and APK download clicks in the wyglaf-stats database.
     countHit(request, env, ctx, path.startsWith("/wygfreetv/") ? "wygfreetv" : "wyglaf");
     if (path === "/wygfreetv/wygfreetv.apk" || path === "/wygfreetv/wygiptv.apk") {
