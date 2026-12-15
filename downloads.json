@@ -7,7 +7,7 @@
   "wygtv-mac": 1,
   "wygfreetv": 22
  },
- "updated": "2026-12-15T05:04:32Z",
+ "updated": "2026-12-15T05:05:26Z",
  "apps": [
   {
    "id": "wygtv",
@@ -722,14 +722,14 @@
    "name": "wygota.apk",
    "count": 0
   },
-  "883384854": {
+  "883390396": {
    "app": "wygtv-beta",
    "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-beta",
-   "name": "wygtv-beta-1.0.714.apk",
+   "name": "wygtv-beta-1.0.716.apk",
    "count": 0
   },
-  "883384896": {
+  "883390428": {
    "app": "wygtv-beta",
    "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-beta",
