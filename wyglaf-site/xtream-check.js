@@ -164,6 +164,7 @@ export async function handleXtreamCheck(request, ctx) {
     });
     if (res.status >= 300 && res.status < 400) return reply(200, { ok: false, error: "redirected" }, origin);
     if (res.status === 401 || res.status === 403) return reply(200, { ok: false, error: "server_refused", status: res.status }, origin);
+    if (res.status >= 520 && res.status <= 530) return reply(200, { ok: false, error: "unreachable" }, origin); // Cloudflare could not reach the host (DNS failure, refused, etc.)
     if (!res.ok) return reply(200, { ok: false, error: "server_error", status: res.status }, origin);
     const text = await readCapped(res);
     if (text === null) return reply(200, { ok: false, error: "response_too_large" }, origin);
