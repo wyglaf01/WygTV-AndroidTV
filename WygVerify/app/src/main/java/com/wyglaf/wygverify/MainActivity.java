@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private static class Row {
         String raw, host="Unknown", port="Unknown", type="Unknown", output="Unknown", user="", pass="", state="Invalid format";
         Account account;
+        XtreamLink xtream;
     }
     private static class Account {
         String authentication="Unknown", status="Unknown", source, expiry="Unknown", imported;
@@ -51,14 +52,22 @@ public class MainActivity extends Activity {
         server = field("Server URL (http:// or https://, optional port)",false);
         username = field("Username",false);
         password = field("Password",false);
+        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         format = spinner(new String[]{"m3u_plus","m3u"});
         button("Add Xtream playlist link",this::addXtream);
         heading("M3U playlist links");
+        text("An Xtream-style link fills the server, username, password and playlist format. It does not sign in or verify the subscription.");
         links = field("Paste one playlist URL per line",true);
         button("Inspect links",this::inspect);
         heading("Account information");
         text("Choose a numbered inspected link. Import the JSON user_info response from your authorized player, or retrieve your own account profile through a provider-issued HTTPS access token. No bulk sign-in or password testing.");
         rowSelect=spinner(new String[]{"Inspect links first"});
+        button("Use selected link as Xtream",()->{
+            Row row=selected();
+            if(row==null||row.xtream==null){message("Select a get.php playlist link with Xtream credentials.");return;}
+            fillXtream(row.xtream);
+            message("Xtream fields filled. Account not verified.");
+        });
         accountJson=field("Paste player account response JSON",true);
         button("Import account response",this::importAccount);
         heading("Authorized provider profile");
@@ -97,16 +106,17 @@ public class MainActivity extends Activity {
     private void addXtream(){
         try {
             URI base=new URI(server.getText().toString().trim());
-            if(!validHttp(base)||base.getUserInfo()!=null||base.getRawQuery()!=null||base.getRawFragment()!=null||!(base.getPath().isEmpty()||base.getPath().equals("/")))throw new Exception();
+            if(!validHttp(base)||base.getUserInfo()!=null||base.getRawQuery()!=null||base.getRawFragment()!=null)throw new Exception();
             String u=username.getText().toString(),p=password.getText().toString();
             if(u.isEmpty()||p.isEmpty())throw new Exception();
             Uri built=Uri.parse(base.toString()).buildUpon().appendPath("get.php").appendQueryParameter("username",u).appendQueryParameter("password",p).appendQueryParameter("type",format.getSelectedItem().toString()).appendQueryParameter("output","mpegts").build();
             String old=links.getText().toString().trim();links.setText(old.isEmpty()?built.toString():old+"\n"+built);
-            password.setText("");inspect();
+            password.setText("");inspect(false);
         }catch(Exception e){message("Enter a valid server origin, username and password.");}
     }
     private static boolean validHttp(URI uri){return uri.getHost()!=null&&("http".equalsIgnoreCase(uri.getScheme())||"https".equalsIgnoreCase(uri.getScheme()))&&(uri.getPort()==-1||(uri.getPort()>0&&uri.getPort()<=65535));}
-    private void inspect(){
+    private void inspect(){ inspect(true); }
+    private void inspect(boolean prefillSingle){
         generation++;rows.clear();String[] lines=links.getText().toString().split("\\r?\\n");
         LinkedHashSet<String> unique=new LinkedHashSet<>();
         for(String line:lines){String s=line.trim();if(!s.isEmpty())unique.add(s);}
@@ -115,11 +125,50 @@ public class MainActivity extends Activity {
             try{URI uri=new URI(line);if(!validHttp(uri))throw new Exception();Uri u=Uri.parse(line);r.host=uri.getHost();r.port=String.valueOf(uri.getPort()==-1?("https".equalsIgnoreCase(uri.getScheme())?443:80):uri.getPort());
                 r.type=clean(u.getQueryParameter("type"));if(r.type.equals("Unknown")){String path=uri.getPath().toLowerCase(Locale.ROOT);if(path.endsWith(".m3u8"))r.type="M3U8";else if(path.endsWith(".m3u"))r.type="M3U";}
                 r.output=clean(u.getQueryParameter("output"));r.user=clean(u.getQueryParameter("username"));r.pass=clean(u.getQueryParameter("password"));
-                r.state="Valid URL format; account not verified"+("http".equalsIgnoreCase(uri.getScheme())?" (unencrypted HTTP)":"");
+                r.xtream=parseXtreamLink(uri);
+                r.state=(r.xtream==null?"Valid URL format":"Xtream-style M3U detected")+"; account not verified"+("http".equalsIgnoreCase(uri.getScheme())?" (unencrypted HTTP)":"");
             }catch(Exception ignored){}
             rows.add(r);
         }
-        render();message("Inspected "+rows.size()+" unique link(s); no provider sign-in performed.");
+        render();
+        if(prefillSingle && rows.size()==1 && rows.get(0).xtream!=null){
+            fillXtream(rows.get(0).xtream);
+            message("Xtream fields filled from the M3U link. Account not verified.");
+        }else{
+            message("Inspected "+rows.size()+" unique link(s); no provider sign-in performed.");
+        }
+    }
+    static final class XtreamLink {
+        final String server, username, password, type;
+        XtreamLink(String server,String username,String password,String type){
+            this.server=server;this.username=username;this.password=password;this.type=type;
+        }
+    }
+    static XtreamLink parseXtreamLink(URI uri){
+        if(!validHttp(uri)||uri.getRawUserInfo()!=null||uri.getRawFragment()!=null||
+                uri.getRawPath()==null||!uri.getRawPath().endsWith("/get.php")||uri.getRawQuery()==null)return null;
+        Map<String,String> fields=new HashMap<>();
+        try{
+            for(String pair:uri.getRawQuery().split("&")){
+                int eq=pair.indexOf('=');
+                if(eq<0)continue;
+                String key=URLDecoder.decode(pair.substring(0,eq),"UTF-8");
+                if(!key.equals("username")&&!key.equals("password")&&!key.equals("type"))continue;
+                String value=URLDecoder.decode(pair.substring(eq+1),"UTF-8");
+                if(value.isEmpty()||value.trim().isEmpty()||value.matches("(?s).*\\p{Cntrl}.*")||fields.containsKey(key))return null;
+                fields.put(key,value);
+            }
+            String user=fields.get("username"),pass=fields.get("password"),type=fields.get("type");
+            if(user==null||pass==null||(!"m3u_plus".equals(type)&&!"m3u".equals(type)))return null;
+            String prefix=uri.getRawPath().substring(0,uri.getRawPath().length()-"/get.php".length());
+            return new XtreamLink(uri.getScheme()+"://"+uri.getRawAuthority()+prefix,user,pass,type);
+        }catch(IllegalArgumentException|UnsupportedEncodingException e){return null;}
+    }
+    private void fillXtream(XtreamLink link){
+        server.setText(link.server);
+        username.setText(link.username);
+        password.setText(link.password);
+        format.setSelection("m3u".equals(link.type)?1:0);
     }
     private static String clean(String s){return s==null||s.isEmpty()?"Unknown":s.replaceAll("[\\p{Cntrl}]"," ");}
     private Row selected(){int i=rowSelect.getSelectedItemPosition();return i<0||i>=rows.size()?null:rows.get(i);}
@@ -172,6 +221,7 @@ public class MainActivity extends Activity {
     private String report(){
         StringBuilder b=new StringBuilder("WYGVERIFY IPTV REPORT\nGenerated: "+utc(System.currentTimeMillis())+"\nPRIVATE: plaintext credentials included.\n");
         for(int i=0;i<rows.size();i++){Row r=rows.get(i);Account a=r.account;b.append("\n--------------------\nResult ").append(i+1).append("\nURL: ").append(r.raw).append("\nServer: ").append(r.host).append("\nPort: ").append(r.port).append("\nUsername: ").append(r.user).append("\nPassword: ").append(r.pass).append("\nFormat: ").append(r.type).append("\nOutput: ").append(r.output).append("\nLink: ").append(r.state);
+            if(r.xtream!=null)b.append("\nXtream server URL: ").append(r.xtream.server);
             b.append("\nAccount source: ").append(a==null?"Not supplied":a.source).append("\nAuthentication: ").append(a==null?"Unverified":a.authentication).append("\nAccount status: ").append(a==null?"Unverified":a.status).append("\nMaximum connections: ").append(a==null?"Unknown":numeric(a.max)).append("\nActive connections: ").append(a==null?"Unknown":numeric(a.active)).append("\nExpiration: ").append(a==null?"Unknown":a.expiry).append("\nDays remaining: ").append(a==null||a.expires<0?"Unknown":Long.toString(Math.max(0,(long)Math.ceil((a.expires-System.currentTimeMillis())/86400000.0)))).append("\nResponse processed: ").append(a==null?"Unknown":a.imported).append("\n");
         }return b.toString();
     }
