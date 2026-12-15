@@ -1,0 +1,2 @@
+# WygVerify
+Independent Android tablet/TV app (com.wyglaf.wygverify). Import M3U links or construct Xtream Codes links locally. Inspect URLs, import JSON player account responses, and export private plaintext reports. For providers with documented HTTPS bearer-token profile APIs returning user_info, retrieve one authorized profile at a time; no username/password batch authentication. Tokens are not persisted or exported. No cleartext networking. Build with Gradle 8.9 and Android SDK 35: gradle -p WygVerify :app:assembleDebug.
