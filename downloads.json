@@ -7,7 +7,7 @@
   "wygtv-mac": 1,
   "wygfreetv": 22
  },
- "updated": "2026-12-14T17:38:26Z",
+ "updated": "2026-12-15T00:10:38Z",
  "apps": [
   {
    "id": "wygtv",
@@ -36,8 +36,8 @@
   {
    "id": "wygfreetv",
    "name": "WygFreeTv",
-   "total": 108,
-   "last7days": 19
+   "total": 115,
+   "last7days": 26
   },
   {
    "id": "wygdesktop",
@@ -58,7 +58,7 @@
    "last7days": 0
   }
  ],
- "total": 303,
+ "total": 310,
  "history": {
   "2026-12-13": {
    "wygtv": 176,
@@ -76,6 +76,16 @@
    "wygota": 3,
    "wygtvorg": 1,
    "wygfreetv": 108,
+   "wygdesktop": 9,
+   "wygtv-mac": 4,
+   "wygtv-ios": 1
+  },
+  "2026-12-15": {
+   "wygtv": 176,
+   "wygtv-beta": 1,
+   "wygota": 3,
+   "wygtvorg": 1,
+   "wygfreetv": 115,
    "wygdesktop": 9,
    "wygtv-mac": 4,
    "wygtv-ios": 1
@@ -689,7 +699,7 @@
    "repo": "wyglaf01/WygFreeTv",
    "tag": "v1.0.146-54",
    "name": "wygfreetv.apk",
-   "count": 18
+   "count": 25
   },
   "876908186": {
    "app": "wygfreetv",
