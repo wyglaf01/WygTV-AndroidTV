@@ -221,13 +221,25 @@
       all.forEach((item, i) => {
         const div = document.createElement("div");
         div.className = "result";
+        const conns = connLabel(item);
         div.innerHTML = `
           <strong>${i + 1}. ${escapeHtml(item.username || "—")}</strong>
           <div style="font-size:.85rem;color:var(--muted);word-break:break-all">${escapeHtml(item.server || item.original || "")}</div>
-          <div class="${item.ok ? "ok" : "bad"}">${escapeHtml(item.status)}${item.ok && item.remaining != null ? " · " + item.remaining + " days left" : ""}</div>
+          <div class="${item.ok ? "ok" : "bad"}">${escapeHtml(item.status)}${item.ok && item.remaining != null ? " · " + item.remaining + " days left" : ""}${conns ? " · " + escapeHtml(conns) : ""}</div>
         `;
         results.appendChild(div);
       });
+    }
+    function connLabel(item) {
+      const raw = item.max;
+      if (raw === undefined || raw === null || raw === "") return "";
+      const n = Number(raw);
+      if (!Number.isFinite(n)) return "";
+      const active = Number(item.active);
+      const used = Number.isFinite(active) ? active : null;
+      if (n === 0) return used != null ? used + " active · unlimited connections" : "unlimited connections";
+      const label = n + (n === 1 ? " connection" : " connections");
+      return used != null ? used + "/" + label : "max " + label;
     }
     function escapeHtml(s) {
       var map = {38:"amp",60:"lt",62:"gt",34:"quot",39:"#39"};
