@@ -7,89 +7,88 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    :root { --bg:#0b152b; --fg:#f4efe6; --muted:#c6cadd; --gold:#f0c080; --bronze:#cd7f32; --line:rgba(255,255,255,.12); }
+    :root { --bg:#0b152b; --fg:#f4efe6; --muted:#c6cadd; --gold:#f0c080; --bronze:#cd7f32; --line:rgba(255,255,255,.12); --ok:#3dd68c; --bad:#ff6b6b; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:"Outfit",system-ui,sans-serif; background:var(--bg); color:var(--fg); line-height:1.5; }
     header { position:sticky; top:0; z-index:5; background:rgba(11,21,43,.9); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
     .wrap { max-width:900px; margin:0 auto; padding:0 22px; }
     header .wrap { display:flex; align-items:center; height:64px; }
-    .brand { font-family:"Instrument Serif",Georgia,serif; font-size:24px; letter-spacing:.04em; }
+    .brand { font-family:"Instrument Serif",Georgia,serif; font-size:24px; }
     main { padding:2.5rem 0 4rem; }
     h1 { font-family:"Instrument Serif",Georgia,serif; font-size:clamp(36px,6vw,52px); margin:0 0 .75rem; font-weight:400; }
     .lead { color:var(--muted); max-width:640px; margin-bottom:2rem; }
     .card { background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:6px; padding:1.25rem; margin-bottom:1.5rem; }
     label { display:block; font-size:.85rem; color:var(--muted); margin-bottom:.5rem; }
     textarea, input { width:100%; background:var(--bg); border:1px solid var(--line); border-radius:4px; color:var(--fg); padding:.75rem; font-family:ui-monospace,monospace; font-size:.9rem; }
-    textarea { min-height:120px; resize:vertical; }
+    textarea { min-height:140px; resize:vertical; }
     .row { display:flex; gap:.75rem; margin-top:1rem; flex-wrap:wrap; }
     button { background:linear-gradient(180deg,#e6b070,var(--bronze)); color:#1a0f02; border:1px solid var(--gold); border-radius:4px; padding:.6rem 1.2rem; font-weight:600; cursor:pointer; }
     button.secondary { background:transparent; border:1px solid var(--line); color:var(--fg); }
     button:disabled { opacity:.5; cursor:not-allowed; }
-    .account { border-top:1px solid var(--line); padding:1rem 0; }
-    .account-head { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; }
-    .status { color:var(--gold); font-size:.9rem; margin-top:.25rem; }
-    .notice { color:var(--muted); font-size:.9rem; margin-top:.75rem; }
-    footer { text-align:center; color:var(--dim,#8c93b8); font-size:.8rem; margin-top:3rem; }
+    .result { border-top:1px solid var(--line); padding:1rem 0; }
+    .ok { color:var(--ok); }
+    .bad { color:var(--bad); }
+    .notice { color:var(--muted); font-size:.9rem; margin-top:.75rem; min-height:1.2em; }
+    pre.report { background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:4px; padding:1rem; white-space:pre-wrap; word-break:break-word; font-size:.8rem; max-height:400px; overflow:auto; }
+    footer { text-align:center; color:#8c93b8; font-size:.8rem; margin-top:3rem; }
   </style>
 </head>
 <body>
   <header><div class="wrap"><div class="brand">WygVerify</div></div></header>
   <main class="wrap">
     <h1>Check every account</h1>
-    <p class="lead">Confirm each account is still active and see what the playlist includes: expiration, time left, connection limits, and the lineup on the report. Verify a playlist you purchased, moderate a playlist you sold, and check status for resellers and purchasers. Check up to 50 at once. Passwords stay saved in this browser.</p>
+    <p class="lead">Paste multiple lines. Check runs a live account lookup and builds a report. Only successful (active) accounts are kept. Passwords stay in this browser and appear on the report.</p>
 
     <div class="card">
-      <label for="paste">Paste accounts (one per line)</label>
-      <textarea id="paste" placeholder="http://server:8080/get.php?username=user&password=pass&#10;server.com:8080 user pass&#10;server|user|pass"></textarea>
+      <label for="paste">Playlist links / accounts (one per line)</label>
+      <textarea id="paste" placeholder="http://server:8080/get.php?username=user&password=pass&#10;http://server:8080/player_api.php?username=user&password=pass&#10;server.com:8080 user pass&#10;server|user|pass"></textarea>
       <div class="row">
-        <button id="saveBtn">Save pasted accounts</button>
-        <button class="secondary" id="showBtn">Show passwords</button>
-      </div>
-    </div>
-
-    <div>
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem">
-        <h2 style="font-family:'Instrument Serif',serif;font-size:28px;margin:0">Saved</h2>
-        <div class="row" style="margin:0">
-          <button id="checkBtn">Check all</button>
-          <button class="secondary" id="clearBtn">Clear</button>
-        </div>
+        <button id="checkBtn">Check Live</button>
+        <button class="secondary" id="clearBtn">Clear</button>
       </div>
       <p id="notice" class="notice"></p>
-      <div id="list"></div>
+    </div>
+
+    <div id="results"></div>
+
+    <div class="card" id="reportCard" style="display:none">
+      <label>Report (successful accounts only)</label>
+      <pre id="report" class="report"></pre>
+      <div class="row">
+        <button id="downloadBtn">Download Report (.txt)</button>
+        <button class="secondary" id="copyBtn">Copy Report</button>
+      </div>
     </div>
   </main>
-  <footer class="wrap">Separate project · Accounts stay in this browser</footer>
+  <footer class="wrap">Separate project · Successful accounts stay in this browser</footer>
 
   <script>
     const KEY = "wygverify.book.v1";
     const paste = document.getElementById("paste");
-    const list = document.getElementById("list");
     const notice = document.getElementById("notice");
-    const saveBtn = document.getElementById("saveBtn");
-    const showBtn = document.getElementById("showBtn");
+    const results = document.getElementById("results");
+    const reportCard = document.getElementById("reportCard");
+    const reportEl = document.getElementById("report");
     const checkBtn = document.getElementById("checkBtn");
     const clearBtn = document.getElementById("clearBtn");
-    let showPass = false;
-    let confirmClear = false;
-    let book = load();
+    const downloadBtn = document.getElementById("downloadBtn");
+    const copyBtn = document.getElementById("copyBtn");
 
-    function load() {
+    let book = loadBook();
+    let lastReport = "";
+
+    function loadBook() {
       try {
         const raw = localStorage.getItem(KEY);
-        if (!raw) return { accounts: [], results: [] };
+        if (!raw) return { accounts: [] };
         const d = JSON.parse(raw);
-        return {
-          accounts: (Array.isArray(d.accounts) ? d.accounts : []).filter(a => a && a.id && a.server && a.username && a.password).slice(0, 50),
-          results: Array.isArray(d.results) ? d.results : []
-        };
-      } catch { return { accounts: [], results: [] }; }
+        return { accounts: Array.isArray(d.accounts) ? d.accounts.filter(a => a && a.server && a.username && a.password).slice(0, 50) : [] };
+      } catch { return { accounts: [] }; }
     }
-    function save() { localStorage.setItem(KEY, JSON.stringify(book)); }
-    function uid() { return crypto.randomUUID(); }
+    function saveBook() { localStorage.setItem(KEY, JSON.stringify(book)); }
 
     function normalizeServer(s) {
-      s = s.trim();
+      s = (s || "").trim();
       if (!s) throw new Error("Enter a server");
       if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = "http://" + s;
       const u = new URL(s);
@@ -105,7 +104,7 @@
     function looksLikeServer(s) { return /^https?:\/\//i.test(s) || /^[^/\s]+:\d+$/.test(s) || /^[^/\s]+\.[^/\s]+/.test(s); }
 
     function parseLine(raw) {
-      const line = raw.trim();
+      const line = (raw || "").trim();
       if (!line || line.startsWith("#")) return null;
       let candidate = line;
       if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(candidate)) {
@@ -116,7 +115,9 @@
         if (u.protocol === "http:" || u.protocol === "https:") {
           const username = u.searchParams.get("username") || decodeSafe(u.username);
           const password = u.searchParams.get("password") || decodeSafe(u.password);
-          if (username && password) return { id: uid(), server: normalizeServer(u.origin + u.pathname), username, password };
+          if (username && password) {
+            return { server: normalizeServer(u.origin + u.pathname), username, password, original: line };
+          }
         }
       } catch {}
       let parts;
@@ -127,10 +128,9 @@
       if (parts.length < 3) return null;
       const idx = parts.findIndex(looksLikeServer);
       if (idx < 0) return null;
-      const server = parts[idx];
       const rest = parts.filter((_, i) => i !== idx);
       if (!rest[0] || !rest[1]) return null;
-      try { return { id: uid(), server: normalizeServer(server), username: rest[0], password: rest[1] }; } catch { return null; }
+      try { return { server: normalizeServer(parts[idx]), username: rest[0], password: rest[1], original: line }; } catch { return null; }
     }
 
     function parseAccounts(text) {
@@ -146,116 +146,164 @@
 
     async function relayCheck(acc) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12000);
+      const timer = setTimeout(() => controller.abort(), 10000);
       try {
         const res = await fetch("/api/xtream-check", {
           method: "POST",
           headers: { "content-type": "application/json" },
+          credentials: "omit",
           body: JSON.stringify({ server: acc.server, username: acc.username, password: acc.password }),
           signal: controller.signal
         });
-        const data = await res.json();
-        if (!data.ok) return { id: acc.id, status: data.error || "Failed", exp: "N/A", conn: "N/A", maxConn: "N/A" };
+        const data = await res.json().catch(() => ({}));
+        if (!data.ok) return { ...acc, ok: false, status: data.error || "Failed", detail: data.error || "Relay rejected" };
         const info = data.user_info || {};
-        const exp = info.exp_date ? new Date(Number(info.exp_date) * 1000).toISOString().slice(0, 10) : "N/A";
+        const expDate = info.exp_date ? new Date(Number(info.exp_date) * 1000) : null;
+        const remaining = expDate ? Math.max(0, Math.ceil((expDate - Date.now()) / 86400000)) : null;
         return {
-          id: acc.id,
+          ...acc,
+          ok: true,
           status: info.status || "Unknown",
-          exp,
-          conn: String(info.active_cons ?? "N/A"),
-          maxConn: String(info.max_connections ?? "N/A")
+          auth: info.auth === 1 ? "Yes" : "No",
+          max: info.max_connections,
+          active: info.active_cons,
+          expiry: expDate ? expDate.toISOString() : "Unknown",
+          remaining,
+          checkedAt: new Date().toISOString()
         };
       } catch (e) {
-        return { id: acc.id, status: e.name === "AbortError" ? "Timeout" : "Unreachable", exp: "N/A", conn: "N/A", maxConn: "N/A" };
+        return { ...acc, ok: false, status: e.name === "AbortError" ? "Timeout" : "Unreachable", detail: e.message || "Network error" };
       } finally {
         clearTimeout(timer);
       }
     }
 
-    function render() {
-      list.innerHTML = "";
-      if (book.accounts.length === 0) {
-        list.innerHTML = '<p class="notice">No accounts saved yet.</p>';
-        return;
-      }
-      for (const acc of book.accounts) {
-        const res = book.results.find(r => r.id === acc.id);
-        const div = document.createElement("div");
-        div.className = "account";
-        div.innerHTML = `
-          <div class="account-head">
-            <div>
-              <strong>${escapeHtml(acc.username)}</strong>
-              <div style="font-size:.85rem;color:var(--muted);word-break:break-all">${escapeHtml(acc.server)}</div>
-              ${res ? `<div class="status">${escapeHtml(res.status)} · exp ${escapeHtml(res.exp)} · ${escapeHtml(res.conn)}/${escapeHtml(res.maxConn)}</div>` : ""}
-            </div>
-            <button class="secondary" data-remove="${acc.id}">Remove</button>
-          </div>
-          <input type="${showPass ? "text" : "password"}" value="${escapeHtml(acc.password)}" data-pw="${acc.id}" style="margin-top:.5rem">
-        `;
-        list.appendChild(div);
-      }
-      list.querySelectorAll("[data-remove]").forEach(btn => {
-        btn.onclick = () => {
-          const id = btn.getAttribute("data-remove");
-          book.accounts = book.accounts.filter(a => a.id !== id);
-          book.results = book.results.filter(r => r.id !== id);
-          save(); render();
-        };
+    function accountLines(item) {
+      const v = x => x === undefined || x === null || x === "" ? "Not supplied" : String(x);
+      return [
+        "Playlist URL: " + v(item.original),
+        "Username: " + v(item.username),
+        "Password: " + v(item.password),
+        "Account source: Live check via relay",
+        "Authentication: " + v(item.auth),
+        "Account status: " + v(item.status),
+        "Maximum simultaneous connections: " + v(item.max),
+        "Active connections: " + v(item.active),
+        "Expiration (UTC): " + v(item.expiry),
+        "Days remaining (at report time): " + v(item.remaining),
+        "Checked at (UTC): " + v(item.checkedAt)
+      ];
+    }
+
+    function buildReport(successful) {
+      const lines = [
+        "WYGVERIFY REPORT",
+        "Generated (UTC): " + new Date().toISOString(),
+        "WARNING: This report contains plaintext credentials. Keep it private.",
+        "Only successful (active) accounts are included.",
+        "Playlist retrieval does not prove channel playback.",
+        ""
+      ];
+      successful.forEach((item, i) => {
+        lines.push("----------------------------------------");
+        lines.push("Result " + (i + 1));
+        lines.push("Server: " + (item.server || "Unknown"));
+        lines.push("Link result: " + item.status);
+        lines.push(...accountLines(item));
+        lines.push("");
       });
-      list.querySelectorAll("[data-pw]").forEach(inp => {
-        inp.onchange = () => {
-          const id = inp.getAttribute("data-pw");
-          const a = book.accounts.find(x => x.id === id);
-          if (a) { a.password = inp.value; save(); }
-        };
+      return lines.join("\n");
+    }
+
+    function renderResults(all) {
+      results.innerHTML = "";
+      if (!all.length) return;
+      all.forEach((item, i) => {
+        const div = document.createElement("div");
+        div.className = "result";
+        div.innerHTML = `
+          <strong>${i + 1}. ${escapeHtml(item.username || "—")}</strong>
+          <div style="font-size:.85rem;color:var(--muted);word-break:break-all">${escapeHtml(item.server || item.original || "")}</div>
+          <div class="${item.ok ? "ok" : "bad"}">${escapeHtml(item.status)}${item.ok && item.remaining != null ? " · " + item.remaining + " days left" : ""}</div>
+        `;
+        results.appendChild(div);
       });
     }
-    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&","<":"<",">":">",'"':""","'":"&#39;" }[c])); }
+    function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&","<":"<",">":">",'"':""","'":"&#39;" }[c])); }
 
-    saveBtn.onclick = () => {
-      const { accounts, skipped } = parseAccounts(paste.value);
-      if (!accounts.length) { notice.textContent = skipped ? `No valid accounts (${skipped} skipped).` : "Nothing to save."; return; }
-      const existing = new Set(book.accounts.map(a => a.server + "|" + a.username));
-      const fresh = accounts.filter(a => !existing.has(a.server + "|" + a.username));
-      book.accounts = [...book.accounts, ...fresh].slice(0, 50);
-      save();
-      paste.value = "";
-      notice.textContent = `Saved ${accounts.length} account(s)${skipped ? ` (${skipped} skipped)` : ""}.`;
-      render();
-    };
-    showBtn.onclick = () => { showPass = !showPass; showBtn.textContent = showPass ? "Hide passwords" : "Show passwords"; render(); };
+    function showReport(text) {
+      lastReport = text;
+      reportEl.textContent = text;
+      reportCard.style.display = "block";
+    }
+
     checkBtn.onclick = async () => {
-      if (!book.accounts.length) {
-        notice.textContent = "No accounts saved. Paste one first, then Save.";
-        return;
-      }
+      const text = paste.value.trim();
+      if (!text) { notice.textContent = "Paste at least one line."; return; }
+      const { accounts, skipped } = parseAccounts(text);
+      if (!accounts.length) { notice.textContent = skipped ? `No valid accounts (${skipped} skipped).` : "No valid accounts found."; return; }
+
       checkBtn.disabled = true;
-      notice.textContent = "Checking…";
+      notice.textContent = `Checking ${accounts.length} account(s)…`;
+      results.innerHTML = "";
+      reportCard.style.display = "none";
+
+      const all = [];
       try {
-        const results = [];
-        for (const acc of book.accounts) results.push(await relayCheck(acc));
-        book.results = results;
-        save();
-        notice.textContent = `Checked ${results.length} account(s).`;
+        for (const acc of accounts) {
+          notice.textContent = `Checking ${all.length + 1} of ${accounts.length}…`;
+          all.push(await relayCheck(acc));
+          renderResults(all);
+        }
+        const successful = all.filter(x => x.ok && /active/i.test(x.status || ""));
+        // Keep only successful in the book
+        book.accounts = successful.map(x => ({ server: x.server, username: x.username, password: x.password }));
+        saveBook();
+
+        const report = buildReport(successful);
+        showReport(report);
+        notice.textContent = `Done. ${successful.length} successful of ${all.length}${skipped ? ` (${skipped} skipped)` : ""}. Successful accounts saved.`;
       } catch (e) {
-        notice.textContent = "Check failed: " + (e.message || "unknown error");
+        notice.textContent = "Check stopped: " + (e.message || "error");
       } finally {
         checkBtn.disabled = false;
-        render();
       }
     };
+
     clearBtn.onclick = () => {
-      if (!confirmClear) { confirmClear = true; clearBtn.textContent = "Confirm clear"; return; }
-      book = { accounts: [], results: [] };
-      save();
-      confirmClear = false;
-      clearBtn.textContent = "Clear";
-      notice.textContent = "Cleared.";
-      render();
+      paste.value = "";
+      results.innerHTML = "";
+      reportCard.style.display = "none";
+      notice.textContent = "";
+      book = { accounts: [] };
+      saveBook();
     };
 
-    render();
+    downloadBtn.onclick = () => {
+      if (!lastReport) return;
+      const blob = new Blob([lastReport], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "wygverify-report.txt";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+
+    copyBtn.onclick = async () => {
+      if (!lastReport) return;
+      try {
+        await navigator.clipboard.writeText(lastReport);
+        notice.textContent = "Report copied.";
+      } catch {
+        notice.textContent = "Copy failed.";
+      }
+    };
+
+    // Restore previously successful accounts into the paste box on load
+    if (book.accounts.length) {
+      paste.value = book.accounts.map(a => a.server.replace(/\/$/, "") + "/get.php?username=" + encodeURIComponent(a.username) + "&password=" + encodeURIComponent(a.password) + "&type=m3u_plus").join("\n");
+      notice.textContent = book.accounts.length + " previously successful account(s) loaded. Click Check Live to re-check.";
+    }
   </script>
 </body>
 </html>
