@@ -145,11 +145,14 @@
     }
 
     async function relayCheck(acc) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
       try {
         const res = await fetch("/api/xtream-check", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ server: acc.server, username: acc.username, password: acc.password })
+          body: JSON.stringify({ server: acc.server, username: acc.username, password: acc.password }),
+          signal: controller.signal
         });
         const data = await res.json();
         if (!data.ok) return { id: acc.id, status: data.error || "Failed", exp: "N/A", conn: "N/A", maxConn: "N/A" };
@@ -162,8 +165,10 @@
           conn: String(info.active_cons ?? "N/A"),
           maxConn: String(info.max_connections ?? "N/A")
         };
-      } catch {
-        return { id: acc.id, status: "Unreachable", exp: "N/A", conn: "N/A", maxConn: "N/A" };
+      } catch (e) {
+        return { id: acc.id, status: e.name === "AbortError" ? "Timeout" : "Unreachable", exp: "N/A", conn: "N/A", maxConn: "N/A" };
+      } finally {
+        clearTimeout(timer);
       }
     }
 
@@ -221,16 +226,24 @@
     };
     showBtn.onclick = () => { showPass = !showPass; showBtn.textContent = showPass ? "Hide passwords" : "Show passwords"; render(); };
     checkBtn.onclick = async () => {
-      if (!book.accounts.length) return;
+      if (!book.accounts.length) {
+        notice.textContent = "No accounts saved. Paste one first, then Save.";
+        return;
+      }
       checkBtn.disabled = true;
       notice.textContent = "Checking…";
-      const results = [];
-      for (const acc of book.accounts) results.push(await relayCheck(acc));
-      book.results = results;
-      save();
-      notice.textContent = `Checked ${results.length} account(s).`;
-      checkBtn.disabled = false;
-      render();
+      try {
+        const results = [];
+        for (const acc of book.accounts) results.push(await relayCheck(acc));
+        book.results = results;
+        save();
+        notice.textContent = `Checked ${results.length} account(s).`;
+      } catch (e) {
+        notice.textContent = "Check failed: " + (e.message || "unknown error");
+      } finally {
+        checkBtn.disabled = false;
+        render();
+      }
     };
     clearBtn.onclick = () => {
       if (!confirmClear) { confirmClear = true; clearBtn.textContent = "Confirm clear"; return; }
