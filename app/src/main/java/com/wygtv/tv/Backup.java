@@ -266,11 +266,11 @@ final class Backup {
                 + (exists == 1 ? "1 playlist is" : exists + " playlists are") + " already on this TV. "
                 + "Override " + (exists == 1 ? "it" : "them") + " with the backup's login"
                 + (fresh > 0 ? ", or add the new " + (fresh == 1 ? "one" : "ones") + " only?" : "?");
-        Dialogs.Builder b = new Dialogs.Builder(a).setTitle("Some already exist").setMessage(msg)
+        new Dialogs.Builder(a).setTitle("Some already exist").setMessage(msg)
                 .setPositiveButton("Add & override", (d, w) -> doAdd(a, values, true, before))
-                .setNegativeButton("Cancel", null);
-        b.setNeutralButton(fresh > 0 ? "Add new only" : "Keep mine", (d, w) -> doAdd(a, values, false, before));
-        b.show();
+                .setNeutralButton(fresh > 0 ? "Add new only" : "Keep mine", (d, w) -> doAdd(a, values, false, before))
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private static void doAdd(MainActivity a, JSONObject values, boolean override, Runnable before) {
