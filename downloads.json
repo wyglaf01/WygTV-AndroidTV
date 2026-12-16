@@ -7,7 +7,7 @@
   "wygtv-mac": 1,
   "wygfreetv": 22
  },
- "updated": "2026-12-15T14:06:31Z",
+ "updated": "2026-12-16T05:11:47Z",
  "apps": [
   {
    "id": "wygtv",
@@ -81,6 +81,16 @@
    "wygtv-ios": 1
   },
   "2026-12-15": {
+   "wygtv": 178,
+   "wygtv-beta": 1,
+   "wygota": 3,
+   "wygtvorg": 1,
+   "wygfreetv": 118,
+   "wygdesktop": 9,
+   "wygtv-mac": 4,
+   "wygtv-ios": 1
+  },
+  "2026-12-16": {
    "wygtv": 178,
    "wygtv-beta": 1,
    "wygota": 3,
