@@ -229,8 +229,12 @@
         results.appendChild(div);
       });
     }
-    function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&","<":"<",">":">",'"':""","'":"&#39;" }[c])); }
-
+    function escapeHtml(s) {
+      var map = {38:"amp",60:"lt",62:"gt",34:"quot",39:"#39"};
+      return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+        return "&" + map[c.charCodeAt(0)] + ";";
+      });
+    }
     function showReport(text) {
       lastReport = text;
       reportEl.textContent = text;
