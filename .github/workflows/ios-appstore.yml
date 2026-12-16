@@ -21,10 +21,10 @@ jobs:
       WYG_ENABLE_SMOKE: '1'
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -123,7 +123,7 @@ jobs:
 
       - name: Upload Simulator screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: wygtv-ios-screenshots
           path: ${{ runner.temp }}/shots
@@ -145,7 +145,7 @@ jobs:
           zip -qry WygTV-AppStore-unsigned.xcarchive.zip WygTV-AppStore.xcarchive
 
       - name: Upload App Store preparation pack
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: WygTV-AppStore-preparation
           path: |

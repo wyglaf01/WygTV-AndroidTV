@@ -44,10 +44,10 @@ jobs:
         working-directory: WygDesktop
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -110,7 +110,7 @@ jobs:
         run: tail -n 80 "$RUNNER_TEMP/smoke.log" "$RUNNER_TEMP/mock.log" || true
 
       - name: Upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: wygdesktop-${{ matrix.target }}${{ matrix.arch && format('-{0}', matrix.arch) || '' }}
           path: ${{ matrix.files }}
@@ -129,16 +129,16 @@ jobs:
       contents: read
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Download the Ubuntu build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         with:
           name: wygdesktop-linux
           path: pkg
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
 
@@ -187,10 +187,10 @@ jobs:
       contents: write
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Download builds
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         with:
           path: dist
           merge-multiple: true
