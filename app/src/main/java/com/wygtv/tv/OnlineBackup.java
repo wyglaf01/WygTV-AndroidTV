@@ -49,12 +49,15 @@ final class OnlineBackup {
         List<Runnable> actions = new ArrayList<>();
         if (code.isEmpty()) {
             items.add("Make a new online backup (gives you a code)"); actions.add(() -> askName(a, after));
-            items.add("Restore with a code"); actions.add(() -> askCode(a));
+            items.add("Restore with a code (replaces everything)"); actions.add(() -> askCode(a));
+            items.add("Add playlists from a code"); actions.add(() -> askCode(a, true));
         } else {
             items.add("Back up now to " + code); actions.add(() -> upload(a, code, a.saved(PREF_NAME), false, after));
-            items.add("Restore from " + code); actions.add(() -> download(a, code));
+            items.add("Restore from " + code + " (replaces everything)"); actions.add(() -> download(a, code, false));
+            items.add("Add playlists from " + code); actions.add(() -> download(a, code, true));
             items.add("Show the code to share"); actions.add(() -> showCode(a, code, a.saved(PREF_NAME), null));
             items.add("Restore or switch to a different code"); actions.add(() -> askCode(a));
+            items.add("Add playlists from a different code"); actions.add(() -> askCode(a, true));
             items.add("Make a new code"); actions.add(() -> askName(a, after));
             items.add("Stop using this code on this TV"); actions.add(() -> { forget(a); after.run(); });
             items.add("Delete this online backup"); actions.add(() -> confirmDelete(a, code, after));
@@ -109,21 +112,27 @@ final class OnlineBackup {
     // ------------------------------------------------------------------ restore
 
     /** Asks for a code, then restores that backup. Also used from Restore on the first screen. */
-    static void askCode(MainActivity a) {
+    static void askCode(MainActivity a) { askCode(a, false); }
+
+    /**
+     * Asks for a code, then restores that backup, or with {@code add} only adds its playlists to the ones on this TV
+     * (like Local backups → Add playlists from a backup): nothing else changes and this TV keeps its own code.
+     */
+    static void askCode(MainActivity a, boolean add) {
         LinearLayout box = box(a, "Type the 12-character code you were given, e.g. K7QM-4XHT-9RPB. Dashes and capitals don't matter.");
         EditText input = field(a, box, "Backup code", "");
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        new Dialogs.Builder(a).setTitle("Restore with a code").setView(box)
-                .setPositiveButton("Restore", (d, w) -> {
+        new Dialogs.Builder(a).setTitle(add ? "Add playlists from a code" : "Restore with a code").setView(box)
+                .setPositiveButton(add ? "Get playlists" : "Restore", (d, w) -> {
                     String code = OnlineCode.normalize(input.getText().toString());
                     if (code == null) { Menus.alert(a, "That isn't a backup code. It has 12 letters and numbers, like K7QM-4XHT-9RPB."); return; }
-                    download(a, OnlineCode.pretty(code));
+                    download(a, OnlineCode.pretty(code), add);
                 })
                 .setNegativeButton("Cancel", null).show();
         input.requestFocus();
     }
 
-    private static void download(MainActivity a, String code) {
+    private static void download(MainActivity a, String code, boolean add) {
         Toast.makeText(a, "Getting the online backup…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             JSONObject backup = null;
@@ -146,7 +155,8 @@ final class OnlineBackup {
                 if (problem != null) { Menus.alert(a, problem); return; }
                 String name = found.optString("name");
                 String label = (name.isEmpty() ? "online backup " + code : "\"" + name + "\"") + " from " + found.optString("created", "?");
-                Backup.confirm(a, found, label, () -> remember(a, code, name));
+                if (add) Backup.confirmAdd(a, found, label, null);
+                else Backup.confirm(a, found, label, () -> remember(a, code, name));
             });
         }).start();
     }

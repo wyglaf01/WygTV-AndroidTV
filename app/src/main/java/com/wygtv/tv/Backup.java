@@ -181,7 +181,7 @@ final class Backup {
     static void restoreLocal(MainActivity a) { addMode = false; withOnline = false; restoreAgain(a); }
 
     /** Settings → Local backups → Add playlists from a backup: merges playlists, keeps everything already here. */
-    static void addPlaylists(MainActivity a) { addMode = true; withOnline = false; restoreAgain(a); }
+    static void addPlaylists(MainActivity a) { addMode = true; withOnline = true; restoreAgain(a); }
 
     /** Also used after the storage permission answer, keeping the list the person opened. */
     static void restoreAgain(MainActivity a) {
@@ -212,7 +212,7 @@ final class Backup {
         Intent pick = pickIntent();
         boolean canPick = pick.resolveActivity(a.getPackageManager()) != null;
         if (canPick) labels.add("Choose a file from another folder…");
-        if (online) labels.add("☁  Restore an online backup with a code…");
+        if (online) labels.add(addMode ? "☁  Add playlists from an online backup code…" : "☁  Restore an online backup with a code…");
         if (labels.isEmpty()) {
             Menus.alert(a, addMode ? "There are no local backups on this TV. Pick the backup file with “Add playlists from a backup” after saving one."
                     : "There are no local backups on this TV yet. Use Back up playlists to make one.");
@@ -221,7 +221,7 @@ final class Backup {
         String title = addMode ? "Add playlists from which backup?" : online ? "Restore which backup?" : "Restore which local backup?";
         new Dialogs.Builder(a).setTitle(title).setItems(labels.toArray(new String[0]), (d, w) -> {
             int i = w;
-            if (online && i == labels.size() - 1) { OnlineBackup.askCode(a); return; }
+            if (online && i == labels.size() - 1) { OnlineBackup.askCode(a, addMode); return; }
             if (i >= files.size()) { a.startActivityForResult(pick, REQ_PICK); return; }
             File f = files.get(i);
             try (InputStream in = new FileInputStream(f)) { String text = read(in); if (addMode) confirmAdd(a, text, label(f.getName())); else confirm(a, text, label(f.getName())); }

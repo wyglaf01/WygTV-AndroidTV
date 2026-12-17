@@ -117,16 +117,21 @@
   W.addFromBackup = async () => {
     const f = await W.api.file.open();
     if (!f) return;
-    const M = W.backupMerge;
     let incoming;
-    try { incoming = M.playlistsIn(JSON.parse(f.text)); } catch { W.alert('Add playlists', 'That file isn\'t a WygTV backup.'); return; }
+    try { incoming = W.backupMerge.playlistsIn(JSON.parse(f.text)); } catch { W.alert('Add playlists', 'That file isn\'t a WygTV backup.'); return; }
+    await addPlaylistsFrom(incoming, 'this backup');
+  };
+
+  /** Adds {incoming} playlists to the ones here after asking; an existing login is overridden only if chosen. */
+  async function addPlaylistsFrom(incoming, label) {
+    const M = W.backupMerge;
     const current = W.settings.playlists || [];
     const { fresh, exists } = M.plan(current, incoming);
     if (!fresh && !exists) { W.alert('Add playlists', 'That backup has no playlists to add.'); return; }
     const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
     let override = false;
     if (!exists) {
-      if (!(await W.confirm('Add playlists?', 'Adds ' + n(fresh, 'playlist', 'playlists') + ' from this backup. Your current playlists stay.', 'Add'))) return;
+      if (!(await W.confirm('Add playlists?', 'Adds ' + n(fresh, 'playlist', 'playlists') + ' from ' + label + '. Your current playlists stay.', 'Add'))) return;
     } else {
       const text = (fresh ? n(fresh, 'new playlist', 'new playlists') + ' will be added. ' : '') +
         (exists === 1 ? '1 playlist is' : exists + ' playlists are') + ' already here. Override ' + (exists === 1 ? 'it' : 'them') +
@@ -141,7 +146,7 @@
     W.toast(r.updated ? n(r.added, 'playlist added', 'playlists added') + ', ' + r.updated + ' overridden'
       : r.added ? n(r.added, 'playlist added', 'playlists added') : 'Nothing to add');
     W.refresh();
-  };
+  }
 
   // ------------------------------------------------------------------ online backup (Electron builds; same service and codes as WygTV on Android)
   // Saved here: { code, name, when, prefs } where prefs = the Android settings of a TV backup restored here, sent back on the
@@ -210,6 +215,24 @@
 
   W.onlineRestore = () => onlineRestore();
 
+  /** Adds the playlists of the online backup under {code} (asked for when missing). This computer keeps its own code. */
+  async function onlineAdd(code) {
+    if (!code) {
+      const r = await W.form('Add playlists from a code', [{ key: 'code', label: 'Backup code', placeholder: 'K7QM-4XHT-9RPB' }], {
+        okLabel: 'Get playlists', text: 'Type the 12-character code you were given. Its playlists are added to yours; nothing else here changes.',
+        validate: (v) => (v.code.replace(/[\s\-_.]/g, '').length !== 12 ? 'A backup code has 12 letters and numbers, like K7QM-4XHT-9RPB.' : ''),
+      });
+      if (!r) return;
+      code = r.code;
+    }
+    const b = W.busy('Getting the online backup…');
+    let got;
+    try { got = await W.api.online.load(code); } catch (e) { b.close(); W.alert('Online backup', e.message); return; }
+    b.close();
+    const incoming = got.desktop && got.desktop.settings ? W.backupMerge.playlistsIn(got.desktop) : (got.playlists || []);
+    await addPlaylistsFrom(incoming, got.name ? '"' + got.name + '"' : 'online backup ' + got.code);
+  }
+
   async function onlineDelete() {
     const st = onlineState();
     if (!(await W.confirm('Delete online backup ' + st.code + '?', 'The backup is removed from the server and the code stops working for everyone. What\'s on this computer stays as it is.', 'Delete'))) return;
@@ -228,7 +251,8 @@
         h('div', { class: 'set-text' }, 'Save your playlists online with a code. Family and friends type the code on their computer or TV (WygTV on Android) to get the same playlists. The backup is locked with the code before it leaves this computer.'),
         h('div', { class: 'set-buttons' },
           btn({ class: 'button', onclick: onlineNew }, '☁ Make an online backup'),
-          btn({ class: 'button', onclick: () => onlineRestore() }, '⤓ Restore with a code')),
+          btn({ class: 'button', onclick: () => onlineRestore() }, '⤓ Restore with a code (replaces everything)'),
+          btn({ class: 'button', onclick: () => onlineAdd() }, '＋ Add playlists from a code')),
       ];
     }
     return [
@@ -236,8 +260,11 @@
         h('div', { class: 'set-sub' }, (st.when ? 'Last saved ' + st.when : 'Not saved from this computer yet') + ' · show the code to share')),
       h('div', { class: 'set-buttons' },
         btn({ class: 'button', onclick: () => onlineUpload(st.code, st.name || '', false) }, '⤒ Back up now'),
-        btn({ class: 'button', onclick: () => onlineRestore(st.code) }, '⤓ Restore from ' + st.code),
+        btn({ class: 'button', onclick: () => onlineRestore(st.code) }, '⤓ Restore from ' + st.code + ' (replaces everything)'),
         btn({ class: 'button', onclick: () => onlineRestore() }, 'Use a different code')),
+      h('div', { class: 'set-buttons' },
+        btn({ class: 'button', onclick: () => onlineAdd(st.code) }, '＋ Add playlists from ' + st.code),
+        btn({ class: 'button', onclick: () => onlineAdd() }, '＋ Add playlists from a different code')),
       h('div', { class: 'set-buttons' },
         btn({ class: 'button', onclick: onlineNew }, 'Make a new code'),
         btn({ class: 'button', onclick: () => { W.save('online', {}); W.refresh(); } }, 'Stop using this code here'),
