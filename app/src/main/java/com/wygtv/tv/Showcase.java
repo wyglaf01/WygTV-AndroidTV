@@ -78,7 +78,7 @@ final class Showcase {
         LinearLayout header = new LinearLayout(a);
         header.setGravity(Gravity.CENTER_VERTICAL);
         layout.addView(header, new LinearLayout.LayoutParams(-1, a.dp(40)));
-        TextView brand = a.label("WygTV", 28);
+        TextView brand = a.label(Brand.NAME, 28);
         brand.setTypeface(null, Typeface.BOLD);
         brand.setTextColor(Theme.ACCENT);
         header.addView(brand, new LinearLayout.LayoutParams(-2, -1));

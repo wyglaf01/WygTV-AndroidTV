@@ -1,3 +1,13 @@
+# WygTVorg (Android only)
+
+WygTVorg is a separate app made from WygTV. It installs next to WygTV (app ID `com.wygtv.org`), has its own name and TV banner, and updates itself from its own release:
+
+**Download:** https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygtvorg-latest/wygtvorg.apk
+
+This branch is Android only (no WygDesktop, Mac, iOS or website). New WygTV features arrive by merging `app` into this branch. Backups use the same file format and folder as WygTV, so a WygTV backup restores into WygTVorg.
+
+---
+
 # WygTv v2.0 — Four-option opening screen
 
 ## How WygTV started
