@@ -68,6 +68,18 @@ W.uid = () => Math.random().toString(36).slice(2, 10);
 W.load = (key, def) => { try { const v = localStorage.getItem('wyg.' + key); return v == null ? def : JSON.parse(v); } catch { return def; } };
 W.save = (key, val) => { try { localStorage.setItem('wyg.' + key, JSON.stringify(val)); } catch (e) { console.warn('save failed', key, e); } };
 
+/** Playlist groups in category menus start compact (collapsed); each one remembers if it was opened. */
+W.groupOpen = (scope, pid) => !!W.load('catOpen', {})[scope + ':' + pid];
+W.toggleGroup = (scope, pid) => { const o = W.load('catOpen', {}); const k = scope + ':' + pid; if (o[k]) delete o[k]; else o[k] = true; W.save('catOpen', o); return !!o[k]; };
+/** Focusable playlist heading that opens/closes its categories. */
+W.groupHeading = (scope, pid, name, opts = {}) => {
+  const open = W.groupOpen(scope, pid);
+  return W.btn({ class: 'menu-heading group' + (open ? ' open' : '') + (opts.holdsSel ? ' holds-sel' : ''), 'data-k': 'g:' + pid, 'data-autofocus': opts.autofocus ? '' : null,
+    title: open ? 'Compact this playlist' : 'Expand this playlist', onclick: () => opts.toggle() },
+  W.h('span', { class: 'g-arrow' }, open ? '▾' : '▸'), W.h('span', { class: 'g-name' }, name),
+  opts.note || '', opts.count != null ? W.h('span', { class: 'count' }, opts.count) : '');
+};
+
 W.DEFAULT_OMDB_KEY = ''; // No built-in OMDb key: ratings use a key the user enters in Settings.
 
 W.settings = Object.assign({

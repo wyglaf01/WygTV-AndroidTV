@@ -200,7 +200,7 @@
     const multi = D.lists.size > 1;
     for (const st of D.lists.values()) {
       if (!st[kind]) continue;
-      for (const c of st[kind].cats) out.push({ key: `${st.pl.id}|${c.id}`, pid: st.pl.id, id: c.id, name: (multi ? D.playlistName(st.pl) + ' · ' : '') + c.name });
+      for (const c of st[kind].cats) out.push({ key: `${st.pl.id}|${c.id}`, pid: st.pl.id, id: c.id, name: (multi ? D.playlistName(st.pl) + ' · ' : '') + c.name, cat: c.name, plName: D.playlistName(st.pl) });
     }
     return out;
   };

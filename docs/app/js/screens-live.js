@@ -115,14 +115,16 @@
     }
     for (const st of D.lists.values()) {
       if (st.pl.type === 'hdhr') continue;
-      items.push({ heading: D.playlistName(st.pl), error: st.error, loading: st.loading });
+      const head = { heading: D.playlistName(st.pl), pid: st.pl.id, error: st.error, loading: st.loading, cats: 0 };
+      items.push(head);
       if (!st.live) continue;
-      items.push({ sel: 'all:' + st.pl.id, label: 'All channels', count: st.live.chans.length });
+      items.push({ sel: 'all:' + st.pl.id, label: 'All channels', count: st.live.chans.length, group: st.pl.id });
       const counts = {};
       for (const c of st.live.chans) counts[c.cat] = (counts[c.cat] || 0) + 1;
       for (const c of st.live.cats) {
         if (D.hiddenCat(st.pl.id, c.id) || !counts[c.id]) continue;
-        items.push({ sel: `cat:${st.pl.id}|${c.id}`, label: c.name, count: counts[c.id], pid: st.pl.id, cat: c.id });
+        items.push({ sel: `cat:${st.pl.id}|${c.id}`, label: c.name, count: counts[c.id], pid: st.pl.id, cat: c.id, group: st.pl.id });
+        head.cats++;
       }
     }
     return items;
@@ -170,13 +172,22 @@
           h('div', { class: 'mini-guide' }, rows.slice(nn.now ? 1 : 0, 1 + (W.settings.guideRows || 4)).map((p) => h('div', { class: 'mg-row' }, h('span', { class: 'mg-time' }, W.fmtTime(p[0])), h('span', { class: 'mg-title' }, p[2])))));
       };
 
-      const renderMenu = () => {
+      const renderMenu = (focusGroup) => {
+        // Each playlist's categories sit under a heading that starts compact; OK/click on it expands or compacts.
+        const selGroup = (menu.find((m) => m.sel === sel) || {}).group;
+        const shown = menu.filter((m) => !m.group || W.groupOpen('live', m.group));
         menuCol.replaceChildren(
           btn({ class: 'item small', onclick: () => W.go('search', { only: 'live' }) }, '⌕ Search channels'),
           btn({ class: 'item small', onclick: () => manageHidden() }, '◐ Hide / show categories'),
-          ...menu.map((m) => m.heading ? h('div', { class: 'menu-heading' }, m.heading, m.loading ? ' · loading…' : '', m.error ? h('span', { class: 'err' }, ' ⚠ ' + m.error) : '')
+          ...shown.map((m) => m.heading ? W.groupHeading('live', m.pid, m.heading, {
+            holdsSel: selGroup === m.pid && !W.groupOpen('live', m.pid),
+            autofocus: focusGroup ? focusGroup === m.pid : (selGroup === m.pid && !W.groupOpen('live', m.pid) && !args.focus),
+            count: m.cats || null,
+            note: [m.loading ? ' · loading…' : '', m.error ? h('span', { class: 'err' }, ' ⚠ ' + m.error) : ''],
+            toggle: () => { W.toggleGroup('live', m.pid); renderMenu(m.pid); W.focus(menuCol.querySelector(`[data-k="${CSS.escape('g:' + m.pid)}"]`)); },
+          })
             : btn({
-              class: 'item' + (m.sel === sel ? ' active' : ''), 'data-k': 'm:' + m.sel, 'data-autofocus': m.sel === sel && !args.focus ? '' : null,
+              class: 'item' + (m.group ? ' in-group' : '') + (m.sel === sel ? ' active' : ''), 'data-k': 'm:' + m.sel, 'data-autofocus': m.sel === sel && !args.focus && !focusGroup ? '' : null,
               onclick: () => { select(m.sel); const first = W.$('.f', chanCol.querySelector('.chan-list') || chanCol); if (first) W.focus(first); },
               _long: null,
             }, h('span', { class: 'item-label' }, m.label), h('span', { class: 'count' }, m.count || ''))));
@@ -237,6 +248,9 @@
         W.$$('.item.active', menuCol).forEach((x) => x.classList.remove('active'));
         const el = menuCol.querySelector(`[data-k="${CSS.escape('m:' + s)}"]`);
         if (el) el.classList.add('active');
+        const g = (menu.find((m) => m.sel === s) || {}).group;
+        W.$$('.menu-heading.holds-sel', menuCol).forEach((x) => x.classList.remove('holds-sel'));
+        if (g && !W.groupOpen('live', g)) { const hd = menuCol.querySelector(`[data-k="${CSS.escape('g:' + g)}"]`); if (hd) hd.classList.add('holds-sel'); }
         renderChannels();
       };
 
