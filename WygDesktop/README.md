@@ -13,7 +13,7 @@ Every change merged into the `app` branch is built by GitHub Actions and publish
 | Ubuntu (.deb) | https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygdesktop-latest/WygDesktop-linux.deb |
 | Ubuntu (AppImage) | https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygdesktop-latest/WygDesktop-linux.AppImage |
 
-Builds from other branches go to the `wygdesktop-test` release instead. Settings → About & updates → Check for updates installs newer builds.
+Builds from other branches go to the `wygdesktop-test` release instead. Settings → About & updates → Check for updates installs newer builds (the .deb downloads the update and installs it through Ubuntu's password window, pkexec + apt-get, then restarts).
 
 The Windows build isn't code-signed, so SmartScreen may say "Windows protected your PC": click **More info → Run anyway**.
 On Ubuntu (22.04 and 24.04 are checked on every build):
