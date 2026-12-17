@@ -1,7 +1,7 @@
 {
  "since": "2026-12-13T08:26:58Z",
  "retired": {
-  "wygtv-beta": 2,
+  "wygtv-beta": 3,
   "wygota": 5,
   "wygdesktop": 20,
   "wygtv-mac": 6,
@@ -9,7 +9,7 @@
   "wygtv-ios": 1,
   "wygtvorg": 1
  },
- "updated": "2026-12-17T03:27:09Z",
+ "updated": "2026-12-17T03:28:15Z",
  "apps": [
   {
    "id": "wygtv",
@@ -709,20 +709,6 @@
    "name": "wygota_amd64.deb",
    "count": 0
   },
-  "893728195": {
-   "app": "wygtv-beta",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygtv-beta",
-   "name": "wygtv-beta-1.0.740.apk",
-   "count": 0
-  },
-  "893728206": {
-   "app": "wygtv-beta",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygtv-beta",
-   "name": "wygtv-beta.apk",
-   "count": 1
-  },
   "893777254": {
    "app": "wygtv-ios",
    "repo": "wyglaf01/WygTV-AndroidTV",
@@ -770,6 +756,20 @@
    "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygdesktop-latest",
    "name": "WygTV-Mac-Intel.dmg",
+   "count": 0
+  },
+  "893782234": {
+   "app": "wygtv-beta",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygtv-beta",
+   "name": "wygtv-beta-1.0.741.apk",
+   "count": 0
+  },
+  "893782256": {
+   "app": "wygtv-beta",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygtv-beta",
+   "name": "wygtv-beta.apk",
    "count": 0
   }
  }
