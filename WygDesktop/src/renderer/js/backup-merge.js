@@ -88,4 +88,4 @@
   const api = { playlistsIn, plan, apply, identity };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.W.backupMerge = api;
-})(typeof window !== 'undefined' ? window : globalThis);
+})(typeof window !== 'undefined' ? window : this);
