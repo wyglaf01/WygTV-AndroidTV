@@ -113,6 +113,36 @@
     } catch (e) { W.alert('Restore', 'That file could not be restored: ' + e.message); }
   };
 
+  /** Settings → Backup → Add playlists from a backup: adds the file's playlists, keeps everything already here. */
+  W.addFromBackup = async () => {
+    const f = await W.api.file.open();
+    if (!f) return;
+    const M = W.backupMerge;
+    let incoming;
+    try { incoming = M.playlistsIn(JSON.parse(f.text)); } catch { W.alert('Add playlists', 'That file isn\'t a WygTV backup.'); return; }
+    const current = W.settings.playlists || [];
+    const { fresh, exists } = M.plan(current, incoming);
+    if (!fresh && !exists) { W.alert('Add playlists', 'That backup has no playlists to add.'); return; }
+    const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+    let override = false;
+    if (!exists) {
+      if (!(await W.confirm('Add playlists?', 'Adds ' + n(fresh, 'playlist', 'playlists') + ' from this backup. Your current playlists stay.', 'Add'))) return;
+    } else {
+      const text = (fresh ? n(fresh, 'new playlist', 'new playlists') + ' will be added. ' : '') +
+        (exists === 1 ? '1 playlist is' : exists + ' playlists are') + ' already here. Override ' + (exists === 1 ? 'it' : 'them') +
+        ' with the backup\'s login' + (fresh ? ', or add the new ' + (fresh === 1 ? 'one' : 'ones') + ' only?' : '?');
+      const i = await W.menu('Some already exist', [{ label: 'Add & override' }, { label: fresh ? 'Add new only' : 'Keep mine' }, { label: 'Cancel' }], { text });
+      if (i < 0 || i === 2) return;
+      override = i === 0;
+    }
+    const r = M.apply(current, incoming, override);
+    W.settings.playlists = r.list;
+    await savePlaylists();
+    W.toast(r.updated ? n(r.added, 'playlist added', 'playlists added') + ', ' + r.updated + ' overridden'
+      : r.added ? n(r.added, 'playlist added', 'playlists added') : 'Nothing to add');
+    W.refresh();
+  };
+
   // ------------------------------------------------------------------ online backup (Electron builds; same service and codes as WygTV on Android)
   // Saved here: { code, name, when, prefs } where prefs = the Android settings of a TV backup restored here, sent back on the
   // next backup so a TV restoring it keeps its favorites and look. Never part of a file backup.
@@ -345,10 +375,11 @@
       label: '⤓ Backup',
       render() {
         return [
-          h('div', { class: 'set-text' }, 'Save playlists, guides, favorites, My List, watch progress and settings to a file, or bring them back.'),
+          h('div', { class: 'set-text' }, 'Save playlists, guides, favorites, My List, watch progress and settings to a file, or bring them back. Add playlists from a backup keeps what\'s here and only adds the backup\'s playlists (a TV backup works too).'),
           h('div', { class: 'set-buttons' },
             btn({ class: 'button', onclick: async () => { const p = await W.api.file.save(W.isIOS ? 'wygtv-ios-backup.json' : W.isTV ? 'wygtv-tv-backup.json' : W.isWeb ? 'wygtv-web-backup.json' : 'wygdesktop-backup.json', W.backupText()); if (p) W.toast('Saved to ' + p); } }, '⤒ Save a backup'),
-            btn({ class: 'button', onclick: () => W.restoreBackup() }, '⤓ Restore a backup')),
+            btn({ class: 'button', onclick: () => W.restoreBackup() }, '⤓ Restore a backup (replaces everything)'),
+            btn({ class: 'button', onclick: () => W.addFromBackup() }, '＋ Add playlists from a backup')),
           hasOnline() ? h('div', { class: 'set-group' }, '☁ Online backup') : null,
           ...(hasOnline() ? onlineRows() : []),
           h('div', { class: 'set-group' }, 'Hidden categories'),
