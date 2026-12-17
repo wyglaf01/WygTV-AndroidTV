@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Base64 Decoder · Wyglaf</title>
+  <title>Base64 Decoder &amp; Encoder · Wyglaf</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -162,27 +162,30 @@
   </header>
 
   <div class="wrap">
-    <h1>Base64 Decoder</h1>
-    <p class="subtitle">Decode Base64-encoded posts, playlists, and media links. Everything runs locally in your browser.</p>
+    <h1>Base64 Decoder &amp; Encoder</h1>
+    <p class="subtitle">Decode Base64-encoded posts, playlists, and media links, or encode your own text to Base64. Everything runs locally in your browser.</p>
 
     <div class="card">
-      <label for="input">Base64 Input</label>
-      <textarea id="input" placeholder="Paste Base64 string here... (handles whitespace, line breaks, URL-safe, and missing padding)"></textarea>
+      <label for="input">Input</label>
+      <textarea id="input" placeholder="Paste Base64 to decode (handles whitespace, line breaks, URL-safe and missing padding), or type any text and press Encode..."></textarea>
       <div class="row">
         <button id="decodeBtn">Decode</button>
+        <button id="encodeBtn">Encode</button>
         <button class="secondary" id="clearBtn">Clear</button>
         <button class="secondary" id="sampleBtn">Load Sample</button>
       </div>
+      <label style="margin-top:0.9rem;display:flex;gap:0.5rem;align-items:center;cursor:pointer"><input type="checkbox" id="urlSafe"> URL-safe encoding (- and _ instead of + and /, no = padding)</label>
       <div id="status" class="status"></div>
     </div>
 
     <div class="card">
-      <label>Decoded Text</label>
-      <div id="output" class="output empty">Decoded content will appear here.</div>
+      <label id="outputLabel">Result</label>
+      <div id="output" class="output empty">Decoded or encoded text will appear here.</div>
       <div class="row">
         <button class="secondary" id="copyBtn">Copy Text</button>
         <button class="secondary" id="downloadTxtBtn">Download .txt</button>
         <button class="secondary" id="downloadM3uBtn">Download .m3u</button>
+        <button class="secondary" id="swapBtn">Use result as input</button>
       </div>
     </div>
 
@@ -203,6 +206,10 @@
     const linksCard = document.getElementById('linksCard');
     const status = document.getElementById('status');
     const decodeBtn = document.getElementById('decodeBtn');
+    const encodeBtn = document.getElementById('encodeBtn');
+    const swapBtn = document.getElementById('swapBtn');
+    const urlSafe = document.getElementById('urlSafe');
+    const outputLabel = document.getElementById('outputLabel');
     const clearBtn = document.getElementById('clearBtn');
     const sampleBtn = document.getElementById('sampleBtn');
     const copyBtn = document.getElementById('copyBtn');
@@ -229,6 +236,32 @@
       }
     }
 
+    function encodeBase64(text, safe) {
+      const bytes = new TextEncoder().encode(text);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      let b64 = btoa(binary);
+      if (safe) b64 = b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return b64;
+    }
+    function doEncode() {
+      const raw = input.value;
+      if (!raw) {
+        status.textContent = 'Enter some text to encode first.';
+        status.className = 'status err';
+        return;
+      }
+      output.textContent = encodeBase64(raw, urlSafe.checked);
+      output.classList.remove('empty');
+      outputLabel.textContent = 'Encoded Base64';
+      status.textContent = 'Encoded successfully.';
+      status.className = 'status ok';
+      linksCard.style.display = 'none';
+    }
+    function looksLikeBase64(str) {
+      // Base64 has no spaces (line breaks are fine) and only these characters.
+      return !/ /.test(str) && /^[A-Za-z0-9+/=_\-\r\n]+$/.test(str);
+    }
     function extractLinks(text) {
       const urlRegex = /https?:\/\/[^\s<>"']+/gi;
       const matches = text.match(urlRegex) || [];
@@ -264,8 +297,16 @@
       });
     }
 
-    function doDecode() {
+    function readable(text) {
+      const bad = (text.match(/[\u0000-\u0008\u000E-\u001F\uFFFD]/g) || []).length;
+      return text.length > 0 && bad / text.length < 0.05;
+    }
+    function doDecode(auto) {
       const raw = input.value.trim();
+      if (auto === true) {
+        // Typing or pasting: only show a result when it decodes to readable text, and never an error.
+        try { if (!readable(decodeBase64(raw))) return; } catch (e) { return; }
+      }
       if (!raw) {
         status.textContent = 'Enter some Base64 first.';
         status.className = 'status err';
@@ -275,6 +316,7 @@
         const decoded = decodeBase64(raw);
         output.textContent = decoded;
         output.classList.remove('empty');
+        outputLabel.textContent = 'Decoded Text';
         status.textContent = 'Decoded successfully.';
         status.className = 'status ok';
         const links = extractLinks(decoded);
@@ -288,14 +330,22 @@
       }
     }
 
-    decodeBtn.addEventListener('click', doDecode);
+    decodeBtn.addEventListener('click', () => doDecode());
+    encodeBtn.addEventListener('click', doEncode);
+    swapBtn.addEventListener('click', () => {
+      if (output.classList.contains('empty')) return;
+      input.value = output.textContent;
+      status.textContent = 'Result moved to the input.';
+      status.className = 'status ok';
+    });
     input.addEventListener('keydown', e => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') doDecode();
     });
 
     clearBtn.addEventListener('click', () => {
       input.value = '';
-      output.textContent = 'Decoded content will appear here.';
+      output.textContent = 'Decoded or encoded text will appear here.';
+      outputLabel.textContent = 'Result';
       output.classList.add('empty');
       status.textContent = '';
       linksCard.style.display = 'none';
@@ -331,7 +381,7 @@
     downloadTxtBtn.addEventListener('click', () => {
       const text = output.textContent;
       if (!text || output.classList.contains('empty')) return;
-      download('decoded.txt', text);
+      download(outputLabel.textContent === 'Encoded Base64' ? 'encoded.txt' : 'decoded.txt', text);
     });
 
     downloadM3uBtn.addEventListener('click', () => {
@@ -353,8 +403,9 @@
     let timeout;
     input.addEventListener('input', () => {
       clearTimeout(timeout);
-      if (input.value.trim().length > 20) {
-        timeout = setTimeout(doDecode, 600);
+      // Auto-decode only text that looks like Base64, so typing plain text to encode doesn't show errors.
+      if (input.value.trim().length > 20 && looksLikeBase64(input.value.trim())) {
+        timeout = setTimeout(() => doDecode(true), 600);
       }
     });
   </script>
