@@ -9,7 +9,7 @@
   "wygtv-ios": 1,
   "wygtvorg": 1
  },
- "updated": "2026-12-17T02:13:50Z",
+ "updated": "2026-12-17T02:23:33Z",
  "apps": [
   {
    "id": "wygtv",
@@ -44,8 +44,8 @@
   {
    "id": "wygdesktop",
    "name": "WygDesktop (Windows & Ubuntu)",
-   "total": 16,
-   "last7days": 7
+   "total": 17,
+   "last7days": 8
   },
   {
    "id": "wygtv-mac",
@@ -60,7 +60,7 @@
    "last7days": 0
   }
  ],
- "total": 337,
+ "total": 338,
  "history": {
   "2026-12-13": {
    "wygtv": 176,
@@ -108,7 +108,7 @@
    "wygota": 5,
    "wygtvorg": 1,
    "wygfreetv": 120,
-   "wygdesktop": 16,
+   "wygdesktop": 17,
    "wygtv-mac": 6,
    "wygtv-ios": 1
   }
@@ -700,7 +700,7 @@
    "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygdesktop-latest",
    "name": "WygDesktop-Setup.exe",
-   "count": 0
+   "count": 1
   },
   "893247046": {
    "app": "wygdesktop",
