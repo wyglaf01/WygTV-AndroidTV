@@ -471,11 +471,14 @@
     try {
       const r = await W.api.update.check();
       if (!r.available) { if (manual) W.alert('Up to date', 'You have the newest ' + W.brand + ' (' + r.current + ').'); return; }
-      const go = await W.confirm('Update available', r.kind === 'ios' ? `${W.brand} ${r.latest} is ready (you have ${r.current}). Open AltStore to update?` : r.kind === 'mac' ? `${W.brand} ${r.latest} is ready (you have ${r.current}). Download it now? Open the downloaded file and drag ${W.brand} into Applications to replace this one.` : `${W.brand} ${r.latest} is ready (you have ${r.current}). Install it now?`, r.kind === 'ios' ? 'Open AltStore' : r.kind === 'deb' || r.kind === 'mac' ? 'Download' : 'Install', 'Later');
+      const go = await W.confirm('Update available', r.kind === 'ios' ? `${W.brand} ${r.latest} is ready (you have ${r.current}). Open AltStore to update?` : r.kind === 'mac' ? `${W.brand} ${r.latest} is ready (you have ${r.current}). Download it now? Open the downloaded file and drag ${W.brand} into Applications to replace this one.` : r.kind === 'deb' ? `${W.brand} ${r.latest} is ready (you have ${r.current}). Install it now? Ubuntu will ask for your password, then ${W.brand} restarts on the new version.` : `${W.brand} ${r.latest} is ready (you have ${r.current}). Install it now?`, r.kind === 'ios' ? 'Open AltStore' : r.kind === 'mac' ? 'Download' : 'Install', 'Later');
       if (!go) return;
       const b = W.busy('Downloading the update…');
-      W.api.onUpdateProgress((p) => b.set('Downloading the update… ' + p + '%'));
-      try { await W.api.update.install(r); } finally { b.close(); }
+      W.api.onUpdateProgress((p) => b.set(p === 'install' ? 'Installing… enter your password in the Ubuntu window if asked.' : 'Downloading the update… ' + p + '%'));
+      let res;
+      try { res = await W.api.update.install(r); } catch (e) { b.close(); W.alert('Update', e.message); return; }
+      b.close();
+      if (res === 'restarting' || res === 'installing') W.toast('Restarting ' + W.brand + '…');
     } catch (e) { if (manual) W.alert('Updates', 'Could not check for updates: ' + e.message); }
   };
 
