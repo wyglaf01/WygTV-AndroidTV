@@ -9,13 +9,13 @@
   "wygtv-ios": 1,
   "wygtvorg": 1
  },
- "updated": "2026-12-17T16:40:22Z",
+ "updated": "2026-12-17T22:13:47Z",
  "apps": [
   {
    "id": "wygtv",
    "name": "WygTV for Android TV & Fire TV",
-   "total": 187,
-   "last7days": 11
+   "total": 188,
+   "last7days": 12
   },
   {
    "id": "wygtv-beta",
@@ -38,8 +38,8 @@
   {
    "id": "wygfreetv",
    "name": "WygFreeTv",
-   "total": 120,
-   "last7days": 31
+   "total": 121,
+   "last7days": 32
   },
   {
    "id": "wygdesktop",
@@ -60,7 +60,7 @@
    "last7days": 0
   }
  ],
- "total": 345,
+ "total": 347,
  "history": {
   "2026-12-13": {
    "wygtv": 176,
@@ -103,11 +103,11 @@
    "wygtv-ios": 1
   },
   "2026-12-17": {
-   "wygtv": 187,
+   "wygtv": 188,
    "wygtv-beta": 5,
    "wygota": 5,
    "wygtvorg": 1,
-   "wygfreetv": 120,
+   "wygfreetv": 121,
    "wygdesktop": 20,
    "wygtv-mac": 6,
    "wygtv-ios": 1
@@ -651,7 +651,7 @@
    "repo": "wyglaf01/WygFreeTv",
    "tag": "v1.0.146-54",
    "name": "wygfreetv.apk",
-   "count": 30
+   "count": 31
   },
   "876908186": {
    "app": "wygfreetv",
@@ -672,7 +672,7 @@
    "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.725",
    "name": "wygtv.apk",
-   "count": 4
+   "count": 5
   },
   "893154062": {
    "app": "wygtvorg",
