@@ -1,0 +1,36 @@
+/* WygTV for Samsung TVs: small changes on top of WygDesktop's styles.css (loaded after it). */
+
+/* Chromium 69 ignores `scrollbar-width: none`; hide those scrollbars the older way. */
+html.tizen .strip::-webkit-scrollbar { display: none; }
+
+/* Samsung remotes have no mouse pointer on most screens; never leave an arrow over the picture. */
+html.tizen #player.full { cursor: none; }
+
+/* Video in Samsung's AVPlay (web/tizen-avplay.js) is drawn on a plane underneath the page. The player's <object>
+   shows it; the player itself must not paint over it. */
+html.avplay #player, html.avplay #player .video { background: transparent; }
+/* Full screen: nothing behind the player, and a see-through page, so the picture always shows. */
+html.av-full, html.av-full body { background: transparent; }
+html.av-full #backdrop, html.av-full #screen { visibility: hidden; }
+
+/* A channel number typed with the remote outside the player (tizen-bridge.js). */
+.tv-num { position: fixed; top: 30px; right: 40px; z-index: 50; font-size: 56px; font-weight: 700; color: var(--accent, #c9a14a); text-shadow: 0 2px 12px #000; pointer-events: none; }
+
+/* Settings → About → Diagnostics: one fact per line, small enough to fit on one screen for a photo. */
+html.tizen .dialog.menu.wide .dialog-text { white-space: pre-line; font-size: 16px; line-height: 1.45; max-width: 1400px; }
+
+/* "📱 Type on your phone" (tizen-phone.js): the QR code, big and centred, with room around it for phone cameras. */
+html.tizen .phone-dialog { align-items: center; text-align: center; }
+html.tizen .phone-dialog .dialog-text { white-space: pre-line; }
+html.tizen .phone-qr { display: block; margin: 8px auto 14px; width: 340px; height: 340px; image-rendering: pixelated; border-radius: 8px; }
+
+/* Size of text and menus (tizen-legacy.js): #app is laid out at 1/z of the screen and magnified z×, so it fills
+   the screen with everything z× bigger. Pop-ups and the player are inside #app, so they scale with it. */
+html.tv-zoom #app {
+  top: 0; left: 0; right: auto; bottom: auto;
+  width: calc(100vw / var(--tvz)); height: calc(100vh / var(--tvz));
+  transform: scale(var(--tvz)); transform-origin: 0 0;
+}
+/* Sizes given in vw/vh are screen sizes, which the magnification would make too big: divide them back. */
+html.tv-zoom .dialog { max-height: calc(86vh / var(--tvz)); }
+html.tv-zoom #player.mini { width: 420px; }

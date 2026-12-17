@@ -159,6 +159,20 @@ final class Xmltv {
     }
 
     /** Programmes from the one airing at {@code now} onwards, at most {@code limit}. */
+    /** For catch-up: every programme that ended after {@code from} and started before now, then up to {@code limit} from now on. */
+    static List<Program> since(List<Program> all, long from, long now, int limit) {
+        List<Program> out = new ArrayList<>();
+        int ahead = 0;
+        for (Program p : all) {
+            if (p.stop <= from) continue;
+            boolean past = p.stop <= now;
+            if (!past && ahead >= limit) break;
+            if (!past) ahead++;
+            out.add(p);
+        }
+        return out;
+    }
+
     static List<Program> upcoming(List<Program> all, long now, int limit) {
         List<Program> out = new ArrayList<>();
         for (Program p : all) {

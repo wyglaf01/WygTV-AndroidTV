@@ -1,0 +1,3 @@
+73c1d261665ceb67dbbff8d1f42e129b161e342743274c0e6b3c3796cbff9edf  WygVerify-1.5-Android.apk
+23983ab701228b251920b76c03d082a7b4a86b13cc5162b007cfb6c7f433e4dd  WygVerify-1.5-Ubuntu-amd64.deb
+8bb51e919248616d6621f45e21c6eca939696ad2957a2370bfa9da48fcd883c4  WygVerify-1.5-Windows-x64.exe
