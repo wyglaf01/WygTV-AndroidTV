@@ -72,6 +72,16 @@
         <button id="backupBtn">Download WygTV backup (.json)</button>
         <button class="secondary" id="copyBackupBtn">Copy backup JSON</button>
       </div>
+      <div class="online">
+        <label style="margin-top:1.1rem">Or save the selected accounts as a WygTV online backup</label>
+        <div class="row" style="margin-top:.4rem">
+          <input type="text" id="onlineName" maxlength="60" placeholder="Backup name (e.g. Smith family)" style="flex:1;min-width:180px">
+          <input type="text" id="onlineCode" maxlength="20" placeholder="Existing code (optional)" style="flex:1;min-width:180px">
+          <button id="onlineBtn">Save to online backup</button>
+        </div>
+        <div id="onlineResult" class="notice"></div>
+        <p class="warn" style="margin-top:.4rem">Restore it in WygTv with Settings → Manage app → Online backup → Restore with a code. The backup is locked with its code in this browser before it is sent, so wyglaf.com never sees the code or the logins. Anyone with the code can restore it, so only share it with people you trust.</p>
+      </div>
       <p class="warn">Restoring in WygTv replaces the app's current playlists and settings with the accounts in this file — that is how the app's restore works. To only add one account, add it inside the app instead.</p>
     </div>
 
@@ -101,6 +111,10 @@
     const copyBtn = document.getElementById("copyBtn");
     const backupBtn = document.getElementById("backupBtn");
     const copyBackupBtn = document.getElementById("copyBackupBtn");
+    const onlineBtn = document.getElementById("onlineBtn");
+    const onlineName = document.getElementById("onlineName");
+    const onlineCode = document.getElementById("onlineCode");
+    const onlineResult = document.getElementById("onlineResult");
     const selAll = document.getElementById("selAll");
     const selNone = document.getElementById("selNone");
 
@@ -320,6 +334,7 @@
       selCount.textContent = n + " selected";
       backupBtn.disabled = n === 0;
       copyBackupBtn.disabled = n === 0;
+      onlineBtn.disabled = n === 0;
     }
 
     function renderResults(all) {
@@ -439,6 +454,75 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       notice.textContent = `Backup built with ${items.length} account(s). Put it in Download/WygTV (or pick it in the app) and use Restore in WygTv.`;
     };
+    // ---- WygTV online backup (same format and encryption as the app's OnlineCode.java) --------
+    // Code: 12 Crockford base-32 characters (K7QM-4XHT-9RPB). Stored at wyglaf.com/tvbackup/<SHA-256 id>, sealed
+    // with AES-256-GCM under a PBKDF2-HMAC-SHA1 (20000 rounds) key from the code, gzip inside. The code never leaves here.
+    const CODE_ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+    function normalizeCode(typed) {
+      let out = "";
+      for (let c of String(typed || "").toUpperCase()) {
+        if (" -_.".includes(c)) continue;
+        if (c === "O") c = "0"; else if (c === "I" || c === "L") c = "1"; else if (c === "U") c = "V";
+        if (!CODE_ABC.includes(c)) return null;
+        out += c;
+      }
+      return out.length === 12 ? out : null;
+    }
+    function prettyCode(c) { return c.slice(0, 4) + "-" + c.slice(4, 8) + "-" + c.slice(8); }
+    function newCode() {
+      const r = crypto.getRandomValues(new Uint8Array(12));
+      let c = "";
+      for (const b of r) c += CODE_ABC[b & 31];
+      return c;
+    }
+    function b64(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+    async function codeId(code) {
+      const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("wygtv-online-backup-id:" + code));
+      return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    async function gzip(text) {
+      const stream = new Blob([new TextEncoder().encode(text)]).stream().pipeThrough(new CompressionStream("gzip"));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    async function seal(code, plain) {
+      const enc = new TextEncoder();
+      const base = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: enc.encode("wygtv-online-backup-key-v1"), iterations: 20000, hash: "SHA-1" },
+        base, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, tagLength: 128 }, key, await gzip(plain)));
+      return { v: 1, iv: b64(iv), data: b64(data) };
+    }
+    onlineBtn.onclick = async () => {
+      const items = selectedItems();
+      if (!items.length) { onlineResult.textContent = "Tick at least one account first."; return; }
+      const typed = onlineCode.value.trim();
+      const code = typed ? normalizeCode(typed) : newCode();
+      if (!code) { onlineResult.textContent = "That isn't a backup code. It has 12 letters and numbers, like K7QM-4XHT-9RPB."; return; }
+      if (typed && !confirm("Save over the online backup " + prettyCode(code) + "? Whoever restores that code will get these " + items.length + " account(s) instead of what was there.")) return;
+      const name = onlineName.value.trim().slice(0, 60);
+      onlineBtn.disabled = true;
+      onlineResult.textContent = "Saving…";
+      try {
+        const backup = buildBackup(items);
+        backup.name = name;
+        const body = await seal(code, JSON.stringify(backup));
+        body.name = name; // readable on the owner page, like the app does
+        const res = await fetch("/tvbackup/" + await codeId(code), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error("the server answered " + res.status);
+        onlineCode.value = prettyCode(code);
+        onlineResult.innerHTML = "Saved " + items.length + " account(s). Code: <strong style=\"font-family:ui-monospace,monospace;font-size:1.15em;color:var(--gold)\">" + prettyCode(code) + "</strong> — write it down; it can't be shown again later.";
+      } catch (e) {
+        onlineResult.textContent = "Couldn't save the online backup: " + (e.message || e) + ".";
+      } finally {
+        onlineBtn.disabled = selectedItems().length === 0;
+      }
+    };
+
     copyBackupBtn.onclick = async () => {
       const items = selectedItems();
       if (!items.length) return;
