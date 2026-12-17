@@ -72,6 +72,13 @@ body { font-size: 16px; }
 .item.active { color: var(--accent); background: rgba(var(--focus-rgb), .25); }
 .item:focus, .item:hover { background: var(--focus); color: var(--text); border-color: var(--stroke-focus); }
 .menu-heading { color: var(--copper); text-transform: uppercase; letter-spacing: 1.5px; font-size: 13px; padding: 16px 14px 6px; border-top: 1px solid rgba(var(--stroke-rgb), .35); margin-top: 8px; }
+.menu-heading.group { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 9px; border: 1px solid transparent; cursor: pointer; }
+.menu-heading.group .g-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-heading.group .g-arrow { width: 14px; font-size: 14px; }
+.menu-heading.group .count { color: var(--hint); font-size: 13px; letter-spacing: 0; }
+.menu-heading.group.holds-sel { color: var(--accent); background: rgba(var(--focus-rgb), .25); }
+.menu-heading.group:focus, .menu-heading.group:hover { background: var(--focus); color: var(--text); border-color: var(--stroke-focus); }
+.item.in-group { padding-left: 30px; }
 
 .img { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; background: rgba(var(--panel-rgb), .6); }
 .img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }

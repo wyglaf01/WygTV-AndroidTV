@@ -43,23 +43,38 @@
         return all.filter((m) => m.pid === pid && m.cat === cat);
       };
 
-      const renderMenu = () => {
+      const renderMenu = (focusGroup) => {
         const cats = D.vodCats(kind).filter((c) => !D.hiddenCat(c.pid, 'v' + c.id));
-        const entries = [['search', '⌕ Search ' + label.toLowerCase()], ['mylist', '＋ My List'], ['continue', '▶ Continue watching'], ['recent', '✦ Recently added'], ['all', 'All ' + label.toLowerCase()],
-          ...cats.map((c) => [c.key, c.name, c])];
-        menuCol.replaceChildren(...entries.map(([k, l, c]) => {
-          const el = btn({ class: 'item' + (k === sel ? ' active' : ''), 'data-k': 'm:' + k, 'data-autofocus': k === sel ? '' : null,
+        const scope = kind;
+        const selCat = cats.find((c) => c.key === sel);
+        const entries = [['search', '⌕ Search ' + label.toLowerCase()], ['mylist', '＋ My List'], ['continue', '▶ Continue watching'], ['recent', '✦ Recently added'], ['all', 'All ' + label.toLowerCase()]];
+        const out = entries.map(([k, l]) => item(k, l));
+        // Categories grouped under each playlist's heading; headings start compact and expand/compact on OK or click.
+        const groups = new Map();
+        for (const c of cats) { if (!groups.has(c.pid)) groups.set(c.pid, { name: c.plName, cats: [] }); groups.get(c.pid).cats.push(c); }
+        for (const [pid, g] of groups) {
+          const open = W.groupOpen(scope, pid);
+          const holds = !!selCat && selCat.pid === pid && !open;
+          out.push(W.groupHeading(scope, pid, g.name, {
+            holdsSel: holds, count: g.cats.length, autofocus: focusGroup ? focusGroup === pid : holds,
+            toggle: () => { W.toggleGroup(scope, pid); renderMenu(pid); W.focus(menuCol.querySelector(`[data-k="${CSS.escape('g:' + pid)}"]`)); },
+          }));
+          if (open) for (const c of g.cats) out.push(item(c.key, c.cat, c, focusGroup));
+        }
+        menuCol.replaceChildren(...out);
+        function item(k, l, c, fg) {
+          const el = btn({ class: 'item' + (c ? ' in-group' : '') + (k === sel ? ' active' : ''), 'data-k': 'm:' + k, 'data-autofocus': k === sel && !fg ? '' : null,
             onclick: () => { if (k === 'search') { W.go('search', { only: kind }); return; } select(k); const f = W.$('.poster', gridCol); if (f) W.focus(f); } }, h('span', { class: 'item-label' }, l));
           if (k !== 'search') el._onfocus = W.keyOnly(W.debounce(() => { if (el === document.activeElement && sel !== k) select(k); }, 400));
           if (c) el._long = () => W.menu(c.name, [{ label: '◐ Hide this category', action: () => { D.setHiddenCat(c.pid, 'v' + c.id, true); W.toast('Hidden. Settings → Hidden categories brings it back.'); renderMenu(); } }]);
           return el;
-        }));
+        }
       };
 
       const renderGrid = () => {
         if (io) io.disconnect();
         const list = listFor(sel);
-        const title = h('div', { class: 'col-title' }, (menuCol.querySelector('.item.active .item-label') || {}).textContent || label, '  ·  ' + list.length);
+        const title = h('div', { class: 'col-title' }, (menuCol.querySelector('.item.active .item-label') || {}).textContent || (D.vodCats(kind).find((c) => c.key === sel) || {}).name || label, '  ·  ' + list.length);
         const grid = h('div', { class: 'poster-grid' });
         const sentinel = h('div', { class: 'sentinel' });
         let shown = 0;
@@ -82,6 +97,9 @@
         W.$$('.item.active', menuCol).forEach((x) => x.classList.remove('active'));
         const el = menuCol.querySelector(`[data-k="${CSS.escape('m:' + k)}"]`);
         if (el) el.classList.add('active');
+        W.$$('.menu-heading.holds-sel', menuCol).forEach((x) => x.classList.remove('holds-sel'));
+        const c = D.vodCats(kind).find((x) => x.key === k);
+        if (c && !W.groupOpen(kind, c.pid)) { const hd = menuCol.querySelector(`[data-k="${CSS.escape('g:' + c.pid)}"]`); if (hd) hd.classList.add('holds-sel'); }
         renderGrid();
       };
 
@@ -93,7 +111,7 @@
         const had = document.activeElement && document.activeElement.dataset.k;
         renderMenu(); renderGrid();
         const f = had && document.querySelector(`[data-k="${CSS.escape(had)}"]`);
-        W.focus(f || menuCol.querySelector('.item.active') || menuCol.querySelector('.f'));
+        W.focus(f || menuCol.querySelector('.item.active') || menuCol.querySelector('.menu-heading.holds-sel') || menuCol.querySelector('.f'));
       });
       entry.cleanup = () => { if (io) io.disconnect(); };
       return h('div', { class: 'screen vod' },
