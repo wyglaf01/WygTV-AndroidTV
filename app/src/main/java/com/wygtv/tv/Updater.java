@@ -29,9 +29,9 @@ import java.net.URL;
 final class Updater {
     /** The beta is its own app (com.wygtv.tv.beta) and updates from the beta; the release updates from the latest release. */
     static final boolean BETA = BuildConfig.APPLICATION_ID.endsWith(".beta");
-    static final String RELEASE = Brand.OTA ? Brand.OTA_RELEASE : BETA ? "https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygtv-beta/"
+    static final String RELEASE = Brand.OTA ? Brand.OTA_RELEASE : Brand.IPTV ? Brand.IPTV_RELEASE : BETA ? "https://github.com/wyglaf01/WygTV-AndroidTV/releases/download/wygtv-beta/"
             : "https://github.com/wyglaf01/WygTV-AndroidTV/releases/latest/download/";
-    static final String APK = Brand.OTA ? Brand.OTA_APK : BETA ? "wygtv-beta.apk" : "wygtv.apk";
+    static final String APK = Brand.OTA ? Brand.OTA_APK : Brand.IPTV ? Brand.IPTV_APK : BETA ? "wygtv-beta.apk" : "wygtv.apk";
     static final String PREF_AUTO = "update_check_startup";
     /** versionCode WygTV had when it started installing an update; read again on the next start. */
     static final String PREF_FROM = "update_from";
