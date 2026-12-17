@@ -105,11 +105,12 @@ final class Backup {
 
     /** The Local backups list: back up now, restore, delete. {@code after} redraws Settings. */
     static void localMenu(MainActivity a, Runnable after) {
-        String[] items = {"Back up playlists", "Restore a local backup", "Delete local backups"};
+        String[] items = {"Back up playlists", "Restore a local backup (replaces everything)", "Add playlists from a backup", "Delete local backups"};
         new Dialogs.Builder(a).setTitle("Local backups")
                 .setItems(items, (d, w) -> {
                     if (w == 0) { backup(a); after.run(); }
                     else if (w == 1) restoreLocal(a);
+                    else if (w == 2) addPlaylists(a);
                     else delete(a, after);
                 })
                 .setNegativeButton("Close", null).show();
@@ -170,12 +171,17 @@ final class Backup {
 
     /** Where the restore list was opened from: the first screen also offers an online code, Local backups doesn't. */
     private static boolean withOnline = true;
+    /** True while picking a backup to ADD playlists from (merge), false for a full restore (replace). */
+    private static boolean addMode = false;
 
     /** Restore list with every local backup, plus "Restore an online backup with a code" (first screen). */
-    static void restore(MainActivity a) { withOnline = true; restoreAgain(a); }
+    static void restore(MainActivity a) { addMode = false; withOnline = true; restoreAgain(a); }
 
     /** Settings → Manage app → Local backups → Restore a local backup: backup files only. */
-    static void restoreLocal(MainActivity a) { withOnline = false; restoreAgain(a); }
+    static void restoreLocal(MainActivity a) { addMode = false; withOnline = false; restoreAgain(a); }
+
+    /** Settings → Local backups → Add playlists from a backup: merges playlists, keeps everything already here. */
+    static void addPlaylists(MainActivity a) { addMode = true; withOnline = false; restoreAgain(a); }
 
     /** Also used after the storage permission answer, keeping the list the person opened. */
     static void restoreAgain(MainActivity a) {
@@ -207,20 +213,25 @@ final class Backup {
         boolean canPick = pick.resolveActivity(a.getPackageManager()) != null;
         if (canPick) labels.add("Choose a file from another folder…");
         if (online) labels.add("☁  Restore an online backup with a code…");
-        if (labels.isEmpty()) { Menus.alert(a, "There are no local backups on this TV yet. Use Back up playlists to make one."); return; }
-        new Dialogs.Builder(a).setTitle(online ? "Restore which backup?" : "Restore which local backup?").setItems(labels.toArray(new String[0]), (d, w) -> {
+        if (labels.isEmpty()) {
+            Menus.alert(a, addMode ? "There are no local backups on this TV. Pick the backup file with “Add playlists from a backup” after saving one."
+                    : "There are no local backups on this TV yet. Use Back up playlists to make one.");
+            return;
+        }
+        String title = addMode ? "Add playlists from which backup?" : online ? "Restore which backup?" : "Restore which local backup?";
+        new Dialogs.Builder(a).setTitle(title).setItems(labels.toArray(new String[0]), (d, w) -> {
             int i = w;
             if (online && i == labels.size() - 1) { OnlineBackup.askCode(a); return; }
             if (i >= files.size()) { a.startActivityForResult(pick, REQ_PICK); return; }
             File f = files.get(i);
-            try (InputStream in = new FileInputStream(f)) { confirm(a, read(in), label(f.getName())); }
+            try (InputStream in = new FileInputStream(f)) { String text = read(in); if (addMode) confirmAdd(a, text, label(f.getName())); else confirm(a, text, label(f.getName())); }
             catch (Exception e) { Menus.alert(a, "Couldn't read that backup."); }
         }).setNegativeButton("Cancel", null).show();
     }
 
     static void onPicked(MainActivity a, Uri uri) {
         if (uri == null) return;
-        try (InputStream in = a.getContentResolver().openInputStream(uri)) { confirm(a, read(in), "this backup"); }
+        try (InputStream in = a.getContentResolver().openInputStream(uri)) { String text = read(in); if (addMode) confirmAdd(a, text, "this backup"); else confirm(a, text, "this backup"); }
         catch (Exception e) { Menus.alert(a, "Couldn't read that file."); }
     }
 
@@ -228,6 +239,56 @@ final class Backup {
         JSONObject backup;
         try { backup = new JSONObject(text); } catch (Exception e) { Menus.alert(a, "That file isn't a WygTV backup."); return; }
         confirm(a, backup, label, null);
+    }
+
+    private static void confirmAdd(MainActivity a, String text, String label) {
+        JSONObject backup;
+        try { backup = new JSONObject(text); } catch (Exception e) { Menus.alert(a, "That file isn't a WygTV backup."); return; }
+        confirmAdd(a, backup, label, null);
+    }
+
+    /** Asks, then ADDS {@code backup}'s playlists to this TV, keeping everything already here. */
+    static void confirmAdd(MainActivity a, JSONObject backup, String label, Runnable before) {
+        JSONObject values = backup.optJSONObject("prefs");
+        if (!"WygTV".equals(backup.optString("app")) || values == null) { Menus.alert(a, "That isn't a WygTV backup."); return; }
+        int[] plan;
+        try { plan = planAdd(a.prefs, values); } catch (Exception e) { Menus.alert(a, "Couldn't read that backup."); return; }
+        int fresh = plan[0], exists = plan[1];
+        if (fresh == 0 && exists == 0) { Menus.alert(a, "That backup has no playlists to add."); return; }
+        if (exists == 0) {
+            new Dialogs.Builder(a).setTitle("Add playlists?")
+                    .setMessage("Adds " + count(fresh, "playlist", "playlists") + " from " + label + " to this TV. Your current playlists stay.")
+                    .setPositiveButton("Add", (d, w) -> doAdd(a, values, false, before))
+                    .setNegativeButton("Cancel", null).show();
+            return;
+        }
+        String msg = (fresh > 0 ? count(fresh, "new playlist", "new playlists") + " will be added. " : "")
+                + (exists == 1 ? "1 playlist is" : exists + " playlists are") + " already on this TV. "
+                + "Override " + (exists == 1 ? "it" : "them") + " with the backup's login"
+                + (fresh > 0 ? ", or add the new " + (fresh == 1 ? "one" : "ones") + " only?" : "?");
+        new Dialogs.Builder(a).setTitle("Some already exist").setMessage(msg)
+                .setPositiveButton("Add & override", (d, w) -> doAdd(a, values, true, before))
+                .setNeutralButton(fresh > 0 ? "Add new only" : "Keep mine", (d, w) -> doAdd(a, values, false, before))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static void doAdd(MainActivity a, JSONObject values, boolean override, Runnable before) {
+        int[] res;
+        try { res = applyAdd(a.prefs, values, override); } catch (Exception e) { Menus.alert(a, "Couldn't add the playlists. Nothing was changed."); return; }
+        // If this TV had no playlist selected, make one of the added ones active so a screen shows.
+        if (a.library.activeId().isEmpty()) {
+            JSONArray all = a.library.all();
+            JSONObject last = all.length() > 0 ? all.optJSONObject(all.length() - 1) : null;
+            if (last != null) a.library.activate(last);
+        }
+        if (before != null) before.run();
+        a.afterRestore();
+        int added = res[0], updated = res[1];
+        String t = updated > 0
+                ? count(added, "playlist added", "playlists added") + ", " + updated + " overridden"
+                : added == 0 ? "Nothing to add" : count(added, "playlist added", "playlists added");
+        Toast.makeText(a, t, Toast.LENGTH_LONG).show();
     }
 
     /** Asks, then restores {@code backup} (an {@link #export} object); {@code before} runs just before the reload. */
@@ -253,24 +314,96 @@ final class Backup {
             String k = it.next();
             // Backups made while the (removed) network drive option was set carry its address and sign-in: leave them out.
             if (k.startsWith(OLD_NETDRIVE) || k.startsWith(ONLINE)) continue;
-            JSONObject item = values.getJSONObject(k);
-            switch (item.getString("t")) {
-                case "s": e.putString(k, item.getString("v")); break;
-                case "b": e.putBoolean(k, item.getBoolean("v")); break;
-                case "i": e.putInt(k, item.getInt("v")); break;
-                case "l": e.putLong(k, item.getLong("v")); break;
-                case "f": e.putFloat(k, (float) item.getDouble("v")); break;
-                case "set": {
-                    JSONArray arr = item.getJSONArray("v");
-                    Set<String> s = new HashSet<>();
-                    for (int i = 0; i < arr.length(); i++) s.add(arr.getString(i));
-                    e.putStringSet(k, s);
-                    break;
-                }
-                default: break;
-            }
+            put(e, k, values.getJSONObject(k));
         }
         e.commit();
+    }
+
+    /** Writes one typed value ({"t":..,"v":..}) from a backup into the editor. */
+    private static void put(SharedPreferences.Editor e, String k, JSONObject item) throws Exception {
+        switch (item.getString("t")) {
+            case "s": e.putString(k, item.getString("v")); break;
+            case "b": e.putBoolean(k, item.getBoolean("v")); break;
+            case "i": e.putInt(k, item.getInt("v")); break;
+            case "l": e.putLong(k, item.getLong("v")); break;
+            case "f": e.putFloat(k, (float) item.getDouble("v")); break;
+            case "set": {
+                JSONArray arr = item.getJSONArray("v");
+                Set<String> s = new HashSet<>();
+                for (int i = 0; i < arr.length(); i++) s.add(arr.getString(i));
+                e.putStringSet(k, s);
+                break;
+            }
+            default: break;
+        }
+    }
+
+    // ---------------------------------------------------------- add playlists (merge, keeps existing)
+
+    /** Identity of a playlist for "already on this TV?": Xtream by server+username, others by URL. */
+    private static String playlistIdentity(JSONObject p) {
+        String type = p.optString("type");
+        if (Library.XTREAM.equals(type))
+            return "x|" + p.optString("host").replaceAll("/+$", "").toLowerCase(Locale.ROOT) + "|" + p.optString("user");
+        return "u|" + p.optString("url").replaceAll("/+$", "").toLowerCase(Locale.ROOT);
+    }
+
+    private static JSONArray backupPlaylists(JSONObject values) throws Exception {
+        JSONObject item = values.optJSONObject("playlists");
+        return item == null ? new JSONArray() : new JSONArray(item.optString("v", "[]"));
+    }
+
+    private static JSONArray currentPlaylists(SharedPreferences prefs) {
+        try { return new JSONArray(prefs.getString("playlists", "[]")); } catch (Exception e) { return new JSONArray(); }
+    }
+
+    /** How many playlists in {@code values} are new to this TV, and how many already exist: {new, existing}. */
+    static int[] planAdd(SharedPreferences prefs, JSONObject values) throws Exception {
+        JSONArray backup = backupPlaylists(values), current = currentPlaylists(prefs);
+        Set<String> have = new HashSet<>();
+        for (int i = 0; i < current.length(); i++) { JSONObject p = current.optJSONObject(i); if (p != null) have.add(playlistIdentity(p)); }
+        int fresh = 0, exists = 0;
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < backup.length(); i++) {
+            JSONObject p = backup.optJSONObject(i);
+            if (p == null || (!Library.XTREAM.equals(p.optString("type")) && p.optString("url").isEmpty())) continue;
+            String id = playlistIdentity(p);
+            if (!seen.add(id)) continue; // ignore duplicates inside the backup
+            if (have.contains(id)) exists++; else fresh++;
+        }
+        return new int[]{fresh, exists};
+    }
+
+    /**
+     * Adds the backup's playlists to the ones already on this TV without erasing anything.
+     * New accounts are appended; an account that already exists is left alone unless {@code override}
+     * is set, in which case its password, expiry and guide link are updated. Returns {added, updated}.
+     */
+    static int[] applyAdd(SharedPreferences prefs, JSONObject values, boolean override) throws Exception {
+        JSONArray backup = backupPlaylists(values), current = currentPlaylists(prefs);
+        Map<String, Integer> pos = new java.util.HashMap<>();
+        for (int i = 0; i < current.length(); i++) { JSONObject p = current.optJSONObject(i); if (p != null) pos.put(playlistIdentity(p), i); }
+        int added = 0, updated = 0;
+        for (int i = 0; i < backup.length(); i++) {
+            JSONObject pl = backup.optJSONObject(i);
+            if (pl == null || (!Library.XTREAM.equals(pl.optString("type")) && pl.optString("url").isEmpty())) continue;
+            String id = playlistIdentity(pl);
+            Integer at = pos.get(id);
+            if (at != null) {
+                if (!override) continue;
+                JSONObject ex = current.getJSONObject(at);
+                ex.put("pass", pl.optString("pass"));
+                ex.put("expiry", pl.optString("expiry"));
+                if (pl.has("epg")) ex.put("epg", pl.optString("epg"));
+                updated++;
+            } else {
+                current.put(pl);
+                pos.put(id, current.length() - 1);
+                added++;
+            }
+        }
+        prefs.edit().putString("playlists", current.toString()).apply();
+        return new int[]{added, updated};
     }
 
     /** Forgets the address and sign-in the removed network drive option saved on this device (run at start-up). */

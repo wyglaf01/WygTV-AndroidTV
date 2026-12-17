@@ -278,7 +278,9 @@ final class Library {
         } else if (name.equals("get_short_epg")) {
             int limit = 4;
             try { limit = Integer.parseInt(args.containsKey("limit") ? args.get("limit") : "4"); } catch (NumberFormatException ignored) { }
-            JSONArray epg = shortEpg(args.containsKey("stream_id") ? args.get("stream_id") : "", limit);
+            long from = 0;
+            try { from = Long.parseLong(args.containsKey("from") ? args.get("from") : "0") * 1000L; } catch (NumberFormatException ignored) { }
+            JSONArray epg = shortEpg(args.containsKey("stream_id") ? args.get("stream_id") : "", limit, from);
             out.put("epg_listings", epg == null ? new JSONArray() : epg);
             return out;
         }
@@ -368,6 +370,45 @@ final class Library {
         return p.optString("host") + "/live/" + XtreamProtocol.encode(p.optString("user")) + "/" + XtreamProtocol.encode(p.optString("pass")) + "/" + id + "." + ext;
     }
 
+    // ------------------------------------------------------------------ catch-up
+
+    /** Xtream server time zones by playlist id (catch-up addresses give the start in the server's own time). */
+    private final Map<String, java.util.TimeZone> serverZones = new HashMap<>();
+
+    private java.util.TimeZone serverZone(String host, String user, String pass) {
+        String key = host + "|" + user;
+        synchronized (serverZones) { java.util.TimeZone z = serverZones.get(key); if (z != null) return z; }
+        java.util.TimeZone z = java.util.TimeZone.getDefault();
+        try {
+            JSONObject info = new JSONObject(download(host + "/player_api.php?username=" + XtreamProtocol.encode(user) + "&password=" + XtreamProtocol.encode(pass), 15000).trim());
+            String tz = info.optJSONObject("server_info") == null ? "" : info.optJSONObject("server_info").optString("timezone");
+            if (!tz.isEmpty()) z = java.util.TimeZone.getTimeZone(tz);
+        } catch (Exception ignored) { }
+        synchronized (serverZones) { serverZones.put(key, z); }
+        return z;
+    }
+
+    /**
+     * The address that plays a past programme (start to end, epoch ms) of a catch-up channel, from its own playlist,
+     * or null when it can't be built. Call off the UI thread.
+     */
+    String catchupUrl(JSONObject ch, long start, long end) throws Exception {
+        String pid = ch.optString("playlist");
+        JSONObject p = pid.isEmpty() || pid.equals(activeId()) ? null : find(pid);
+        String sid = ch.optString("stream_id");
+        boolean m3uList = p == null ? activeIsM3u() : M3U.equals(p.optString("type"));
+        if (m3uList) {
+            M3u.Channel c = (p == null ? m3uBlocking() : m3uOf(p)).byId.get(sid);
+            if (c == null || c.catchupDays <= 0) return null;
+            return Catchup.m3uUrl(c.url, c.catchup, c.catchupSource, start, end, System.currentTimeMillis());
+        }
+        String host, user, pass;
+        if (p != null) { host = p.optString("host"); user = p.optString("user"); pass = p.optString("pass"); }
+        else { host = a.saved("host"); user = a.saved("user"); pass = a.saved("pass"); }
+        if (host.isEmpty()) return null;
+        return Catchup.xtreamUrl(host, user, pass, sid, start, end, serverZone(host, user, pass));
+    }
+
     /** The provider's short guide for a channel of another Xtream playlist (M3U playlists that aren't active have none here). Call off the UI thread. */
     JSONObject epgFor(JSONObject p, String action) throws Exception {
         return shortEpgWithExtras(action, p, () -> {
@@ -405,7 +446,8 @@ final class Library {
         return new JSONObject().put("stream_id", c.id).put("name", c.name).put("category_id", c.group)
                 .put("stream_icon", c.logo).put("epg_channel_id", c.tvgId)
                 .put("num", c.number.isEmpty() ? String.valueOf(index + 1) : c.number)
-                .put("container_extension", "ts").put("stream_type", "live");
+                .put("container_extension", "ts").put("stream_type", "live")
+                .put("tv_archive", c.catchupDays > 0 ? "1" : "0").put("tv_archive_duration", String.valueOf(c.catchupDays));
     }
 
     // ------------------------------------------------------------------ TV guide (XMLTV)
@@ -428,6 +470,16 @@ final class Library {
 
     private static String guideCacheName(String url) { return "guide_" + M3u.idFor(url) + ".xml"; }
 
+    /**
+     * How far back the playlist's own guide is kept: 3 hours, or a day when the active M3U playlist has catch-up
+     * channels (so past programmes can be picked in the TV guide). Kept short otherwise to save the TV box's memory.
+     */
+    private long guidePast() {
+        boolean catchup;
+        synchronized (this) { catchup = activeIsM3u() && m3u != null && m3u.hasCatchup; }
+        return catchup ? Catchup.DAY : 3 * 3600_000L;
+    }
+
     private Xmltv.Guide guideBlocking() { synchronized (guideLock) { return loadGuide(); } }
 
     private Xmltv.Guide loadGuide() {
@@ -442,7 +494,7 @@ final class Library {
             File f = new File(a.getCacheDir(), guideCacheName(url));
             // Kept as long as Settings > Update playlists and guides says (AutoRefresh does the scheduled updates).
             if (!f.exists() || now - f.lastModified() > AutoRefresh.maxAge(prefs)) fetchTo(url, f);
-            try (InputStream in = new FileInputStream(f)) { guide = Xmltv.parse(in, now - 3 * 3600_000L, now + 30 * 3600_000L); }
+            try (InputStream in = new FileInputStream(f)) { guide = Xmltv.parse(in, now - guidePast(), now + 30 * 3600_000L); }
             guideError = "";
             return guide;
         } catch (Throwable e) {
@@ -468,7 +520,7 @@ final class Library {
                 File f = new File(a.getCacheDir(), guideCacheName(url));
                 fetchTo(url, f);
                 Xmltv.Guide g;
-                try (InputStream in = new FileInputStream(f)) { g = Xmltv.parse(in, now - 3 * 3600_000L, now + 30 * 3600_000L); }
+                try (InputStream in = new FileInputStream(f)) { g = Xmltv.parse(in, now - guidePast(), now + 30 * 3600_000L); }
                 guide = g;
                 guideKey = url;
                 guideLoadedAt = now;
@@ -501,7 +553,10 @@ final class Library {
      * Guide entries for one channel in the provider's get_short_epg format, or null when the provider's own
      * guide should be used. Call off the UI thread.
      */
-    JSONArray shortEpg(String streamId, int limit) {
+    JSONArray shortEpg(String streamId, int limit) { return shortEpg(streamId, limit, 0); }
+
+    /** Same, also keeping programmes that ended after {@code from} (epoch ms; 0 = only from now on) for catch-up. */
+    JSONArray shortEpg(String streamId, int limit, long from) {
         Xmltv.Guide g = guideBlocking();
         if (g == null && activeIsHdhr()) return hdhrEpg(prefs.getString("m3u_url", ""), streamId, limit, null);
         if (g == null) return activeIsM3u() ? new JSONArray() : null;
@@ -519,7 +574,8 @@ final class Library {
         List<Xmltv.Program> progs = g.find(tvgId, name);
         if (progs.isEmpty() && activeIsHdhr()) return hdhrEpg(prefs.getString("m3u_url", ""), streamId, limit, null);
         if (progs.isEmpty()) return activeIsM3u() ? new JSONArray() : null;
-        return listings(Xmltv.upcoming(progs, System.currentTimeMillis(), Math.max(1, limit)));
+        long now = System.currentTimeMillis();
+        return listings(from > 0 ? Xmltv.since(progs, from, now, Math.max(1, limit)) : Xmltv.upcoming(progs, now, Math.max(1, limit)));
     }
 
     // ------------------------------------------------------------------ HDHomeRun guide

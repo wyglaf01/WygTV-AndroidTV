@@ -21,19 +21,29 @@ final class GuideOptions {
     static void show(MainActivity a, JSONObject ch, Changed changed) { show(a, ch, null, changed); }
 
     // What each item does.
-    private static final int RESTART = 0, FAV = 1, ADD = 3, NEW = 4, REMOVE = 5, CLOSE = 6, EDIT = 7;
+    private static final int RESTART = 0, FAV = 1, ADD = 3, NEW = 4, REMOVE = 5, CLOSE = 6, EDIT = 7, START_OVER = 8;
 
     /** group: a channel group (◆) the list is showing, which adds "Remove from" it; null otherwise. */
     static android.app.AlertDialog show(MainActivity a, JSONObject ch, String group, Changed changed) {
-        return show(a, ch, group, changed, null);
+        return build(a, ch, group, changed, null, null);
+    }
+
+    /** startOver: a catch-up channel's programme can be watched from its start (↺ at the top); null otherwise. */
+    static android.app.AlertDialog show(MainActivity a, JSONObject ch, String group, Changed changed, Runnable startOver) {
+        return build(a, ch, group, changed, null, startOver);
     }
 
     /** OK while a channel plays: Resume at the top. */
     static android.app.AlertDialog showInPlayer(MainActivity a, JSONObject ch, Runnable restart) {
-        return show(a, ch, null, null, restart);
+        return build(a, ch, null, null, restart, null);
     }
 
-    private static android.app.AlertDialog show(MainActivity a, JSONObject ch, String group, Changed changed, Runnable restart) {
+    /** Same, with "Watch from the start" for the programme on now when the channel has catch-up. */
+    static android.app.AlertDialog showInPlayer(MainActivity a, JSONObject ch, Runnable restart, Runnable startOver) {
+        return build(a, ch, null, null, restart, startOver);
+    }
+
+    private static android.app.AlertDialog build(MainActivity a, JSONObject ch, String group, Changed changed, Runnable restart, Runnable startOver) {
         if (ch == null) return null;
         String pid = ch.optString("playlist");
         JSONObject pl = pid.isEmpty() || pid.equals(a.library.activeId()) ? null : a.library.find(pid);
@@ -49,6 +59,7 @@ final class GuideOptions {
         final boolean inPlayer = restart != null;
         java.util.List<String> items = new java.util.ArrayList<>();
         final java.util.List<Integer> acts = new java.util.ArrayList<>();
+        if (startOver != null) { items.add("↺  Watch from the start (catch-up)"); acts.add(START_OVER); }
         if (inPlayer) { items.add("⟲  Resume"); acts.add(RESTART); }
         items.add(fav ? "★  Remove from Favorites" : "☆  Add to Favorites"); acts.add(FAV);
         items.add("◆  Add to channel group…"); acts.add(ADD);
@@ -60,7 +71,9 @@ final class GuideOptions {
         android.app.AlertDialog dlg = new Dialogs.Builder(a).setTitle(title)
                 .setItems(labels, (d, which) -> {
                     int w = acts.get(which);
-                    if (w == RESTART) {
+                    if (w == START_OVER) {
+                        startOver.run();
+                    } else if (w == RESTART) {
                         restart.run();
                     } else if (w == FAV) {
                         boolean added = a.toggleFavoriteIn(pre, "live", sid, title, ext);

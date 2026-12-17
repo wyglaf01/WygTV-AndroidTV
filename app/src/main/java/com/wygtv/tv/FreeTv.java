@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Free TV from iptv-org on GitHub (from WygIPTV). Each chosen country, language or category list is saved like an
+ * Free TV from iptv-org on GitHub (from WygIPTV, now WygFreeTv). Each chosen country, language or category list is saved like an
  * M3U playlist, but kept apart like an antenna tuner: it gets its own 🌐 entry in the side menu, on Home and in the
  * TV guide's Showing list, stays out of the Playlists screen, and is added and managed in Settings > Free TV
  * (IPTV-org) or from first-time setup. See {@link Library#isFree} and {@link Antenna#sources}.
@@ -99,7 +99,7 @@ final class FreeTv {
         AutoRefresh.added(a, first, after);
     }
 
-    // ---------------------------------------------------------------- the country / language picker (from WygIPTV)
+    // ---------------------------------------------------------------- the country / language picker (from WygIPTV, now WygFreeTv)
 
     static final class Picker {
         private final MainActivity a;

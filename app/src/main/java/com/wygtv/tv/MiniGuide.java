@@ -207,6 +207,8 @@ final class MiniGuide {
         // The channel's logo, its name and (small, underneath) its category.
         boolean hiddenCh = GuideOptions.isHidden(a, item);
         String top = starred(a, item) + title, sub = hiddenCh ? "Hidden" : categoryOf(a, item);
+        // ↺ marks a channel whose playlist keeps past shows (catch-up).
+        if (Catchup.has(item)) sub = sub.isEmpty() ? "↺ Catch-up" : "↺ " + sub;
         TextView name = a.label(top, 13);
         name.setMaxLines(2);
         if (!sub.isEmpty()) {
@@ -448,10 +450,17 @@ final class MiniGuide {
             infoTime.setText(tf.format(new Date(cur.start)) + " – " + tf.format(new Date(cur.end)));
             infoProgress.setVisibility(View.VISIBLE);
             infoProgress.setProgress(EpgGrid.progressPercent(cur, now));
-            infoLeft.setText(EpgGrid.minutesLeft(cur, now) + " min left");
+            infoLeft.setText(EpgGrid.minutesLeft(cur, now) + " min left"
+                    + (Catchup.playable(item, cur.start, cur.end, now) ? "   ·   ↺ Hold OK to watch from the start" : ""));
             infoDesc.setText(cur.description);
         }
         infoNext.setText(next == null ? "" : "Next at " + tf.format(new Date(next.start)) + " · " + (next.title.isEmpty() ? "Untitled" : next.title));
+    }
+
+    /** The show on now on this channel from the guide already loaded, or null. */
+    static EpgGrid.Program nowOn(MainActivity a, JSONObject item) {
+        Entry e = CACHE.get(key(a, item));
+        return e == null ? null : EpgGrid.at(e.programs, System.currentTimeMillis());
     }
 
     /** "Now" and "Next" for the focused channel, beside the preview and in the status line under the guide. */

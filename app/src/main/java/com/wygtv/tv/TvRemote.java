@@ -45,6 +45,9 @@ final class TvRemote {
     private int zapIndex = -1;
     private JSONObject lastChannel;
     private int epgTicket;
+    /** The show on now (from the banner's guide lookup), for catch-up's "Watch from the start"; 0 when unknown. */
+    private long nowStart, nowEnd;
+    private String nowTitle = "";
 
     // Overlays.
     private LinearLayout banner;
@@ -237,11 +240,18 @@ final class TvRemote {
     private void loadNowNext() {
         final int ticket = ++epgTicket;
         final String forId = id;
+        nowStart = 0; nowEnd = 0; nowTitle = "";
         bannerNow.setText("Loading what's on…");
         bannerNext.setText("");
         a.apiQuiet("get_short_epg&stream_id=" + a.enc(forId) + "&limit=2", o -> {
             if (ticket != epgTicket || !forId.equals(id)) return;
             JSONArray list = o == null ? null : o.optJSONArray("epg_listings");
+            JSONObject first = list == null ? null : list.optJSONObject(0);
+            if (first != null) {
+                nowStart = first.optLong("start_timestamp", 0) * 1000;
+                nowEnd = first.optLong("stop_timestamp", 0) * 1000;
+                nowTitle = a.epgText(first.optString("title"));
+            }
             bannerNow.setText(list == null || list.length() == 0 ? "No guide information" : "Now  " + epgLine(list.optJSONObject(0)));
             if (bar != null) bar.setNow(list == null || list.length() == 0 ? "" : epgLine(list.optJSONObject(0)));
             bannerNext.setText(list != null && list.length() > 1 ? "Next  " + epgLine(list.optJSONObject(1)) : "");
@@ -399,6 +409,9 @@ final class TvRemote {
 
     private boolean isLive() { return "live".equals(type); }
 
+    /** A past show from a channel's archive: played like a movie (seek, pause), but it has no My List entry. */
+    private boolean isCatchup() { return "catchup".equals(type); }
+
     private JSONObject current() { return zapList == null || zapIndex < 0 ? null : zapList.optJSONObject(zapIndex); }
 
     private void zap(int delta) {
@@ -493,9 +506,24 @@ final class TvRemote {
     private void channelOptions() {
         showBanner();
         ui.removeCallbacks(hideBanner);
-        android.app.AlertDialog d = GuideOptions.showInPlayer(a, channel(), this::restart);
+        JSONObject ch = channel();
+        long n = System.currentTimeMillis();
+        // A catch-up channel: the show on now can be watched again from its start.
+        Runnable startOver = nowStart > 0 && nowStart <= n && n < nowEnd && Catchup.playable(ch, nowStart, nowEnd, n) ? () -> watchFromStart(ch) : null;
+        android.app.AlertDialog d = GuideOptions.showInPlayer(a, ch, this::restart, startOver);
         if (d == null) { ui.postDelayed(hideBanner, BANNER_MS); return; }
         d.setOnDismissListener(x -> { ui.removeCallbacks(hideBanner); ui.postDelayed(hideBanner, BANNER_MS); });
+    }
+
+    /** Catch-up: the show on now from its start. Back from it goes where the live channel was opened from. */
+    private void watchFromStart(JSONObject ch) {
+        final long start = nowStart, end = nowEnd;
+        a.playCatchup(ch, nowTitle, start, end, () -> {
+            Runnable back = a.playerReturn;
+            a.closePlayer();
+            a.mode = "episodes"; // play() then keeps playerReturn as it is
+            a.playerReturn = back;
+        });
     }
 
     /** Start the channel playing again from scratch (a fresh connection to the stream). */
@@ -559,7 +587,7 @@ final class TvRemote {
         if (!isLive()) {
             // Favorites are for Live TV; a movie (or the series of this episode) goes in My List instead.
             boolean series = "series".equals(type);
-            String listType = series ? "series" : "vod", listId = series ? (a.watching != null ? a.watching[0] : "") : id;
+            String listType = series ? "series" : "vod", listId = series ? (a.watching != null ? a.watching[0] : "") : isCatchup() ? "" : id;
             JSONObject listItem = new JSONObject();
             try {
                 listItem.put(series ? "series_id" : "stream_id", listId).put("name", series && a.seriesTitle != null ? a.seriesTitle : title);
@@ -671,7 +699,7 @@ final class TvRemote {
             String next = "series".equals(type) ? Episodes.nextLabel(a) : null;
             if (next != null) o.add(new PlayerBar.Option(LT, R.drawable.pb_next, "Next", next, bar.closing(() -> Episodes.playNext(a))));
             final boolean series = "series".equals(type);
-            final String listType = series ? "series" : "vod", listId = series ? (a.watching != null ? a.watching[0] : "") : id;
+            final String listType = series ? "series" : "vod", listId = series ? (a.watching != null ? a.watching[0] : "") : isCatchup() ? "" : id;
             if (!listId.isEmpty()) {
                 boolean mine = a.inMyList(listType, listId);
                 o.add(new PlayerBar.Option(LT, mine ? R.drawable.pb_mylist_done : R.drawable.pb_mylist, "My List", mine ? "Added" : null, () -> {

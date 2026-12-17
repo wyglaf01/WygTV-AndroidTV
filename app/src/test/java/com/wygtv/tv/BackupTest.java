@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.SharedPreferences;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 
@@ -75,6 +76,62 @@ public class BackupTest {
         try { Backup.apply(to, broken); } catch (Exception expected) { }
         assertEquals(before, to.getAll());
         assertTrue(to.getBoolean("live_only", false));
+    }
+
+    // ---- "Add playlists from a backup" (merge, keeps existing) --------------
+
+    private static final String H1 = "http://h1.tv:80", H2 = "http://h2.tv:80";
+
+    private static JSONObject pl(String id, String host, String user, String pass) throws Exception {
+        return new JSONObject().put("id", id).put("type", "xtream").put("host", host).put("user", user).put("pass", pass).put("title", host);
+    }
+    private static String arr(JSONObject... ps) { JSONArray a = new JSONArray(); for (JSONObject p : ps) a.put(p); return a.toString(); }
+    private static JSONObject values(JSONObject... ps) throws Exception {
+        return new JSONObject().put("playlists", new JSONObject().put("t", "s").put("v", arr(ps)));
+    }
+    private static FakePrefs prefsWith(JSONObject... ps) throws Exception {
+        FakePrefs p = new FakePrefs();
+        p.edit().putString("playlists", arr(ps))
+                .putString("active_playlist", ps.length > 0 ? ps[0].getString("id") : "")
+                .putString("account_keep_fav_live_1", "News HD").commit();
+        return p;
+    }
+    private static JSONObject byAccount(FakePrefs p, String host, String user) throws Exception {
+        JSONArray l = new JSONArray(p.getString("playlists", "[]"));
+        for (int i = 0; i < l.length(); i++) { JSONObject o = l.getJSONObject(i); if (host.equals(o.optString("host")) && user.equals(o.optString("user"))) return o; }
+        return null;
+    }
+
+    @Test public void addKeepsExistingAndAddsNew() throws Exception {
+        FakePrefs prefs = prefsWith(pl("e1", H1, "u1", "p1"));
+        JSONObject v = values(pl("b1", H2, "u2", "p2"), pl("b2", H1, "u1", "p1new"));
+        assertEquals(1, Backup.planAdd(prefs, v)[0]);   // one new
+        assertEquals(1, Backup.planAdd(prefs, v)[1]);   // one already here
+        int[] res = Backup.applyAdd(prefs, v, false);   // add new only
+        assertEquals(1, res[0]);
+        assertEquals(0, res[1]);
+        assertEquals(2, new JSONArray(prefs.getString("playlists", "[]")).length());
+        assertEquals("p1", byAccount(prefs, H1, "u1").getString("pass")); // existing login untouched
+        assertEquals("News HD", prefs.getString("account_keep_fav_live_1", "")); // favorites untouched
+    }
+
+    @Test public void addOverrideUpdatesLoginInPlace() throws Exception {
+        FakePrefs prefs = prefsWith(pl("e1", H1, "u1", "p1"));
+        int[] res = Backup.applyAdd(prefs, values(pl("b2", H1, "u1", "p1new")), true);
+        assertEquals(0, res[0]);
+        assertEquals(1, res[1]);
+        assertEquals(1, new JSONArray(prefs.getString("playlists", "[]")).length());
+        JSONObject e1 = byAccount(prefs, H1, "u1");
+        assertEquals("p1new", e1.getString("pass")); // password updated
+        assertEquals("e1", e1.getString("id"));      // kept its id, so favorites and active stay linked
+    }
+
+    @Test public void addNewOnlyLeavesConflictAlone() throws Exception {
+        FakePrefs prefs = prefsWith(pl("e1", H1, "u1", "p1"));
+        int[] res = Backup.applyAdd(prefs, values(pl("b2", H1, "u1", "p1new")), false);
+        assertEquals(0, res[0]);
+        assertEquals(0, res[1]);
+        assertEquals("p1", byAccount(prefs, H1, "u1").getString("pass"));
     }
 
     /** In-memory SharedPreferences: edits apply only on commit/apply, like the real one. */
