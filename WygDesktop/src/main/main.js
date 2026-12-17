@@ -65,7 +65,10 @@ app.whenReady().then(() => {
   // Some providers refuse Chromium's default user agent for video segments.
   session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['http://*/*', 'https://*/*'] }, (d, cb) => {
     const h = d.requestHeaders;
-    if (!/^http:\/\/127\.0\.0\.1/.test(d.url)) h['User-Agent'] = net.getUserAgent();
+    // Requests the main process marks (stream checks trying other players) keep the user agent they chose.
+    const keep = Object.keys(h).find((k) => k.toLowerCase() === 'x-wyg-keep-ua');
+    if (keep) delete h[keep];
+    else if (!/^http:\/\/127\.0\.0\.1/.test(d.url)) h['User-Agent'] = net.getUserAgent(d.url);
     cb({ requestHeaders: h });
   });
   createWindow();
@@ -93,6 +96,7 @@ handle('stream:probe', (url, ua) => stream.probe(url, ua));
 handle('stream:start', (opts) => stream.start(opts));
 handle('stream:stop', () => stream.stopAll());
 handle('stream:log', (id) => stream.lastLog(id));
+handle('stream:check', (url) => stream.check(url));
 handle('shell:open', (url) => { if (/^https?:/.test(url)) return shell.openExternal(url); });
 handle('win:fullscreen', (on) => { if (win) win.setFullScreen(on === undefined ? !win.isFullScreen() : !!on); return win && win.isFullScreen(); });
 handle('win:quit', () => app.quit());
