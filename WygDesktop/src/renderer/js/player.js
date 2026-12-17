@@ -181,6 +181,23 @@
     if (!item) return;
     console.warn('player', where, detail);
     const cur = item;
+    if (attempt === 0 && !opts.convert && !opts.checked && W.api.stream && W.api.stream.check && !W.api.noFFmpeg) {
+      // 0. Ask the provider directly why: a refused player is retried with another user agent, and a refusal
+      //    (HTTP 403, too many devices, a web page instead of video) is told in words, not as a decoder error.
+      opts.checked = true;
+      destroyEngine(); spinner.hidden = false;
+      const r = await W.api.stream.check(item.url).catch(() => null);
+      if (cur !== item) return;
+      if (r && r.changed) { showMsg('Trying another way to connect…'); startEngine(item.url); return; }
+      if (r && !r.ok) {
+        const r2 = isLiveItem() && item.alt ? await W.api.stream.check(item.alt).catch(() => null) : null;
+        if (cur !== item) return;
+        if (r2 && r2.ok) { opts.triedAlt = true; if (r2.changed) showMsg('Trying another way to connect…'); startEngine(item.alt); return; }
+        spinner.hidden = true;
+        showError(refusedText(r));
+        return;
+      }
+    }
     if (attempt === 0 && !opts.convert) {
       // 1. The other live format (HLS ↔ TS) when the provider offers both.
       if (isLiveItem() && item.alt && !opts.triedAlt) {
@@ -212,7 +229,28 @@
     if (isLiveItem() && attempt < 6 && opts.wasPlaying) { reconnect(where); return; }
     destroyEngine();
     spinner.hidden = true;
+    // FFmpeg's own last words (e.g. "Server returned 403 Forbidden") say more than the decoder's error.
+    if (opts.convert && opts.jobId && W.api.stream.log) {
+      const log = await W.api.stream.log(opts.jobId).catch(() => '');
+      if (cur !== item) return;
+      const last = String(log || '').trim().split(/\r?\n/).filter(Boolean).pop();
+      if (last) detail = last.replace(/^\[[^\]]*\]\s*/, '');
+    }
     showError('This stream will not play' + (detail ? ' (' + String(detail).slice(0, 80) + ')' : '') + '.');
+  }
+
+  /** The provider's answer, in words a person can act on. */
+  function refusedText(r) {
+    const why = r.why || 'no video';
+    const st = r.status;
+    let hint = '';
+    if (st === 401 || st === 403) hint = ' The provider refused this channel. The account may already be watching on as many devices as it allows (stop it on the TV or phone and try again), or it may have run out.';
+    else if (st === 404 || st === 410) hint = ' The provider no longer has this channel. Refresh the playlist in Settings.';
+    else if (st === 429 || st === 458 || st === 509 || st === 503) hint = ' Too many devices are watching on this account. Stop it on another device and try again.';
+    else if (st === 0) hint = ' The provider did not answer. Check the internet connection, or try again later.';
+    else if (st >= 500) hint = ' The provider has a problem with this channel right now. Try again later.';
+    else hint = ' The provider sent no video for this channel.';
+    return 'This stream will not play (' + String(why).slice(0, 90) + ').' + hint;
   }
 
   function reconnect(why) {
@@ -227,6 +265,7 @@
     if (!item) return;
     opts.convert = mode;
     const r = await W.api.stream.start({ url: item.url, mode, seek: isLiveItem() ? 0 : offset, audio: audioIndex });
+    opts.jobId = r.id;
     startEngine(r.url, 'ts');
   }
 
@@ -287,7 +326,7 @@
     return true;
   }
 
-  P.retry = () => { if (item) { const it = item, o = opts; o.triedAlt = false; delete o.convert; P.play(it, o); } };
+  P.retry = () => { if (item) { const it = item, o = opts; o.triedAlt = false; o.checked = false; delete o.convert; P.play(it, o); } };
 
   P.external = async () => {
     if (!item) return;

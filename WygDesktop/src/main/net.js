@@ -3,8 +3,13 @@
 const { Readable } = require('stream');
 
 let userAgent = 'WygDesktop/1.0';
+// Some providers only let certain players in. When a stream is refused with our user agent but plays with
+// another one, that one is kept for the provider's address (host:port) until the app closes.
+const hostAgents = new Map();
+function hostOf(url) { try { return new URL(url).host.toLowerCase(); } catch { return ''; } }
 function setUserAgent(ua) { if (ua && ua.trim()) userAgent = ua.trim(); }
-function getUserAgent() { return userAgent; }
+function getUserAgent(url) { return (url && hostAgents.get(hostOf(url))) || userAgent; }
+function setHostUserAgent(url, ua) { const h = hostOf(url); if (!h) return; if (ua && ua !== userAgent) hostAgents.set(h, ua); else hostAgents.delete(h); }
 
 function doFetch(url, opts) {
   let f = globalThis.fetch;
@@ -18,7 +23,7 @@ function doFetch(url, opts) {
 async function get(url, { timeout = 30000, headers = {} } = {}) {
   if (!/^https?:\/\//i.test(url)) throw new Error('Only http(s) links are supported: ' + url);
   const res = await doFetch(url, {
-    headers: { 'User-Agent': userAgent, Accept: '*/*', ...headers },
+    headers: { 'User-Agent': getUserAgent(url), Accept: '*/*', ...headers },
     signal: AbortSignal.timeout(timeout),
     redirect: 'follow',
   });
@@ -43,4 +48,4 @@ async function stream(url, opts) {
   return Readable.fromWeb(res.body);
 }
 
-module.exports = { get, text, json, stream, setUserAgent, getUserAgent, fetch: doFetch };
+module.exports = { get, text, json, stream, setUserAgent, getUserAgent, setHostUserAgent, hostOf, fetch: doFetch };
