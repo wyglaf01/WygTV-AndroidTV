@@ -9,7 +9,7 @@
   "wygtv-ios": 1,
   "wygtvorg": 1
  },
- "updated": "2026-12-17T03:26:27Z",
+ "updated": "2026-12-17T03:27:09Z",
  "apps": [
   {
    "id": "wygtv",
@@ -723,53 +723,53 @@
    "name": "wygtv-beta.apk",
    "count": 1
   },
-  "893775372": {
+  "893777254": {
+   "app": "wygtv-ios",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygtv-ios-latest",
+   "name": "WygTV-iOS.ipa",
+   "count": 0
+  },
+  "893780066": {
    "app": "wygdesktop",
    "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygdesktop-latest",
    "name": "WygDesktop-linux.deb",
    "count": 0
   },
-  "893775379": {
-   "app": "wygtv-mac",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygdesktop-latest",
-   "name": "WygTV-Mac-AppleSilicon.dmg",
-   "count": 0
-  },
-  "893775381": {
-   "app": "wygdesktop",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygdesktop-latest",
-   "name": "WygDesktop-Setup.exe",
-   "count": 0
-  },
-  "893775383": {
-   "app": "wygdesktop",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygdesktop-latest",
-   "name": "WygDesktop-Portable.exe",
-   "count": 0
-  },
-  "893775387": {
+  "893780067": {
    "app": "wygdesktop",
    "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygdesktop-latest",
    "name": "WygDesktop-linux.AppImage",
    "count": 0
   },
-  "893775732": {
+  "893780068": {
+   "app": "wygdesktop",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-Setup.exe",
+   "count": 0
+  },
+  "893780069": {
+   "app": "wygtv-mac",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygdesktop-latest",
+   "name": "WygTV-Mac-AppleSilicon.dmg",
+   "count": 0
+  },
+  "893780070": {
+   "app": "wygdesktop",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-Portable.exe",
+   "count": 0
+  },
+  "893780256": {
    "app": "wygtv-mac",
    "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygdesktop-latest",
    "name": "WygTV-Mac-Intel.dmg",
-   "count": 0
-  },
-  "893777254": {
-   "app": "wygtv-ios",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygtv-ios-latest",
-   "name": "WygTV-iOS.ipa",
    "count": 0
   }
  }
