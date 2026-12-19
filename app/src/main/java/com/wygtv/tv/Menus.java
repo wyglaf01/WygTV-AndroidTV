@@ -470,9 +470,10 @@ final class Menus {
     }
 
     private static void tunerActions(MainActivity a, JSONObject t) {
-        new Dialogs.Builder(a).setTitle(Antenna.nameOf(t)).setItems(new String[]{"Edit name or address", "Refresh channels (after a channel scan)", "Remove"}, (d, w) -> {
-            if (w == 0) hdhrForm(a, t);
-            else if (w == 1) refresh(a, t);
+        new Dialogs.Builder(a).setTitle(Antenna.nameOf(t)).setItems(new String[]{"Manage channels (hide or show)", "Edit name or address", "Refresh channels (after a channel scan)", "Remove"}, (d, w) -> {
+            if (w == 0) Manage.antennaChannels(a, t, () -> backToTuners(a));
+            else if (w == 1) hdhrForm(a, t);
+            else if (w == 2) refresh(a, t);
             else new Dialogs.Builder(a).setTitle("Remove “" + Antenna.nameOf(t) + "”?")
                         .setMessage(Antenna.nameOf(t) + " disappears from Live TV. Its favorites stay saved, so they come back if you add the same tuner again.")
                         .setPositiveButton("Remove", (d2, w2) -> {
@@ -645,18 +646,18 @@ final class Menus {
             java.util.List<JSONObject> tuners = hdhrTuners(a);
             row(a, list, "HDHomeRun antenna TV", tuners.isEmpty()
                     ? "not added  •  press OK to add your tuner. Its channels show in Live TV as " + Antenna.DEFAULT_NAME
-                    : (tuners.size() == 1 ? describe(tuners.get(0)) : tuners.size() + " tuners") + "  •  press OK to add, edit, refresh or remove",
+                    : (tuners.size() == 1 ? describe(tuners.get(0)) : tuners.size() + " tuners") + "  •  press OK to manage channels, add, edit, refresh or remove",
                     () -> { if (tuners.isEmpty()) hdhrForm(a, null); else tunerList(a); });
             final int freeRow = list.getChildCount();
             if (!Brand.OTA) {
                 java.util.List<JSONObject> free = Antenna.freeLists(a, a.library.all());
                 row(a, list, "Free TV (IPTV-org)", free.isEmpty()
                         ? "not added  •  press OK to add free channels by country, language or category from iptv-org on GitHub"
-                        : (free.size() == 1 ? Antenna.nameOf(free.get(0)) : free.size() + " lists") + "  •  press OK to add, refresh, manage or remove",
+                        : (free.size() == 1 ? Antenna.nameOf(free.get(0)) : free.size() + " lists") + "  •  press OK to manage channels or categories, add, refresh or remove",
                         () -> FreeTv.manage(a, () -> settings(a, freeRow)));
             }
             final int catsRow = list.getChildCount();
-            row(a, list, "Manage channels", Manage.categorySummary(a) + "  •  press OK to tick the categories to show, playlist by playlist",
+            row(a, list, "Manage channels", Manage.categorySummary(a) + "  •  press OK to tick the categories to show, playlist by playlist (HDHomeRun tuners: their channels)",
                     () -> Manage.categories(a, () -> settings(a, catsRow)));
             final int groupsRow = list.getChildCount();
             row(a, list, "Channel groups", VirtualCategories.all(a).length() + " in Live TV and the side menu  •  press OK to make a New Channel Group, or pick its channels, rename or delete one", () ->

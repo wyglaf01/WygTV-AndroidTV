@@ -1159,12 +1159,12 @@ final class Library {
     }
 
     /**
-     * Whether a channel is an HDHomeRun antenna channel hidden in its tuner's TV guide (⊘ Hide / show channels).
+     * Whether a channel is an HDHomeRun or Free TV channel hidden with Manage channels (or ⊘ Hide / show channels in its guide).
      * Those stay out of Favorites and channel groups too, until shown again; nothing is deleted.
      */
     boolean hiddenAntenna(String playlistId, String streamId) {
         JSONObject p = find(playlistId == null || playlistId.isEmpty() ? activeId() : playlistId);
-        if (!isHdhr(p)) return false;
+        if (!isHdhr(p) && !isFree(p)) return false;
         return prefs.getStringSet(prefixOf(p) + "hidden_channels_live", java.util.Collections.<String>emptySet()).contains(streamId);
     }
 

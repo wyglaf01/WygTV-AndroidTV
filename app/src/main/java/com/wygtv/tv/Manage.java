@@ -79,7 +79,10 @@ final class Manage {
         JSONArray all = a.library.all();
         for (int i = 0; i < all.length(); i++) {
             JSONObject p = all.optJSONObject(i);
-            if (p == null || Library.isHdhr(p)) continue;
+            if (p == null) continue;
+            // Antenna tuners have no categories: they're listed only in the "which playlist?" pick list, where they
+            // open their channel page.
+            if (Library.isHdhr(p) && (onlySection != null || startAt != null)) continue;
             // Movies / Series only: M3U playlists have none.
             if (onlySection != null && !onlySection.equals("live") && Library.M3U.equals(p.optString("type"))) continue;
             pls.add(p);
@@ -87,6 +90,7 @@ final class Manage {
         if (pls.isEmpty()) { Menus.alert(a, onlySection != null && !onlySection.equals("live") ? "No playlist has these categories." : "Add a playlist first."); return; }
         if (startAt == null && pls.size() > 1) { pickPlaylist(a, pls, onlySection, after); return; }
         JSONObject only = pls.get(0);
+        if (startAt == null && Library.isHdhr(only)) { antennaChannels(a, only, after); return; }
         if (startAt != null) {
             only = null;
             for (JSONObject p : pls) if (p.optString("id").equals(startAt.optString("id"))) only = p;
@@ -135,11 +139,16 @@ final class Manage {
         int current = 0;
         for (int i = 0; i < pls.size(); i++) {
             JSONObject p = pls.get(i);
-            names[i] = "▤  " + Library.nameOf(p) + (a.library.isOn(p) ? "" : "   (off)");
+            String icon = Library.isHdhr(p) ? "📡  " : Library.isFree(p) ? "🌐  " : "▤  ";
+            names[i] = icon + (Library.isHdhr(p) || Library.isFree(p) ? Antenna.nameOf(p) : Library.nameOf(p)) + (a.library.isOn(p) ? "" : "   (off)");
             if (p.optString("id").equals(a.library.activeId())) current = i;
         }
-        new Dialogs.Builder(a).setTitle(onlySection == null ? "Manage channels: which playlist?" : "Which playlist's categories?")
-                .setSingleChoiceItems(names, current, (d, w) -> { d.dismiss(); categories(a, pls.get(w), onlySection, after); })
+        new Dialogs.Builder(a).setTitle(onlySection == null ? "Manage channels: which playlist or tuner?" : "Which playlist's categories?")
+                .setSingleChoiceItems(names, current, (d, w) -> {
+                    d.dismiss();
+                    JSONObject p = pls.get(w);
+                    if (Library.isHdhr(p)) antennaChannels(a, p, after); else categories(a, p, onlySection, after);
+                })
                 .setNegativeButton("Cancel", null).show();
     }
 
@@ -206,17 +215,21 @@ final class Manage {
     }
 
     /**
-     * The tick page for one HDHomeRun tuner's channels (from its TV guide): ticked = shown. A hidden antenna channel
-     * is left out everywhere the tuner's channels appear (its guide, Live TV, Search and channel up/down).
+     * The tick page for one HDHomeRun tuner's or Free TV list's channels: ticked = shown. A hidden channel is left out
+     * everywhere that source's channels appear (its guide, Live TV, Search, Favorites and channel up/down). The left
+     * column has Hidden channels and All channels, then (for a Free TV list) each of its categories.
      */
     static void antennaChannels(MainActivity a, JSONObject tuner, Runnable after) {
         String key = Library.prefixOf(tuner) + "hidden_channels_live";
-        List<Group> groups = new ArrayList<>();
-        groups.add(new Group("📡  " + Antenna.nameOf(tuner), key, false, got -> new Thread(() -> {
-            List<String> ids = new ArrayList<>(), names = new ArrayList<>();
-            String msg = "This tuner has no channels.";
+        boolean free = Library.isFree(tuner);
+        String title = Antenna.nameOf(tuner);
+        int screen = a.screenGeneration;
+        new Thread(() -> {
+            // Every channel, hidden ones included, loaded once and shared by all groups on the page.
+            List<String> ids = new ArrayList<>(), names = new ArrayList<>(), cats = new ArrayList<>();
+            String failed = null;
             try {
-                JSONArray all = a.library.liveSearchList(tuner); // every channel, hidden ones included
+                JSONArray all = a.library.liveSearchList(tuner);
                 Set<String> seen = new HashSet<>();
                 for (int i = 0; i < all.length(); i++) {
                     JSONObject c = all.optJSONObject(i);
@@ -226,13 +239,44 @@ final class Manage {
                     ids.add(id);
                     String num = c.optString("num");
                     String name = c.optString("name", "Channel");
-                    names.add(num.isEmpty() || name.startsWith(num) ? name : num + "  " + name);
+                    names.add(free || num.isEmpty() || name.startsWith(num) ? name : num + "  " + name);
+                    cats.add(c.optString("category_id"));
                 }
-            } catch (Throwable e) { msg = "Couldn't reach the HDHomeRun at " + Menus.hostOf(tuner.optString("url")) + "."; }
-            final String m = msg;
-            a.runOnUiThread(() -> { if (!a.isFinishing()) got.run(ids, names, m); });
-        }).start()));
-        new Page(a, "HIDE AND SHOW CHANNELS  •  " + Antenna.nameOf(tuner).toUpperCase(java.util.Locale.ROOT), "channels", groups, 0, after).open();
+            } catch (Throwable e) {
+                failed = free ? "Couldn't load " + title + ". Check the connection, then try again."
+                        : "Couldn't reach the HDHomeRun at " + Menus.hostOf(tuner.optString("url")) + ".";
+            }
+            final String err = failed;
+            a.runOnUiThread(() -> {
+                if (a.isFinishing() || screen != a.screenGeneration) return;
+                List<Group> groups = new ArrayList<>();
+                Page[] page = new Page[1];
+                String none = free ? "This list has no channels." : "This tuner has no channels.";
+                groups.add(new Group("⊘  Hidden channels", key, true, got -> {
+                    Set<String> hidden = page[0].original(key);
+                    List<String> hi = new ArrayList<>(), hn = new ArrayList<>();
+                    for (int i = 0; i < ids.size(); i++) if (hidden != null && hidden.contains(ids.get(i))) { hi.add(ids.get(i)); hn.add(names.get(i)); }
+                    got.run(hi, hn, err != null ? err : "No channels are hidden.");
+                }));
+                groups.add(new Group((free ? "🌐  " : "📡  ") + "All channels", key, false, got -> got.run(ids, names, err != null ? err : none)));
+                if (free) {
+                    java.util.LinkedHashSet<String> order = new java.util.LinkedHashSet<>(cats);
+                    for (String cat : order) {
+                        if (cat.isEmpty()) continue;
+                        groups.add(new Group("›  " + cat, key, false, got -> {
+                            List<String> ci = new ArrayList<>(), cn = new ArrayList<>();
+                            for (int i = 0; i < ids.size(); i++) if (cat.equals(cats.get(i))) { ci.add(ids.get(i)); cn.add(names.get(i)); }
+                            got.run(ci, cn, "No channels in " + cat + ".");
+                        }));
+                    }
+                }
+                int start = a.prefs.getStringSet(key, new HashSet<>()).isEmpty() ? 1 : 0;
+                page[0] = new Page(a, "MANAGE CHANNELS  •  " + title.toUpperCase(java.util.Locale.ROOT), "channels", groups, start, after);
+                page[0].onSaved = () -> { a.otherLive.remove(tuner.optString("id")); MasterSearch.clear(); LiveMenu.forgetOthers(); };
+                page[0].open();
+            });
+        }).start();
+        android.widget.Toast.makeText(a, "Loading " + title + " channels…", android.widget.Toast.LENGTH_SHORT).show();
     }
 
     /** Loads a category's channels (or every channel when categoryId is ""); onlyThese keeps just those ids. */
