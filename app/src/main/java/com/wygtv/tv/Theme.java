@@ -6,12 +6,11 @@ package com.wygtv.tv;
  * original brass-on-leather artwork; the others float their plates on a plain near-black screen (SCREEN).
  */
 final class Theme {
-    static final String[] KEYS = {"midnight", "gold", "steampunk", "cyan", "brown", "contrast", "amber"};
-    static final String[] LABELS = {"Midnight blue (easy to read, default)", "Gunmetal & gold", "Steampunk (copper & brass)", "Teal metal", "Mahogany metal",
+    static final String[] KEYS = {"midnight", "gold", "steampunk", "contrast", "amber"};
+    static final String[] LABELS = {"Midnight blue (easy to read, default)", "Gunmetal & gold", "Steampunk (copper & brass)",
             "High contrast dark (easy to read)", "Warm amber (low blue light, easy to read)"};
 
     // The shared trim: Order STROKE, STROKE_FOCUS, ACCENT, HEADER, INK, TILE_A, TILE_B, TILE_STROKE, COPPER
-    private static final int[] BRONZE = {0xffA8743A, 0xffF0C080, 0xffE6B070, 0xffD9A060, 0xff1A0F04, 0xffF0C88A, 0xffB0743A, 0xffFFE6BC, 0xffCD7F32};
     private static final int[] GOLD = {0xffB8913A, 0xffF5D488, 0xffEDC66E, 0xffE0B655, 0xff1A1404, 0xffF5D58E, 0xffB8893A, 0xffFFF0C4, 0xffD9A632};
     private static final int[] BRASS = {0xff8A6A3A, 0xffF0C878, 0xffEACB86, 0xffE8B86A, 0xff2A1708, 0xffF0D797, 0xffBA904A, 0xffFFF0C1, 0xffD9822B};
     // Trims of the easy-to-read themes: a bright focus edge and bright focused tiles with very dark ink (WCAG AA or better, see ThemeTest).
@@ -24,14 +23,12 @@ final class Theme {
             {0xff07102A, 0xff14244C, 0xe60C1838, 0xff1F3B74, 0xffF2F5FF, 0xffCBD5EE, 0xffA8B6D8, 0xff203C74}, // midnight navy
             {0xff0E0F12, 0xff4E5560, 0xe62A2E34, 0xff6E7684, 0xffF5F1E8, 0xffD4D0C8, 0xff9E9A94, 0xff3C424C}, // black: gunmetal steel plates, gold trim
             {0xff1E1006, 0xff8E5424, 0xe6442A10, 0xffBA7A34, 0xffFFF4DE, 0xffE6CDA4, 0xffC2A47C, 0xff6E4418}, // steampunk: copper plates, brass trim
-            {0xff02303A, 0xff0A8C9C, 0xe6044A55, 0xff16B4C6, 0xffF2FBFA, 0xffBFE0DE, 0xff86B4B4, 0xff0A7480}, // teal
-            {0xff360C06, 0xffA8361E, 0xe6561A0E, 0xffD04E2E, 0xffFBF0E8, 0xffE6CABA, 0xffB89484, 0xff842A18}, // mahogany
             {0xff000000, 0xff161616, 0xe60C0C0C, 0xff0A3480, 0xffF5F5F0, 0xffD6D6D0, 0xffB4B4AE, 0xff2E2E2E}, // high contrast: black, off-white text, yellow focus edge
             {0xff181008, 0xff2E2112, 0xe622180C, 0xff4C3214, 0xffFFEBC8, 0xffF2D29E, 0xffD6B484, 0xff47321A}, // warm amber: no blue light
     };
     // The near-black screen behind everything (all themes but Steampunk), with a faint hint of the theme's colour.
-    private static final int[] SCREENS = {0xff040916, 0xff0A0B0D, 0xff1E1006, 0xff040F11, 0xff120705, 0xff000000, 0xff100A04};
-    private static final int[][] TRIMS = {NIGHT_TRIM, GOLD, BRASS, BRONZE, BRONZE, HC_TRIM, AMBER_TRIM};
+    private static final int[] SCREENS = {0xff040916, 0xff0A0B0D, 0xff1E1006, 0xff000000, 0xff100A04};
+    private static final int[][] TRIMS = {NIGHT_TRIM, GOLD, BRASS, HC_TRIM, AMBER_TRIM};
 
     /** Used when no theme has been picked in Settings. */
     static final String DEFAULT = "midnight";
@@ -58,7 +55,7 @@ final class Theme {
     }
 
     /**
-     * The saved theme to use: removed themes (Blue, Cobalt metal "royal", Emerald metal "green", Daylight) and anything
+     * The saved theme to use: removed themes (Blue, Cobalt metal "royal", Emerald metal "green", Teal metal "cyan", Mahogany metal "brown", Daylight) and anything
      * unknown or empty move to the default, Midnight blue, so nobody is left on a theme that no longer exists.
      */
     static String migrate(String k) {
