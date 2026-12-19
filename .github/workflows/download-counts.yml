@@ -1,0 +1,28 @@
+name: Download counts
+
+# Keeps running download totals for every app (see .github/scripts/download-counts.py) on the
+# download-stats branch, which the website's Builds page reads. Runs every 2 hours; the publish
+# steps in build.yml and desktop.yml also save counts just before they replace release files.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */2 * * *"
+
+concurrency:
+  group: download-counts
+  cancel-in-progress: false
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Save download counts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/download-counts.sh

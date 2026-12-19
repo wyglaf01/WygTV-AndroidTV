@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wyglaf IPTV Playlist Verifier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #020a4a;
+      --bg2: #061a8a;
+      --panel: #0a2ad8;
+      --bronze: #cd7f32;
+      --bronze-lt: #e6b070;
+      --gold: #f0c080;
+      --text: #f4efe6;
+      --muted: #c6cadd;
+      --dim: #8c93b8;
+      --line: rgba(205,127,50,.38);
+      --serif: "Cinzel", Georgia, "Times New Roman", serif;
+      --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--text);
+      background: radial-gradient(1200px 700px at 80% -10%, rgba(36,72,230,.55), transparent 60%),
+                  radial-gradient(900px 600px at -10% 40%, rgba(6,26,138,.8), transparent 60%),
+                  var(--bg);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 2rem 22px; }
+    header {
+      position: sticky; top: 0; z-index: 5;
+      background: rgba(2,10,74,.82); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    header .wrap {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 62px; padding: 0 22px;
+    }
+    .brand {
+      font-family: var(--serif); font-weight: 700; font-size: 22px;
+      letter-spacing: .08em; color: var(--text); text-decoration: none;
+    }
+    nav a { color: var(--muted); text-decoration: none; font-weight: 500; margin-left: 20px; }
+    nav a:hover { color: var(--gold); }
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(32px, 5vw, 48px);
+      margin: 1.5rem 0 0.5rem;
+      letter-spacing: .04em;
+    }
+    .subtitle { color: var(--muted); margin-bottom: 2rem; }
+    .card {
+      background: linear-gradient(160deg, rgba(10,42,216,.35), rgba(2,10,74,.6));
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 4px 5px 0 rgba(0,0,0,.35);
+    }
+    label {
+      display: block; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 0.5rem; font-weight: 500;
+    }
+    textarea {
+      width: 100%; min-height: 140px;
+      background: rgba(2,10,74,.6);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      color: var(--text);
+      padding: 0.75rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9rem;
+      resize: vertical;
+    }
+    textarea:focus { outline: none; border-color: var(--bronze); }
+    .row { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+    button {
+      background: linear-gradient(180deg, var(--bronze-lt), var(--bronze));
+      color: #1a0f02;
+      border: 1px solid var(--gold);
+      border-radius: 3px;
+      padding: 0.6rem 1.2rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 3px 4px 0 rgba(0,0,0,.35);
+      transition: transform .15s;
+    }
+    button:hover { transform: translateY(-2px); }
+    button.secondary {
+      background: transparent;
+      border: 1px solid var(--bronze);
+      color: var(--text);
+      box-shadow: none;
+    }
+    button.secondary:hover { background: rgba(10,42,216,.35); }
+    .output {
+      background: rgba(2,10,74,.6);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 1rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      max-height: 300px;
+      overflow: auto;
+      min-height: 80px;
+    }
+    .links { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
+    .link-item {
+      background: rgba(2,10,74,.6);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .link-item a { color: var(--gold); text-decoration: none; word-break: break-all; flex: 1; }
+    .link-item a:hover { text-decoration: underline; }
+    .badge {
+      font-size: 0.7rem;
+      background: rgba(205,127,50,.25);
+      color: var(--bronze-lt);
+      padding: 0.15rem 0.5rem;
+      border-radius: 99px;
+      white-space: nowrap;
+      border: 1px solid var(--line);
+    }
+    .empty { color: var(--dim); font-style: italic; }
+    .status { font-size: 0.85rem; margin-top: 0.75rem; min-height: 1.2em; }
+    .status.ok { color: #3dd68c; }
+    .status.err { color: #ff6b6b; }
+    footer {
+      text-align: center; color: var(--dim); font-size: 0.8rem; margin-top: 2rem; padding-bottom: 2rem;
+    }
+    footer a { color: var(--gold); }
+    @media (max-width: 600px) {
+      .row { flex-direction: column; }
+      button { width: 100%; }
+      .link-item { align-items: flex-start; flex-wrap: wrap; }
+      .badge { white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="https://wyglaf.com">WYGLAF</a>
+      <nav>
+        <a href="https://wyglaf.com">Home</a>
+        <a href="https://github.com/wyglaf01/base64-playlist-decoder">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <h1>IPTV Playlist Verifier</h1>
+    <section class="card" id="verifier">
+      <h2>Playlist Link Verifier</h2>
+      <p><a href="/base64/" style="color:var(--gold)">Open Base64 decoder</a></p>
+      <p class="subtitle">Inspect one link or paste multiple links, one per line. Links with a username and password get a live account check (status, expiration, time left, connections) through the Wyglaf relay. Public HTTPS playlist files are fetched directly. If the relay can't reach the provider, the link is checked for format only.</p>
+      <p class="subtitle"><strong>How live checks work:</strong> your browser sends the server, username and password to wyglaf.com, which asks the provider's <code>player_api.php</code> once and returns only the account fields. Credentials are not logged or stored. Some providers block Cloudflare addresses; those links fall back to format-only.</p>
+      <p class="subtitle"><strong>Privacy warning:</strong> Entered playlist credentials are displayed and included in downloaded or copied reports. Do not share the reports publicly.</p>
+      <label for="verifyInput">Playlist links</label>
+      <textarea id="verifyInput" spellcheck="false" autocomplete="off" placeholder="https://example.org/public.m3u"></textarea>
+      <div class="row">
+        <button id="inspectBtn">Inspect Links</button>
+        <button id="liveBtn">Check Live</button>
+        <button class="secondary" id="verifyClearBtn">Clear Results</button>
+      </div>
+      <p id="verifySummary" class="status" role="status" aria-live="polite"></p>
+      <div id="verifyResults" class="links"></div>
+      <div class="row">
+        <button id="exportVerificationBtn">Download Results (.txt)</button>
+        <button class="secondary" id="copyVerificationBtn">Copy Results</button>
+      </div>
+      <h3>Import account information</h3>
+      <p class="subtitle">Paste a JSON account response exported from your own authorized IPTV player. Select the matching numbered result. Imported information is not a new server check; verify its date with your provider. Reports contain credentials from your entered playlist links in plain text. Keep exported files private.</p>
+      <label for="accountRow">Result number</label>
+      <select id="accountRow" style="max-width:100%;padding:.5rem;background:#020a4a;color:white;border:1px solid var(--line)"></select>
+      <label for="accountJson" style="margin-top:1rem">Account response JSON (remove credentials before pasting)</label>
+      <textarea id="accountJson" spellcheck="false" autocomplete="off" placeholder='{"user_info":{"auth":1,"status":"Active","max_connections":"2","active_cons":"1","exp_date":"1800000000"}}'></textarea>
+      <div class="row"><button id="importAccountBtn">Import Account Details</button></div>
+      <p id="accountNotice" class="status" role="status"></p>
+
+      <label for="playlistFile" style="margin-top:1.5rem">Inspect a downloaded M3U playlist locally</label>
+      <input id="playlistFile" type="file" accept=".m3u,.m3u8,.txt">
+      <p id="fileInfo" class="status" role="status"></p>
+    </section>
+
+    <footer>Local account imports and public playlist checks · <a href="/">Wyglaf</a></footer>
+  </div>
+  <script>
+    function download(filename, content) {
+      const blob = new Blob([content], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    const verifyInput = document.getElementById('verifyInput');
+    const verifyResults = document.getElementById('verifyResults');
+    const verifySummary = document.getElementById('verifySummary');
+    const liveBtn = document.getElementById('liveBtn');
+    const inspectBtn = document.getElementById('inspectBtn');
+    let checkGeneration = 0;
+    let reportRows = [];
+    const accountRow = document.getElementById("accountRow");
+    const accountJson = document.getElementById("accountJson");
+    const accountNotice = document.getElementById("accountNotice");
+
+    function inspectLink(raw) {
+      try {
+        const u = new URL(raw);
+        if (!['http:', 'https:'].includes(u.protocol)) throw new Error();
+        const type = u.searchParams.get('type');
+        const format = ['m3u', 'm3u_plus'].includes(type) ? type : /\.m3u8$/i.test(u.pathname) ? 'M3U8' : /\.m3u$/i.test(u.pathname) ? 'M3U' : 'Unknown';
+        const account = u.searchParams.has('username') || u.searchParams.has('password') || u.username || u.password;
+        const complete = !!u.searchParams.get('username') && !!u.searchParams.get('password');
+        const publicFile = u.protocol === 'https:' && !u.search && !u.hash && !account && /^\/[a-z0-9._/-]+\.m3u8?$/i.test(u.pathname);
+        return { u, format, publicFile, label: u.origin + (publicFile ? u.pathname : ''), detail: 'Format: ' + format + ' · ' + (u.protocol === 'https:' ? 'HTTPS' : 'HTTP (unencrypted)') + (account ? ' · Credentials visible locally' + (complete ? ' · Username/password fields present' : ' · Check credential fields') : ''), status: account ? 'Credential URL — format only' : 'Format valid — not live-tested' };
+      } catch {
+        return { label: 'Invalid URL', detail: 'Enter a complete HTTP or HTTPS URL.', status: 'Invalid format' };
+      }
+    }
+
+    function playlistInfo(text) {
+      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+      const valid = lines[0].trim() === '#EXTM3U' || /^#EXTM3U\s/.test(lines[0].trim());
+      const entries = lines.filter(x => /^#EXTINF:/i.test(x.trim())).length;
+      const groups = new Set();
+      for (const line of lines) {
+        if (!/^#EXTINF:/i.test(line.trim())) continue;
+        const group = line.match(/\bgroup-title="([^"]+)"/i);
+        if (group) groups.add(group[1]);
+      }
+      return {valid, entries, groups: groups.size};
+    }
+
+    function drawResults(rows) {
+      reportRows = rows;
+      const selection = accountRow.value;
+      accountRow.replaceChildren();
+      for (const [index, item] of rows.entries()) {
+        if (!item.u) continue;
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = (index + 1) + '. ' + item.u.origin + ' · ' + item.format;
+        accountRow.append(option);
+      }
+      if (Array.from(accountRow.options).some(option => option.value === selection)) accountRow.value = selection;
+      verifyResults.replaceChildren();
+      for (const [index, item] of rows.entries()) {
+        const div = document.createElement('div');
+        div.className = 'link-item';
+        const info = document.createElement('div');
+        info.style.flex = '1';
+        const title = document.createElement('strong');
+        title.textContent = (index + 1) + '. ' + item.label;
+        title.style.overflowWrap = 'anywhere';
+        const detail = document.createElement('p');
+        detail.style.margin = '.3rem 0';
+        detail.textContent = item.detail;
+        const result = document.createElement('span');
+        result.className = 'badge';
+        result.textContent = item.status;
+        info.append(title, detail, result);
+        const account = document.createElement("pre");
+        account.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.85rem";
+        account.textContent = accountLines(item).join("\n");
+        info.append(account);
+        div.append(info);
+        verifyResults.append(div);
+      }
+      const confirmed = rows.filter(x => x.status === 'Playlist retrieved').length;
+      verifySummary.textContent = rows.length + ' unique link(s) · ' + confirmed + ' playlist(s) retrieved. Retrieval does not guarantee channel playback.';
+    }
+
+    const RELAY_ERRORS = {
+      private_host: 'server address not allowed', bad_server: 'invalid server address', timeout: 'server timed out',
+      unreachable: 'server unreachable', server_refused: 'server refused the request (it may block Cloudflare)',
+      server_error: 'server returned an error', not_xtream: 'server did not answer like an Xtream panel',
+      redirected: 'server redirected the request', response_too_large: 'response too large',
+      rate_limited: 'too many checks, wait a minute', forbidden_origin: 'relay only works from wyglaf.com'
+    };
+    async function relayCheck(item) {
+      const u = item.u;
+      const username = u.searchParams.get('username') || u.username;
+      const password = u.searchParams.get('password') || u.password;
+      if (!username || !password) return;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        const res = await fetch('/api/xtream-check', {method:'POST', headers:{'content-type':'application/json'}, credentials:'omit', cache:'no-store', signal:controller.signal, body:JSON.stringify({server:u.origin, username, password})});
+        const data = await res.json();
+        if (!data.ok) { item.detail += ' · Live check unavailable: ' + (RELAY_ERRORS[data.error] || data.error || 'unknown error') + ' (format only)'; return; }
+        item.account = parseAccountResponse({user_info:data.user_info});
+        item.accountSource = 'Live check via Wyglaf relay';
+        item.status = 'Live check — ' + item.account.status;
+      } catch {
+        item.detail += ' · Live check unavailable: relay could not be reached (format only)';
+      } finally { clearTimeout(timer); }
+    }
+
+    async function runVerification(live) {
+      const generation = ++checkGeneration;
+      const raw = verifyInput.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      const unique = [...new Set(raw)];
+      if (unique.length > 100) {
+        verifySummary.textContent = 'Please inspect no more than 100 links at a time.';
+        return;
+      }
+      const rows = unique.map(inspectLink);
+      accountNotice.textContent = '';
+      drawResults(rows);
+      if (!live) return;
+      liveBtn.disabled = true;
+      try {
+        for (const item of rows) {
+          if (generation !== checkGeneration) return;
+          if (item.u && !item.publicFile && item.status.startsWith('Credential URL')) {
+            item.status = 'Checking…'; drawResults(rows);
+            await relayCheck(item);
+            if (item.status === 'Checking…') item.status = 'Credential URL — format only';
+            if (generation === checkGeneration) drawResults(rows);
+            continue;
+          }
+          if (!item.publicFile) continue;
+          const started = performance.now();
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 10000);
+          try {
+            const response = await fetch(item.u.href, {credentials:'omit', redirect:'error', referrerPolicy:'no-referrer', cache:'no-store', signal:controller.signal});
+            item.detail += ' · HTTP ' + response.status + ' · ' + Math.round(performance.now()-started) + ' ms';
+            if (!response.ok) { item.status = 'HTTP error'; continue; }
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let text = '', size = 0, truncated = false;
+            while (true) {
+              const {done, value} = await reader.read();
+              if (done) break;
+              size += value.byteLength;
+              if (size > 2 * 1024 * 1024) { truncated = true; await reader.cancel(); break; }
+              text += decoder.decode(value, {stream:true});
+            }
+            text += decoder.decode();
+            const data = playlistInfo(text);
+            item.status = data.valid ? 'Playlist retrieved' : 'Not recognized as M3U';
+            if (data.valid) item.detail += ' · ' + (truncated ? 'At least ' : '') + data.entries + ' entries · ' + data.groups + ' groups' + (truncated ? ' (partial file)' : '');
+          } catch {
+            item.status = 'Unverified — network, CORS, redirect or timeout';
+          } finally {
+            clearTimeout(timer);
+            if (generation === checkGeneration) drawResults(rows);
+          }
+        }
+      } finally {
+        liveBtn.disabled = false;
+      }
+    }
+    inspectBtn.addEventListener('click', () => runVerification(false));
+    liveBtn.addEventListener('click', () => runVerification(true));
+    document.getElementById('verifyClearBtn').addEventListener('click', () => {
+      checkGeneration++;
+      verifyInput.value = '';
+      reportRows = [];
+      accountRow.replaceChildren();
+      accountJson.value = '';
+      accountNotice.textContent = '';
+      verifyResults.replaceChildren();
+      verifySummary.textContent = '';
+    });
+    document.getElementById('playlistFile').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      const info = document.getElementById('fileInfo');
+      if (!file) { info.textContent = ''; return; }
+      if (file.size > 20 * 1024 * 1024) { info.textContent = 'File exceeds 20 MB.'; return; }
+      try {
+        const data = playlistInfo(await file.text());
+        info.textContent = data.valid ? 'Valid M3U header · ' + data.entries + ' entries · ' + data.groups + ' groups. Playback not tested.' : 'No valid M3U header found.';
+      } catch { info.textContent = 'File could not be read.'; }
+    });
+
+
+    function integerField(value) {
+      if (typeof value !== 'number' && typeof value !== 'string') return null;
+      if (!/^\d+$/.test(String(value))) return null;
+      const n = Number(value);
+      return Number.isSafeInteger(n) && n >= 0 ? n : null;
+    }
+    function parseAccountResponse(payload) {
+      const u = payload && payload.user_info;
+      if (!u || typeof u !== 'object' || Array.isArray(u)) throw new Error('Expected an object containing user_info.');
+      const statuses = ['active', 'expired', 'disabled', 'banned', 'trial'];
+      const status = typeof u.status === 'string' ? statuses.find(x => x === u.status.trim().toLowerCase()) : undefined;
+      const auth = [1,'1',true].includes(u.auth) ? 'Accepted' : [0,'0',false].includes(u.auth) ? 'Rejected' : 'Unknown';
+      const rawExpiry = integerField(u.exp_date);
+      const expiry = rawExpiry !== null && rawExpiry > 0 && rawExpiry < 253402300800 ? new Date(rawExpiry * 1000) : null;
+      return {status: status ? status[0].toUpperCase() + status.slice(1) : 'Unknown', auth, max:integerField(u.max_connections), active:integerField(u.active_cons), expiry:expiry ? expiry.toISOString() : null, recorded:new Date().toISOString()};
+    }
+    function accountLines(item, now = Date.now()) {
+      const a = item.account;
+      const value = n => n === null || n === undefined ? 'Unknown' : String(n);
+      const remaining = a?.expiry ? Math.max(0, Math.ceil((Date.parse(a.expiry)-now)/86400000)) : null;
+      const u = item.u;
+      const safeLine = value => value ? String(value).replace(/[\r\n\u0000-\u001f\u007f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4,'0')) : 'Not supplied';
+      return [
+        'Playlist URL: ' + safeLine(u?.href),
+        'Username: ' + safeLine(u?.searchParams.get('username') || u?.username),
+        'Password: ' + safeLine(u?.searchParams.get('password') || u?.password),
+        'Account source: ' + (a ? (item.accountSource || 'Imported player response (not independently verified)') : 'Not supplied'),
+        'Authentication: ' + (a?.auth || 'Unverified'),
+        'Account status: ' + (a?.status || 'Unverified'),
+        'Maximum simultaneous connections: ' + value(a?.max),
+        'Active connections: ' + value(a?.active),
+        'Expiration (UTC): ' + (a?.expiry || 'Unknown'),
+        'Days remaining (at report time): ' + value(remaining),
+        ...(a ? [(item.accountSource ? 'Checked at (UTC): ' : 'Imported at (UTC): ') + a.recorded] : [])
+      ];
+    }
+    function verificationReport(rows) {
+      const header = ['WYGLAF IPTV VERIFICATION REPORT', 'Generated (UTC): ' + new Date().toISOString(), 'WARNING: This report contains plaintext credentials. Keep it private.', 'Imported account details are not independently authenticated.', 'Playlist retrieval does not prove channel playback.', ''];
+      for (const [i, item] of rows.entries()) {
+        header.push('----------------------------------------', 'Result ' + (i+1),
+          'Server: ' + (item.u?.hostname || 'Unknown'),
+          'Port: ' + (item.u ? item.u.port || (item.u.protocol === 'https:' ? '443' : '80') : 'Unknown'),
+          'Playlist format: ' + (item.format || 'Unknown'),
+          'Link result: ' + item.status, 'Details: ' + item.detail,
+          ...accountLines(item), '');
+      }
+      return header.join('\n');
+    }
+    document.getElementById('importAccountBtn').addEventListener('click', () => {
+      const item = accountRow.value === '' ? null : reportRows[Number(accountRow.value)];
+      if (!item?.u) { accountNotice.textContent = 'Inspect a link first and select a result.'; return; }
+      try {
+        if (accountJson.value.length > 1024*1024) throw new Error('Response is too large.');
+        item.account = parseAccountResponse(JSON.parse(accountJson.value));
+        accountJson.value = '';
+        drawResults(reportRows);
+        accountNotice.textContent = 'Account information imported for the selected result. No server authentication performed.';
+      } catch { accountNotice.textContent = 'Could not import. Paste valid JSON containing user_info.'; }
+    });
+    document.getElementById('exportVerificationBtn').addEventListener('click', () => {
+      if (!reportRows.length) { verifySummary.textContent = 'Inspect links before exporting.'; return; }
+      download('wyglaf-verification-results.txt', verificationReport(reportRows));
+    });
+    document.getElementById('copyVerificationBtn').addEventListener('click', async () => {
+      if (!reportRows.length) { verifySummary.textContent = 'Inspect links before copying.'; return; }
+      try { await navigator.clipboard.writeText(verificationReport(reportRows)); verifySummary.textContent = 'Results copied.'; }
+      catch { verifySummary.textContent = 'Copy unavailable; use Download Results.'; }
+    });
+
+
+  </script>
+</body>
+</html>

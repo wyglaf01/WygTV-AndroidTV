@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WygVerify</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0b152b; --fg:#f4efe6; --muted:#c6cadd; --gold:#f0c080; --bronze:#cd7f32; --line:rgba(255,255,255,.12); --ok:#3dd68c; --bad:#ff6b6b; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Outfit",system-ui,sans-serif; background:var(--bg); color:var(--fg); line-height:1.5; }
+    header { position:sticky; top:0; z-index:5; background:rgba(11,21,43,.9); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+    .wrap { max-width:900px; margin:0 auto; padding:0 22px; }
+    header .wrap { display:flex; align-items:center; gap:.6rem; height:64px; }
+    .brand { font-family:"Instrument Serif",Georgia,serif; font-size:24px; }
+    .beta { font-size:.62rem; letter-spacing:.09em; font-weight:600; text-transform:uppercase; color:#1a0f02; background:linear-gradient(180deg,#e6b070,var(--bronze)); border:1px solid var(--gold); border-radius:999px; padding:.15rem .5rem; }
+    .back { margin-left:auto; font-size:.85rem; color:var(--muted); text-decoration:none; }
+    .back:hover { color:var(--fg); }
+    main { padding:2.5rem 0 4rem; }
+    h1 { font-family:"Instrument Serif",Georgia,serif; font-size:clamp(36px,6vw,52px); margin:0 0 .75rem; font-weight:400; }
+    .lead { color:var(--muted); max-width:640px; margin-bottom:2rem; }
+    .card { background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:6px; padding:1.25rem; margin-bottom:1.5rem; }
+    label { display:block; font-size:.85rem; color:var(--muted); margin-bottom:.5rem; }
+    textarea, input[type=text] { width:100%; background:var(--bg); border:1px solid var(--line); border-radius:4px; color:var(--fg); padding:.75rem; font-family:ui-monospace,monospace; font-size:.9rem; }
+    textarea { min-height:140px; resize:vertical; }
+    .row { display:flex; gap:.75rem; margin-top:1rem; flex-wrap:wrap; align-items:center; }
+    button { background:linear-gradient(180deg,#e6b070,var(--bronze)); color:#1a0f02; border:1px solid var(--gold); border-radius:4px; padding:.6rem 1.2rem; font-weight:600; cursor:pointer; }
+    button.secondary { background:transparent; border:1px solid var(--line); color:var(--fg); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .linkbtn { background:none; border:none; color:var(--gold); padding:0; font-weight:500; font-size:.85rem; cursor:pointer; }
+    .result { border-top:1px solid var(--line); padding:1rem 0; display:flex; gap:.9rem; align-items:flex-start; }
+    .result .pick { padding-top:.15rem; }
+    .result .pick input { width:18px; height:18px; accent-color:var(--gold); cursor:pointer; }
+    .result .pick .spacer { display:inline-block; width:18px; }
+    .result .body { flex:1; min-width:0; }
+    .ok { color:var(--ok); }
+    .bad { color:var(--bad); }
+    .notice { color:var(--muted); font-size:.9rem; margin-top:.75rem; min-height:1.2em; }
+    .selbar { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; font-size:.85rem; color:var(--muted); }
+    .warn { color:var(--gold); font-size:.82rem; margin:.4rem 0 0; }
+    pre.report { background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:4px; padding:1rem; white-space:pre-wrap; word-break:break-word; font-size:.8rem; max-height:400px; overflow:auto; }
+    footer { text-align:center; color:#8c93b8; font-size:.8rem; margin-top:3rem; }
+  </style>
+</head>
+<body>
+  <header><div class="wrap"><div class="brand">WygVerify</div></div></header>
+  <main class="wrap">
+    <h1>Check &amp; back up accounts</h1>
+    <p class="lead">Paste multiple lines. Check runs a live account lookup, then tick the accounts you want and build a <strong>WygTV backup file</strong> you can restore inside the WygTv app. Passwords stay in this browser and appear on the report and in the backup.</p>
+
+    <div class="card">
+      <label for="paste">Playlist links / accounts (one per line)</label>
+      <textarea id="paste" placeholder="http://server:8080/get.php?username=user&password=pass&#10;http://server:8080/player_api.php?username=user&password=pass&#10;server.com:8080 user pass&#10;server|user|pass"></textarea>
+      <div class="row">
+        <button id="checkBtn">Check Live</button>
+        <button class="secondary" id="clearBtn">Clear</button>
+      </div>
+      <p id="notice" class="notice"></p>
+    </div>
+
+    <div id="results"></div>
+
+    <div class="card" id="backupCard" style="display:none">
+      <label>WygTV backup (restore in the app)</label>
+      <div class="selbar">
+        <span id="selCount">0 selected</span>
+        <button class="linkbtn" id="selAll">Select all active</button>
+        <button class="linkbtn" id="selNone">Select none</button>
+      </div>
+      <div class="row">
+        <button id="backupBtn">Download WygTV backup (.json)</button>
+        <button class="secondary" id="copyBackupBtn">Copy backup JSON</button>
+      </div>
+      <div class="online">
+        <label style="margin-top:1.1rem">Or save the selected accounts as a WygTV online backup</label>
+        <div class="row" style="margin-top:.4rem">
+          <input type="text" id="onlineName" maxlength="60" placeholder="Backup name (e.g. Smith family)" style="flex:1;min-width:180px">
+          <input type="text" id="onlineCode" maxlength="20" placeholder="Existing code (optional)" style="flex:1;min-width:180px">
+          <button id="onlineBtn">Save to online backup</button>
+        </div>
+        <div id="onlineResult" class="notice"></div>
+        <p class="warn" style="margin-top:.4rem">Restore it in WygTv with Settings → Manage app → Online backup → Restore with a code. The backup is locked with its code in this browser before it is sent, so wyglaf.com never sees the code or the logins. Anyone with the code can restore it, so only share it with people you trust.</p>
+      </div>
+      <p class="warn">Restoring in WygTv replaces the app's current playlists and settings with the accounts in this file — that is how the app's restore works. To only add one account, add it inside the app instead.</p>
+    </div>
+
+    <div class="card" id="reportCard" style="display:none">
+      <label>Report (successful accounts only)</label>
+      <pre id="report" class="report"></pre>
+      <div class="row">
+        <button id="downloadBtn">Download Report (.txt)</button>
+        <button class="secondary" id="copyBtn">Copy Report</button>
+      </div>
+    </div>
+  </main>
+  <footer class="wrap">Separate project · Successful accounts stay in this browser</footer>
+
+  <script>
+    const KEY = "wygverify.book.v1";
+    const paste = document.getElementById("paste");
+    const notice = document.getElementById("notice");
+    const results = document.getElementById("results");
+    const backupCard = document.getElementById("backupCard");
+    const selCount = document.getElementById("selCount");
+    const reportCard = document.getElementById("reportCard");
+    const reportEl = document.getElementById("report");
+    const checkBtn = document.getElementById("checkBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const backupBtn = document.getElementById("backupBtn");
+    const copyBackupBtn = document.getElementById("copyBackupBtn");
+    const onlineBtn = document.getElementById("onlineBtn");
+    const onlineName = document.getElementById("onlineName");
+    const onlineCode = document.getElementById("onlineCode");
+    const onlineResult = document.getElementById("onlineResult");
+    const selAll = document.getElementById("selAll");
+    const selNone = document.getElementById("selNone");
+
+    let book = loadBook();
+    let lastReport = "";
+    let allResults = [];
+    const selected = new Set(); // keys of accounts ticked for the backup
+
+    function loadBook() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) return { accounts: [] };
+        const d = JSON.parse(raw);
+        return { accounts: Array.isArray(d.accounts) ? d.accounts.filter(a => a && a.server && a.username && a.password).slice(0, 50) : [] };
+      } catch { return { accounts: [] }; }
+    }
+    function saveBook() { localStorage.setItem(KEY, JSON.stringify(book)); }
+
+    function normalizeServer(s) {
+      s = (s || "").trim();
+      if (!s) throw new Error("Enter a server");
+      if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = "http://" + s;
+      const u = new URL(s);
+      if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("http/https only");
+      u.username = ""; u.password = ""; u.search = ""; u.hash = "";
+      let path = u.pathname || "/";
+      path = path.replace(/\/(get|player_api|panel_api|xmltv)\.php$/i, "/");
+      if (!path.endsWith("/")) path += "/";
+      u.pathname = path;
+      return u.toString();
+    }
+    function decodeSafe(s) { try { return decodeURIComponent(s); } catch { return s; } }
+    function looksLikeServer(s) { return /^https?:\/\//i.test(s) || /^[^/\s]+:\d+$/.test(s) || /^[^/\s]+\.[^/\s]+/.test(s); }
+
+    function parseLine(raw) {
+      const line = (raw || "").trim();
+      if (!line || line.startsWith("#")) return null;
+      let candidate = line;
+      if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(candidate)) {
+        if (/^[^/\s]+(:\d+)?\//.test(candidate) || candidate.includes("?")) candidate = "http://" + candidate;
+      }
+      try {
+        const u = new URL(candidate);
+        if (u.protocol === "http:" || u.protocol === "https:") {
+          const username = u.searchParams.get("username") || decodeSafe(u.username);
+          const password = u.searchParams.get("password") || decodeSafe(u.password);
+          if (username && password) {
+            return { server: normalizeServer(u.origin + u.pathname), username, password, original: line };
+          }
+        }
+      } catch {}
+      let parts;
+      if (line.includes("|")) parts = line.split("|").map(x => x.trim()).filter(Boolean);
+      else if (line.includes("\t")) parts = line.split("\t").map(x => x.trim()).filter(Boolean);
+      else if (line.split(",").length >= 3) parts = line.split(",").map(x => x.trim()).filter(Boolean);
+      else parts = line.split(/\s+/).filter(Boolean);
+      if (parts.length < 3) return null;
+      const idx = parts.findIndex(looksLikeServer);
+      if (idx < 0) return null;
+      const rest = parts.filter((_, i) => i !== idx);
+      if (!rest[0] || !rest[1]) return null;
+      try { return { server: normalizeServer(parts[idx]), username: rest[0], password: rest[1], original: line }; } catch { return null; }
+    }
+
+    function parseAccounts(text) {
+      const accounts = [];
+      let skipped = 0;
+      for (const line of text.split(/\r?\n/)) {
+        const a = parseLine(line);
+        if (a) accounts.push(a);
+        else if (line.trim() && !line.trim().startsWith("#")) skipped++;
+      }
+      return { accounts, skipped };
+    }
+
+    async function relayCheck(acc) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const res = await fetch("/api/xtream-check", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          credentials: "omit",
+          body: JSON.stringify({ server: acc.server, username: acc.username, password: acc.password }),
+          signal: controller.signal
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!data.ok) return { ...acc, ok: false, status: data.error || "Failed", detail: data.error || "Relay rejected" };
+        const info = data.user_info || {};
+        const rawExp = info.exp_date != null && info.exp_date !== "" ? String(info.exp_date) : "";
+        const expDate = /^\d+$/.test(rawExp) ? new Date(Number(rawExp) * 1000) : null;
+        const remaining = expDate ? Math.max(0, Math.ceil((expDate - Date.now()) / 86400000)) : null;
+        return {
+          ...acc,
+          ok: true,
+          status: info.status || "Unknown",
+          auth: info.auth === 1 ? "Yes" : "No",
+          max: info.max_connections,
+          active: info.active_cons,
+          rawExp,
+          expiry: expDate ? expDate.toISOString() : "Unknown",
+          remaining,
+          checkedAt: new Date().toISOString()
+        };
+      } catch (e) {
+        return { ...acc, ok: false, status: e.name === "AbortError" ? "Timeout" : "Unreachable", detail: e.message || "Network error" };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function accountLines(item) {
+      const v = x => x === undefined || x === null || x === "" ? "Not supplied" : String(x);
+      return [
+        "Playlist URL: " + v(item.original),
+        "Username: " + v(item.username),
+        "Password: " + v(item.password),
+        "Account source: Live check via relay",
+        "Authentication: " + v(item.auth),
+        "Account status: " + v(item.status),
+        "Maximum simultaneous connections: " + v(item.max),
+        "Active connections: " + v(item.active),
+        "Expiration (UTC): " + v(item.expiry),
+        "Days remaining (at report time): " + v(item.remaining),
+        "Checked at (UTC): " + v(item.checkedAt)
+      ];
+    }
+
+    function buildReport(successful) {
+      const lines = [
+        "WYGVERIFY REPORT",
+        "Generated (UTC): " + new Date().toISOString(),
+        "WARNING: This report contains plaintext credentials. Keep it private.",
+        "Only successful (active) accounts are included.",
+        "Playlist retrieval does not prove channel playback.",
+        ""
+      ];
+      successful.forEach((item, i) => {
+        lines.push("----------------------------------------");
+        lines.push("Result " + (i + 1));
+        lines.push("Server: " + (item.server || "Unknown"));
+        lines.push("Link result: " + item.status);
+        lines.push(...accountLines(item));
+        lines.push("");
+      });
+      return lines.join("\n");
+    }
+
+    // ---- selection + WygTV backup ------------------------------------------
+
+    function keyOf(item) { return (item.server || "") + "|" + (item.username || ""); }
+    function isActive(item) { return item.ok && /active/i.test(item.status || ""); }
+    // A backup entry needs a reachable Xtream account with credentials.
+    function backupEligible(item) { return !!(item.ok && item.server && item.username && item.password); }
+
+    function connLabel(item) {
+      const raw = item.max;
+      if (raw === undefined || raw === null || raw === "") return "";
+      const n = Number(raw);
+      if (!Number.isFinite(n)) return "";
+      const active = Number(item.active);
+      const used = Number.isFinite(active) ? active : null;
+      if (n === 0) return used != null ? used + " active · unlimited connections" : "unlimited connections";
+      const label = n + (n === 1 ? " connection" : " connections");
+      return used != null ? used + "/" + label : "max " + label;
+    }
+
+    function hostOf(server) {
+      try { return new URL(server).host; } catch { return (server || "").replace(/^https?:\/\//, "").replace(/\/.*$/, ""); }
+    }
+    function uuid() {
+      if (crypto && crypto.randomUUID) return crypto.randomUUID();
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+        const r = (crypto.getRandomValues(new Uint8Array(1))[0]) % 16;
+        const v = c === "x" ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+      });
+    }
+
+    // One WygTv playlist object, matching the app's Xtream entry shape.
+    function toPlaylist(item) {
+      return {
+        id: uuid(),
+        type: "xtream",
+        added: Date.now(),
+        title: hostOf(item.server) + " · " + item.username,
+        host: (item.server || "").replace(/\/+$/, ""),
+        user: item.username,
+        pass: item.password,
+        expiry: item.rawExp || "",
+        epg: ""
+      };
+    }
+
+    // The full WygTV backup file ({app, format, created, prefs}) that Backup.apply restores.
+    function buildBackup(items) {
+      const playlists = items.map(toPlaylist);
+      const prefs = { playlists: { t: "s", v: JSON.stringify(playlists) } };
+      if (playlists.length) prefs.active_playlist = { t: "s", v: playlists[0].id };
+      const d = new Date();
+      const p = n => String(n).padStart(2, "0");
+      const created = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+      return { app: "WygTV", format: 1, created, prefs };
+    }
+    function backupFilename() {
+      const d = new Date();
+      const p = n => String(n).padStart(2, "0");
+      return "WygTV-backup-" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "_" + p(d.getHours()) + "-" + p(d.getMinutes()) + ".json";
+    }
+    function selectedItems() {
+      return allResults.filter(x => backupEligible(x) && selected.has(keyOf(x)));
+    }
+    function updateBackupUI() {
+      const eligible = allResults.filter(backupEligible);
+      backupCard.style.display = eligible.length ? "block" : "none";
+      const n = selectedItems().length;
+      selCount.textContent = n + " selected";
+      backupBtn.disabled = n === 0;
+      copyBackupBtn.disabled = n === 0;
+      onlineBtn.disabled = n === 0;
+    }
+
+    function renderResults(all) {
+      results.innerHTML = "";
+      if (!all.length) return;
+      all.forEach((item, i) => {
+        const div = document.createElement("div");
+        div.className = "result";
+        const conns = connLabel(item);
+        const eligible = backupEligible(item);
+        const key = keyOf(item);
+        const pick = eligible
+          ? `<label class="pick"><input type="checkbox" data-key="${escapeHtml(key)}" ${selected.has(key) ? "checked" : ""} aria-label="Add to backup"></label>`
+          : `<span class="pick"><span class="spacer"></span></span>`;
+        div.innerHTML = `
+          ${pick}
+          <div class="body">
+            <strong>${i + 1}. ${escapeHtml(item.username || "—")}</strong>
+            <div style="font-size:.85rem;color:var(--muted);word-break:break-all">${escapeHtml(item.server || item.original || "")}</div>
+            <div class="${item.ok ? "ok" : "bad"}">${escapeHtml(item.status)}${item.ok && item.remaining != null ? " · " + item.remaining + " days left" : ""}${conns ? " · " + escapeHtml(conns) : ""}</div>
+          </div>
+        `;
+        results.appendChild(div);
+      });
+    }
+    // One delegated listener handles every checkbox, even after re-renders.
+    results.addEventListener("change", e => {
+      const cb = e.target.closest("input[type=checkbox][data-key]");
+      if (!cb) return;
+      if (cb.checked) selected.add(cb.dataset.key); else selected.delete(cb.dataset.key);
+      updateBackupUI();
+    });
+
+    function escapeHtml(s) {
+      var map = {38:"amp",60:"lt",62:"gt",34:"quot",39:"#39"};
+      return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+        return "&" + map[c.charCodeAt(0)] + ";";
+      });
+    }
+    function showReport(text) {
+      lastReport = text;
+      reportEl.textContent = text;
+      reportCard.style.display = "block";
+    }
+
+    checkBtn.onclick = async () => {
+      const text = paste.value.trim();
+      if (!text) { notice.textContent = "Paste at least one line."; return; }
+      const { accounts, skipped } = parseAccounts(text);
+      if (!accounts.length) { notice.textContent = skipped ? `No valid accounts (${skipped} skipped).` : "No valid accounts found."; return; }
+
+      checkBtn.disabled = true;
+      notice.textContent = `Checking ${accounts.length} account(s)…`;
+      results.innerHTML = "";
+      reportCard.style.display = "none";
+      backupCard.style.display = "none";
+      allResults = [];
+      selected.clear();
+
+      try {
+        for (const acc of accounts) {
+          notice.textContent = `Checking ${allResults.length + 1} of ${accounts.length}…`;
+          const res = await relayCheck(acc);
+          allResults.push(res);
+          // Active accounts start ticked; reachable-but-inactive ones are left for the user to tick.
+          if (backupEligible(res) && isActive(res)) selected.add(keyOf(res));
+          renderResults(allResults);
+          updateBackupUI();
+        }
+        const successful = allResults.filter(x => isActive(x));
+        // Keep only successful in the book
+        book.accounts = successful.map(x => ({ server: x.server, username: x.username, password: x.password }));
+        saveBook();
+
+        showReport(buildReport(successful));
+        updateBackupUI();
+        notice.textContent = `Done. ${successful.length} successful of ${allResults.length}${skipped ? ` (${skipped} skipped)` : ""}. Tick the accounts you want, then build a backup.`;
+      } catch (e) {
+        notice.textContent = "Check stopped: " + (e.message || "error");
+      } finally {
+        checkBtn.disabled = false;
+      }
+    };
+
+    clearBtn.onclick = () => {
+      paste.value = "";
+      results.innerHTML = "";
+      reportCard.style.display = "none";
+      backupCard.style.display = "none";
+      notice.textContent = "";
+      allResults = [];
+      selected.clear();
+      book = { accounts: [] };
+      saveBook();
+    };
+
+    selAll.onclick = () => {
+      allResults.forEach(x => { if (backupEligible(x) && isActive(x)) selected.add(keyOf(x)); });
+      renderResults(allResults);
+      updateBackupUI();
+    };
+    selNone.onclick = () => {
+      selected.clear();
+      renderResults(allResults);
+      updateBackupUI();
+    };
+
+    backupBtn.onclick = () => {
+      const items = selectedItems();
+      if (!items.length) { notice.textContent = "Tick at least one account first."; return; }
+      const json = JSON.stringify(buildBackup(items), null, 2);
+      const blob = new Blob([json], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = backupFilename();
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      notice.textContent = `Backup built with ${items.length} account(s). Put it in Download/WygTV (or pick it in the app) and use Restore in WygTv.`;
+    };
+    // ---- WygTV online backup (same format and encryption as the app's OnlineCode.java) --------
+    // Code: 12 Crockford base-32 characters (K7QM-4XHT-9RPB). Stored at wyglaf.com/tvbackup/<SHA-256 id>, sealed
+    // with AES-256-GCM under a PBKDF2-HMAC-SHA1 (20000 rounds) key from the code, gzip inside. The code never leaves here.
+    const CODE_ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+    function normalizeCode(typed) {
+      let out = "";
+      for (let c of String(typed || "").toUpperCase()) {
+        if (" -_.".includes(c)) continue;
+        if (c === "O") c = "0"; else if (c === "I" || c === "L") c = "1"; else if (c === "U") c = "V";
+        if (!CODE_ABC.includes(c)) return null;
+        out += c;
+      }
+      return out.length === 12 ? out : null;
+    }
+    function prettyCode(c) { return c.slice(0, 4) + "-" + c.slice(4, 8) + "-" + c.slice(8); }
+    function newCode() {
+      const r = crypto.getRandomValues(new Uint8Array(12));
+      let c = "";
+      for (const b of r) c += CODE_ABC[b & 31];
+      return c;
+    }
+    function b64(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+    async function codeId(code) {
+      const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("wygtv-online-backup-id:" + code));
+      return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    async function gzip(text) {
+      const stream = new Blob([new TextEncoder().encode(text)]).stream().pipeThrough(new CompressionStream("gzip"));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    async function seal(code, plain) {
+      const enc = new TextEncoder();
+      const base = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: enc.encode("wygtv-online-backup-key-v1"), iterations: 20000, hash: "SHA-1" },
+        base, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, tagLength: 128 }, key, await gzip(plain)));
+      return { v: 1, iv: b64(iv), data: b64(data) };
+    }
+    onlineBtn.onclick = async () => {
+      const items = selectedItems();
+      if (!items.length) { onlineResult.textContent = "Tick at least one account first."; return; }
+      const typed = onlineCode.value.trim();
+      const code = typed ? normalizeCode(typed) : newCode();
+      if (!code) { onlineResult.textContent = "That isn't a backup code. It has 12 letters and numbers, like K7QM-4XHT-9RPB."; return; }
+      if (typed && !confirm("Save over the online backup " + prettyCode(code) + "? Whoever restores that code will get these " + items.length + " account(s) instead of what was there.")) return;
+      const name = onlineName.value.trim().slice(0, 60);
+      onlineBtn.disabled = true;
+      onlineResult.textContent = "Saving…";
+      try {
+        const backup = buildBackup(items);
+        backup.name = name;
+        const body = await seal(code, JSON.stringify(backup));
+        body.name = name; // readable on the owner page, like the app does
+        const res = await fetch("/tvbackup/" + await codeId(code), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error("the server answered " + res.status);
+        onlineCode.value = prettyCode(code);
+        onlineResult.innerHTML = "Saved " + items.length + " account(s). Code: <strong style=\"font-family:ui-monospace,monospace;font-size:1.15em;color:var(--gold)\">" + prettyCode(code) + "</strong> — write it down; it can't be shown again later.";
+      } catch (e) {
+        onlineResult.textContent = "Couldn't save the online backup: " + (e.message || e) + ".";
+      } finally {
+        onlineBtn.disabled = selectedItems().length === 0;
+      }
+    };
+
+    copyBackupBtn.onclick = async () => {
+      const items = selectedItems();
+      if (!items.length) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(buildBackup(items), null, 2));
+        notice.textContent = "Backup JSON copied.";
+      } catch {
+        notice.textContent = "Copy failed.";
+      }
+    };
+
+    downloadBtn.onclick = () => {
+      if (!lastReport) return;
+      const blob = new Blob([lastReport], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "wygverify-report.txt";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+
+    copyBtn.onclick = async () => {
+      if (!lastReport) return;
+      try {
+        await navigator.clipboard.writeText(lastReport);
+        notice.textContent = "Report copied.";
+      } catch {
+        notice.textContent = "Copy failed.";
+      }
+    };
+
+    // Restore previously successful accounts into the paste box on load
+    if (book.accounts.length) {
+      paste.value = book.accounts.map(a => a.server.replace(/\/$/, "") + "/get.php?username=" + encodeURIComponent(a.username) + "&password=" + encodeURIComponent(a.password) + "&type=m3u_plus").join("\n");
+      notice.textContent = book.accounts.length + " previously successful account(s) loaded. Click Check Live to re-check.";
+    }
+  </script>
+</body>
+</html>

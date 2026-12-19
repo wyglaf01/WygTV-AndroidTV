@@ -66,6 +66,7 @@ final class Menus {
         center.addView(tiles, new LinearLayout.LayoutParams(-1, a.dp(170)));
         TextView xtream = a.homeTile("⚙", "Xtream Codes\nserver + username", tiles, () -> xtreamForm(a, null, null));
         a.homeTile("☰", "M3U link\nplaylist URL", tiles, () -> m3uForm(a, null));
+        a.homeTile("▤", "Stalker portal\nportal URL + MAC", tiles, () -> stalkerForm(a, null));
         a.homeTile("📡", "HDHomeRun\nantenna TV tuner", tiles, () -> hdhrForm(a, null));
         a.homeTile("🌐", "Free TV\nIPTV-org (GitHub)", tiles, () -> FreeTv.add(a, () -> { if (!a.library.isEmpty()) a.firstScreen(); }));
         a.homeTile("↺", "Restore\nfrom a backup", tiles, () -> Backup.restore(a));
@@ -97,6 +98,7 @@ final class Menus {
         if (all.length() > 1) a.button("☑  Select Active Playlists…", list, () -> Manage.playlistsOnOff(a, () -> playlists(a)));
         TextView addX = a.button("+  Add an Xtream Codes login", list, () -> xtreamForm(a, null, null));
         a.button("+  Add an M3U playlist link", list, () -> m3uForm(a, null));
+        a.button("+  Add a Stalker portal (portal URL + MAC address)", list, () -> stalkerForm(a, null));
         int extraCount = a.library.extras.urls().size();
         a.button("▦  TV guides (EPG)" + "\n      " + (extraCount == 0 ? "extra XMLTV guide links, free guides by country, which guide wins" : extraCount + (extraCount == 1 ? " extra guide link" : " extra guide links")), list, () -> extraGuides(a, () -> playlists(a)));
         a.button("⟳  Update playlists and guides now\n      " + AutoRefresh.summary(a), list, () -> {
@@ -122,6 +124,10 @@ final class Menus {
             int n = p.optInt("count", -1);
             if (n >= 0) s.append("  •  ").append(n).append(n == 1 ? " channel" : " channels");
             s.append("  •  ").append(hostOf(p.optString("url")));
+        } else if (Stalker.is(p)) {
+            s.append("Stalker portal  •  ").append(hostOf(Stalker.root(p.optString("portal")))).append("  •  ").append(p.optString("mac"));
+            String exp = expiryText(p.optString("expiry"));
+            if (!exp.isEmpty()) s.append("  •  ").append(exp);
         } else {
             s.append("Xtream Codes  •  ").append(hostOf(p.optString("host"))).append("  •  ").append(p.optString("user"));
             String exp = expiryText(p.optString("expiry"));
@@ -151,7 +157,7 @@ final class Menus {
         String[] items = {on ? "Turn off (skip it in menus, guides, Search and updates)" : "Turn on (show it everywhere again)", "Edit", "Refresh now", "Manage categories (hide or show)", "TV guide (EPG) link" + (p.optString("epg").isEmpty() ? "" : "  •  " + hostOf(p.optString("epg"))), "Delete"};
         new Dialogs.Builder(a).setTitle(p.optString("title", "Playlist") + (on ? "" : "   (off)")).setItems(items, (d, which) -> {
             if (which == 0) setOn(a, p, !on);
-            else if (which == 1) { if (Library.isHdhr(p)) hdhrForm(a, p); else if (Library.M3U.equals(p.optString("type"))) m3uForm(a, p); else xtreamForm(a, p, null); }
+            else if (which == 1) { if (Library.isHdhr(p)) hdhrForm(a, p); else if (Library.M3U.equals(p.optString("type"))) m3uForm(a, p); else if (Stalker.is(p)) stalkerForm(a, p); else xtreamForm(a, p, null); }
             else if (which == 2) refresh(a, p);
             else if (which == 3) Manage.categories(a, p, () -> playlists(a));
             else if (which == 4) guideSource(a, p, () -> playlists(a));
@@ -179,6 +185,7 @@ final class Menus {
     /** Refresh now: the playlist's channels (or account) and its guide, shown in the status line or on the progress screen. */
     private static void refresh(MainActivity a, JSONObject p) {
         boolean tuner = Library.isHdhr(p);
+        if (Stalker.is(p)) StalkerServer.forget(p.optString("id"));
         AutoRefresh.updateOne(a, p, () -> { if (tuner) backToTuners(a); else playlists(a); });
     }
 
@@ -253,6 +260,87 @@ final class Menus {
                 }));
         a.button("Cancel", form, () -> a.leaveForm());
         (existing == null ? phone : host).requestFocus();
+    }
+
+    /**
+     * Stalker / Ministra portal form: portal URL + MAC address (optional serial number and device ID for portals
+     * that check them). It is saved as an Xtream-style playlist whose server is the app's own {@link StalkerServer}.
+     */
+    static void stalkerForm(MainActivity a, JSONObject existing) {
+        a.mode = "login";
+        a.shell(existing == null ? "ADD STALKER PORTAL" : "EDIT PLAYLIST");
+        LinearLayout form = column(a);
+        form.setPadding(a.dp(80), a.dp(4), a.dp(80), 0);
+        LinearLayout phoneSlot = phoneSlot(a, form);
+        EditText title = a.field(form, "Playlist name (e.g. Living room)", existing == null ? "" : existing.optString("title"));
+        EditText portal = a.field(form, "Portal URL (e.g. http://host:8080/c/)", existing == null ? "" : existing.optString("portal"));
+        portal.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        EditText mac = a.field(form, "MAC address (00:1A:79:XX:XX:XX)", existing == null ? Stalker.DEFAULT_MAC_PREFIX : existing.optString("mac"));
+        EditText sn = a.field(form, "Serial number, optional: only if your provider gave you one", existing == null ? "" : existing.optString("sn"));
+        EditText dev = a.field(form, "Device ID, optional: only if your provider gave you one", existing == null ? "" : existing.optString("device_id"));
+        EditText epg = a.field(form, "TV guide (XMLTV) link, optional: leave empty to use the portal's", existing == null ? "" : existing.optString("epg"));
+        note(a, form, "Stalker portals (MAG box logins) give you Live TV with the portal's TV guide, plus Movies and Series when the portal has them.");
+        final boolean[] fromPhone = {false};
+        TextView save = a.button("Save & connect", form, () -> {
+            String url = portal.getText().toString().trim();
+            String m = Stalker.normalizeMac(mac.getText().toString());
+            if (url.isEmpty() || url.contains(" ")) { alert(a, "Enter the portal URL your provider gave you, like http://host:8080/c/."); return; }
+            if (m.isEmpty()) { alert(a, "Enter the MAC address your provider registered, like 00:1A:79:12:34:56."); return; }
+            if (!url.matches("(?i)^https?://.*")) url = "http://" + url;
+            JSONObject p;
+            try { p = existing != null ? new JSONObject(existing.toString()) : Library.newPlaylist(Library.XTREAM); } catch (JSONException e) { return; }
+            String name = title.getText().toString().trim();
+            try {
+                p.put("stalker", true).put("portal", url).put("mac", m).put("sn", sn.getText().toString().trim()).put("device_id", dev.getText().toString().trim())
+                        .put("title", name.isEmpty() ? hostOf(Stalker.root(url)) : name).put("host", Stalker.hostFor(p.optString("id")))
+                        .put("user", m).put("pass", "stalker").put("epg", epg.getText().toString().trim());
+            } catch (JSONException ignored) { }
+            StalkerServer.pending(p);
+            a.status.setText("Connecting to the portal…");
+            Toast.makeText(a, "Connecting to the portal…", Toast.LENGTH_SHORT).show();
+            final int gen = a.screenGeneration;
+            String test = p.optString("host") + "/player_api.php?username=" + a.enc(m) + "&password=stalker";
+            new Thread(() -> {
+                JSONObject info = null;
+                try { info = new JSONObject(Library.download(test, 90000).trim()).optJSONObject("user_info"); } catch (Exception ignored) { }
+                final JSONObject got = info;
+                a.runOnUiThread(() -> {
+                    StalkerServer.donePending(p.optString("id"));
+                    if (a.isFinishing() || a.isDestroyed() || gen != a.screenGeneration) return;
+                    a.status.setText("");
+                    if (got == null || got.optInt("auth", 0) != 1) {
+                        alert(a, "The portal didn't accept this MAC address, or didn't answer. Check the portal URL and MAC address. Nothing was saved.");
+                        return;
+                    }
+                    try { p.put("expiry", got.optString("exp_date", "")); } catch (JSONException ignored) { }
+                    a.library.put(p);
+                    a.switchPlaylist(p);
+                    Toast.makeText(a, "Connected to " + p.optString("title"), Toast.LENGTH_SHORT).show();
+                    AutoRefresh.added(a, p, fromPhone[0] ? () -> afterPhoneAdd(a, p) : a::firstScreen);
+                });
+            }).start();
+        });
+        TextView phone = a.button("📱  Type it on your phone", phoneSlot, () -> PhoneEntry.open(a, "Stalker portal",
+                "The MAC address is the one your provider registered for you (it usually starts with 00:1A:79).",
+                new PhoneEntry.Field[]{
+                        new PhoneEntry.Field("title", "Playlist name (e.g. Living room)", title.getText().toString(), "text"),
+                        new PhoneEntry.Field("portal", "Portal URL (e.g. http://host:8080/c/)", portal.getText().toString(), "url"),
+                        new PhoneEntry.Field("mac", "MAC address (00:1A:79:XX:XX:XX)", mac.getText().toString(), "text"),
+                        new PhoneEntry.Field("sn", "Serial number, optional", sn.getText().toString(), "text"),
+                        new PhoneEntry.Field("device_id", "Device ID, optional", dev.getText().toString(), "text"),
+                        new PhoneEntry.Field("epg", "TV guide (XMLTV) link, optional", epg.getText().toString(), "url")},
+                v -> {
+                    fillFromPhone(title, v.get("title"));
+                    fillFromPhone(portal, v.get("portal"));
+                    fillFromPhone(mac, v.get("mac"));
+                    fillFromPhone(sn, v.get("sn"));
+                    fillFromPhone(dev, v.get("device_id"));
+                    fillFromPhone(epg, v.get("epg"));
+                    fromPhone[0] = true;
+                    filledFromPhone(a, save);
+                }));
+        a.button("Cancel", form, () -> a.leaveForm());
+        (existing == null ? phone : portal).requestFocus();
     }
 
     static void m3uForm(MainActivity a, JSONObject existing) {
@@ -382,9 +470,10 @@ final class Menus {
     }
 
     private static void tunerActions(MainActivity a, JSONObject t) {
-        new Dialogs.Builder(a).setTitle(Antenna.nameOf(t)).setItems(new String[]{"Edit name or address", "Refresh channels (after a channel scan)", "Remove"}, (d, w) -> {
-            if (w == 0) hdhrForm(a, t);
-            else if (w == 1) refresh(a, t);
+        new Dialogs.Builder(a).setTitle(Antenna.nameOf(t)).setItems(new String[]{"Manage channels (hide or show)", "Edit name or address", "Refresh channels (after a channel scan)", "Remove"}, (d, w) -> {
+            if (w == 0) Manage.antennaChannels(a, t, () -> backToTuners(a));
+            else if (w == 1) hdhrForm(a, t);
+            else if (w == 2) refresh(a, t);
             else new Dialogs.Builder(a).setTitle("Remove “" + Antenna.nameOf(t) + "”?")
                         .setMessage(Antenna.nameOf(t) + " disappears from Live TV. Its favorites stay saved, so they come back if you add the same tuner again.")
                         .setPositiveButton("Remove", (d2, w2) -> {
@@ -557,18 +646,18 @@ final class Menus {
             java.util.List<JSONObject> tuners = hdhrTuners(a);
             row(a, list, "HDHomeRun antenna TV", tuners.isEmpty()
                     ? "not added  •  press OK to add your tuner. Its channels show in Live TV as " + Antenna.DEFAULT_NAME
-                    : (tuners.size() == 1 ? describe(tuners.get(0)) : tuners.size() + " tuners") + "  •  press OK to add, edit, refresh or remove",
+                    : (tuners.size() == 1 ? describe(tuners.get(0)) : tuners.size() + " tuners") + "  •  press OK to manage channels, add, edit, refresh or remove",
                     () -> { if (tuners.isEmpty()) hdhrForm(a, null); else tunerList(a); });
             final int freeRow = list.getChildCount();
             if (!Brand.OTA) {
                 java.util.List<JSONObject> free = Antenna.freeLists(a, a.library.all());
                 row(a, list, "Free TV (IPTV-org)", free.isEmpty()
                         ? "not added  •  press OK to add free channels by country, language or category from iptv-org on GitHub"
-                        : (free.size() == 1 ? Antenna.nameOf(free.get(0)) : free.size() + " lists") + "  •  press OK to add, refresh, manage or remove",
+                        : (free.size() == 1 ? Antenna.nameOf(free.get(0)) : free.size() + " lists") + "  •  press OK to manage channels or categories, add, refresh or remove",
                         () -> FreeTv.manage(a, () -> settings(a, freeRow)));
             }
             final int catsRow = list.getChildCount();
-            row(a, list, "Manage channels", Manage.categorySummary(a) + "  •  press OK to tick the categories to show, playlist by playlist",
+            row(a, list, "Manage channels", Manage.categorySummary(a) + "  •  press OK to tick the categories to show, playlist by playlist (HDHomeRun tuners: their channels)",
                     () -> Manage.categories(a, () -> settings(a, catsRow)));
             final int groupsRow = list.getChildCount();
             row(a, list, "Channel groups", VirtualCategories.all(a).length() + " in Live TV and the side menu  •  press OK to make a New Channel Group, or pick its channels, rename or delete one", () ->

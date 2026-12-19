@@ -142,6 +142,7 @@ final class Library {
         JSONObject gone = null;
         for (int i = 0; i < l.length(); i++) { JSONObject q = l.optJSONObject(i); if (q != null && q.optString("id").equals(id)) gone = q; }
         if (gone != null && M3U.equals(gone.optString("type"))) m3uFile(gone.optString("url")).delete();
+        if (Stalker.is(gone)) StalkerServer.deleteFiles(id);
         if (id.equals(activeId())) {
             JSONObject next = replacementForActive();
             if (next == null && out.length() > 0) next = out.optJSONObject(0);
@@ -432,14 +433,14 @@ final class Library {
     static String sourceLabel(JSONObject p) {
         if (p == null) return "";
         if (isHdhr(p)) return "📡 " + Antenna.nameOf(p) + "  ·  " + "HDHomeRun antenna";
-        return nameOf(p) + "  ·  " + (M3U.equals(p.optString("type")) ? "M3U playlist" : "Xtream Codes");
+        return nameOf(p) + "  ·  " + (M3U.equals(p.optString("type")) ? "M3U playlist" : Stalker.is(p) ? "Stalker portal" : "Xtream Codes");
     }
 
     /** A playlist's name for labels: its title, else its server. */
     static String nameOf(JSONObject p) {
         if (p == null) return "removed playlist";
         String t = p.optString("title");
-        return t.isEmpty() ? Menus.hostOf(p.optString(M3U.equals(p.optString("type")) ? "url" : "host")) : t;
+        return t.isEmpty() ? Menus.hostOf(p.optString(M3U.equals(p.optString("type")) ? "url" : Stalker.is(p) ? "portal" : "host")) : t;
     }
 
     private static JSONObject channelJson(M3u.Channel c, int index) throws JSONException {
@@ -1158,12 +1159,12 @@ final class Library {
     }
 
     /**
-     * Whether a channel is an HDHomeRun antenna channel hidden in its tuner's TV guide (⊘ Hide / show channels).
+     * Whether a channel is an HDHomeRun or Free TV channel hidden with Manage channels (or ⊘ Hide / show channels in its guide).
      * Those stay out of Favorites and channel groups too, until shown again; nothing is deleted.
      */
     boolean hiddenAntenna(String playlistId, String streamId) {
         JSONObject p = find(playlistId == null || playlistId.isEmpty() ? activeId() : playlistId);
-        if (!isHdhr(p)) return false;
+        if (!isHdhr(p) && !isFree(p)) return false;
         return prefs.getStringSet(prefixOf(p) + "hidden_channels_live", java.util.Collections.<String>emptySet()).contains(streamId);
     }
 
