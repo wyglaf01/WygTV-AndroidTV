@@ -3,19 +3,19 @@
  "retired": {
   "wygtv-beta": 5,
   "wygota": 5,
-  "wygdesktop": 20,
-  "wygtv-mac": 6,
+  "wygdesktop": 26,
+  "wygtv-mac": 8,
   "wygfreetv": 23,
-  "wygtv-ios": 1,
+  "wygtv-ios": 2,
   "wygtvorg": 1
  },
- "updated": "2026-12-19T03:38:57Z",
+ "updated": "2026-12-19T08:02:02Z",
  "apps": [
   {
    "id": "wygtv",
    "name": "WygTV for Android TV & Fire TV",
-   "total": 193,
-   "last7days": 17
+   "total": 195,
+   "last7days": 19
   },
   {
    "id": "wygtv-beta",
@@ -38,14 +38,14 @@
   {
    "id": "wygfreetv",
    "name": "WygFreeTv",
-   "total": 191,
-   "last7days": 102
+   "total": 208,
+   "last7days": 119
   },
   {
    "id": "wygdesktop",
    "name": "WygDesktop (Windows & Ubuntu)",
-   "total": 26,
-   "last7days": 17
+   "total": 30,
+   "last7days": 21
   },
   {
    "id": "wygtv-mac",
@@ -60,7 +60,7 @@
    "last7days": 1
   }
  ],
- "total": 435,
+ "total": 458,
  "history": {
   "2026-12-13": {
    "wygtv": 176,
@@ -123,12 +123,12 @@
    "wygtv-ios": 1
   },
   "2026-12-19": {
-   "wygtv": 193,
+   "wygtv": 195,
    "wygtv-beta": 7,
    "wygota": 7,
    "wygtvorg": 1,
-   "wygfreetv": 191,
-   "wygdesktop": 26,
+   "wygfreetv": 208,
+   "wygdesktop": 30,
    "wygtv-mac": 8,
    "wygtv-ios": 2
   }
@@ -708,55 +708,6 @@
    "name": "wygiptv.apk",
    "count": 1
   },
-  "893826317": {
-   "app": "wygdesktop",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygdesktop-latest",
-   "name": "WygDesktop-linux.deb",
-   "count": 1
-  },
-  "893826318": {
-   "app": "wygdesktop",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygdesktop-latest",
-   "name": "WygDesktop-Portable.exe",
-   "count": 2
-  },
-  "893826321": {
-   "app": "wygdesktop",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygdesktop-latest",
-   "name": "WygDesktop-Setup.exe",
-   "count": 2
-  },
-  "893826323": {
-   "app": "wygtv-mac",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygdesktop-latest",
-   "name": "WygTV-Mac-AppleSilicon.dmg",
-   "count": 1
-  },
-  "893826324": {
-   "app": "wygdesktop",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygdesktop-latest",
-   "name": "WygDesktop-linux.AppImage",
-   "count": 1
-  },
-  "893826912": {
-   "app": "wygtv-mac",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygdesktop-latest",
-   "name": "WygTV-Mac-Intel.dmg",
-   "count": 1
-  },
-  "893849467": {
-   "app": "wygtv-ios",
-   "repo": "wyglaf01/WygTV-AndroidTV",
-   "tag": "wygtv-ios-latest",
-   "name": "WygTV-iOS.ipa",
-   "count": 1
-  },
   "904177879": {
    "app": "wygtv-beta",
    "repo": "wyglaf01/WygTV-AndroidTV",
@@ -790,14 +741,14 @@
    "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.745",
    "name": "wygtv-1.0.745.apk",
-   "count": 1
+   "count": 2
   },
   "904188981": {
    "app": "wygtv",
    "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtv-v1.0.745",
    "name": "wygtv.apk",
-   "count": 1
+   "count": 2
   },
   "904206052": {
    "app": "wygfreetv",
@@ -818,20 +769,69 @@
    "repo": "wyglaf01/WygFreeTv",
    "tag": "v1.0.146-60",
    "name": "wygiptv.apk",
-   "count": 0
+   "count": 2
   },
   "904234948": {
    "app": "wygfreetv",
    "repo": "wyglaf01/WygFreeTv",
    "tag": "v1.0.146-60",
    "name": "wygfreetv.apk",
-   "count": 0
+   "count": 15
   },
   "904251193": {
    "app": "wygtvorg",
    "repo": "wyglaf01/WygTV-AndroidTV",
    "tag": "wygtvorg-latest",
    "name": "wygtvorg.apk",
+   "count": 0
+  },
+  "904259574": {
+   "app": "wygdesktop",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-Setup.exe",
+   "count": 1
+  },
+  "904259577": {
+   "app": "wygtv-mac",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygdesktop-latest",
+   "name": "WygTV-Mac-AppleSilicon.dmg",
+   "count": 0
+  },
+  "904259579": {
+   "app": "wygdesktop",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-linux.deb",
+   "count": 1
+  },
+  "904259581": {
+   "app": "wygdesktop",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-linux.AppImage",
+   "count": 1
+  },
+  "904259582": {
+   "app": "wygdesktop",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygdesktop-latest",
+   "name": "WygDesktop-Portable.exe",
+   "count": 1
+  },
+  "904259846": {
+   "app": "wygtv-mac",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygdesktop-latest",
+   "name": "WygTV-Mac-Intel.dmg",
+   "count": 0
+  },
+  "904281073": {
+   "app": "wygtv-ios",
+   "repo": "wyglaf01/WygTV-AndroidTV",
+   "tag": "wygtv-ios-latest",
+   "name": "WygTV-iOS.ipa",
    "count": 0
   }
  }
