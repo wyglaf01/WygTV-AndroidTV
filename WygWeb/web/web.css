@@ -1,4 +1,0 @@
-/* WygTV Web: small changes on top of WygDesktop's styles.css (loaded after it). */
-html.web input, html.web textarea { user-select: text; -webkit-user-select: text; }
-/* Phones and small windows: the TV-style screens need about 1000 px; web-bridge's viewport tag scales them down. */
-html.web { -webkit-text-size-adjust: 100%; }
