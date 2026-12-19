@@ -40,12 +40,13 @@ final class FreeTv {
     private static void actions(MainActivity a, JSONObject p, Runnable list, Runnable settings) {
         boolean on = a.library.isOn(p);
         String id = Antenna.PREFIX + p.optString("id");
-        String[] items = {"Watch (TV guide)", on ? "Turn off (skip it in menus, guides, Search and updates)" : "Turn on", "Refresh now", "Hide / show categories", "Remove"};
+        String[] items = {"Watch (TV guide)", on ? "Turn off (skip it in menus, guides, Search and updates)" : "Turn on", "Refresh now", "Manage channels (hide or show)", "Manage categories (hide or show)", "Remove"};
         new Dialogs.Builder(a).setTitle("🌐  " + Antenna.nameOf(p)).setItems(items, (d, w) -> {
             if (w == 0) { if (!on) setOn(a, p, true); a.showGuide(id, null, true); }
             else if (w == 1) { setOn(a, p, !on); list.run(); }
             else if (w == 2) AutoRefresh.updateOne(a, p, list);
-            else if (w == 3) Manage.categories(a, p, settings);
+            else if (w == 3) Manage.antennaChannels(a, p, settings);
+            else if (w == 4) Manage.categories(a, p, settings);
             else new Dialogs.Builder(a).setTitle("Remove “" + Antenna.nameOf(p) + "”?")
                         .setMessage("Its channels disappear from WygTV. Favorites from it stay saved, so they come back if you add the same list again.")
                         .setPositiveButton("Remove", (d2, w2) -> {
