@@ -13,14 +13,13 @@ public class ThemeTest {
         assertEquals(Theme.KEYS.length, Theme.LABELS.length);
     }
     @Test public void removedThemesMoveToMidnight() {
-        for (String gone : new String[]{"blue", "royal", "green", "daylight"}) {
+        for (String gone : new String[]{"blue", "royal", "green", "daylight", "cyan", "brown"}) {
             for (String k : Theme.KEYS) assertNotEquals(gone, k);
             assertEquals("midnight", Theme.migrate(gone));
         }
         assertEquals("midnight", Theme.migrate(null));
         assertEquals("midnight", Theme.migrate(""));
         assertEquals("midnight", Theme.migrate("nonsense"));
-        assertEquals("cyan", Theme.migrate("cyan"));
         assertEquals("gold", Theme.migrate("gold"));
     }
     @Test public void everyThemeHasBronzeOrGoldTrim() {
